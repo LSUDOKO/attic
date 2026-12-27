@@ -1,6 +1,6 @@
 # Rules for coding agents
 
-Attic is a personal agent that gets a family's dead old DOS program running again on a Fly.io Sprite. Read [PLAN.md](PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first, then take the first open task in [docs/TASKS.md](docs/TASKS.md).
+Attic is a personal agent that gets a family's dead old DOS program running again on a Fly.io Sprite. Read [PLAN.md](PLAN.md), [docs/BACKGROUND.md](docs/BACKGROUND.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first, then take the first open task in [docs/TASKS.md](docs/TASKS.md).
 
 ## Rules that must not be broken
 
@@ -10,7 +10,7 @@ Attic is a personal agent that gets a family's dead old DOS program running agai
 4. **No secrets** in code, logs, commits or chat. Never commit `.env`.
 5. **No old program files** in the repo unless their licence allows it and it is written down. Never bypass copy protection.
 6. **Never change commit dates**, and never rewrite `main`.
-7. Don't mention other hackathons or earlier projects.
+7. Don't mention the owner's other hackathons or projects.
 
 ## How to work
 

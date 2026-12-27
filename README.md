@@ -13,6 +13,7 @@ Built for [Fly.io Hack-mas](https://fly.io/hackmas/), December 26, 2026 to Janua
 | File | What it holds |
 |---|---|
 | [PLAN.md](PLAN.md) | What we are building, why, and what "done" means |
+| [docs/BACKGROUND.md](docs/BACKGROUND.md) | The event, why this idea, similar tools, decisions made |
 | [docs/TASKS.md](docs/TASKS.md) | Every pull request, in order, with its checks |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Parts, data types, the repair loop, security |
 | [docs/ENGINE-NOTES.md](docs/ENGINE-NOTES.md) | What we tested about running DOS inside Bun |
