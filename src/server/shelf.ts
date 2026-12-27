@@ -37,8 +37,9 @@ export class Shelf {
 
   async list(): Promise<ShelfItem[]> {
     const names = (await readdir(join(this.root, "shelf")).catch(() => [])).filter((name) => SLUG.test(name));
-    const items = await Promise.all(names.sort().map((name) => this.about(name)));
-    return items.filter((item) => item !== null);
+    const items = await Promise.all(names.map(async (name) => ({ item: await this.about(name), added: await stat(join(this.root, "shelf", name, ABOUT_FILE)).then(({ mtimeMs }) => mtimeMs, () => 0) })));
+    // In the order they were put there.
+    return items.toSorted((a, b) => a.added - b.added).map(({ item }) => item).filter((item) => item !== null);
   }
 
   async about(slug: string): Promise<ShelfItem | null> {
