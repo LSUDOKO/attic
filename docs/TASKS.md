@@ -30,7 +30,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 - [x] **14. Repair page.** Attempts arrive live, and a rollback rewinds the screen. *Check:* works from a recorded real run.
 - [x] **15. Home, shelf and proof pages.** *Check:* a visitor with no sign-in opens a program in under a minute.
 - [x] **16. Owner pages.** Clerk sign-in, upload, story. *Check:* a stranger who is signed in is refused.
-- [ ] **17. Voice.** Say what you remember, and hear the report. Typing always works too. *Check:* everything works with Deepgram turned off.
+- [x] **17. Voice.** Say what you remember, and hear the report. Typing always works too. *Check:* everything works with Deepgram turned off.
 - [ ] **18. Sentry.** *Check:* a test proves that screen text, file names and email addresses are removed.
 - [ ] **19. Whole-app tests.** Playwright, for owner and visitor, on desktop and phone sizes. Accessibility check on every page.
 
