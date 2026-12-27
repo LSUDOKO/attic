@@ -1,9 +1,12 @@
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { KEY_NAMES } from "../../types";
+import { Computer, type Power, useGlassWidth } from "../Computer";
 import { keyNumber } from "../keys";
-import { type Shown, useLive, useMinutesLeft } from "../live";
+import { type LiveState, type Shown, useLive, useMinutesLeft } from "../live";
 import { Screen } from "../Screen";
+
+const POWER: Record<LiveState, Power> = { connecting: "starting", running: "on", reconnecting: "lost", over: "off", refused: "off" };
 
 const ENDINGS: Record<string, string> = {
   "program ended": "The program has ended, as if you had left it for the day. Your work is saved.",
@@ -50,6 +53,7 @@ export function Machine({ query, name, instead }: { query: string; name: string;
   }, [started]);
 
   const { filled, escapes, fill, leave } = useFullWindow(whole, () => area.current?.focus({ preventScroll: true }));
+  const glass = useGlassWidth(picture);
   // What to do next is written on the page, not on the old computer's screen.
   useEffect(() => {
     if (!live) leave();
@@ -94,17 +98,19 @@ export function Machine({ query, name, instead }: { query: string; name: string;
 
   return (
     <div className="machine stack" ref={whole}>
-      <div
-        ref={area} className="machine-screen" role="application" tabIndex={live ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
-        onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => setFocused(true)} onBlur={() => (setFocused(false), letGo())}
-        onPointerDown={() => area.current?.focus()}
-      >
-        <Screen name={`What ${name} shows`} quiet full picture={state === "over" || state === "refused" ? null : picture} wait={
-          state === "over" ? ENDINGS[ending ?? ""] ?? "The computer is off."
-          : state === "refused" ? "No computer is free, or the connection failed."
-          : "Switching the computer on..."
-        } />
-      </div>
+      <Computer bare={filled || glass === null} glass={glass ?? undefined} power={POWER[state]} savedAt={savedAt} faces>
+        <div
+          ref={area} className="machine-screen" role="application" tabIndex={live ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
+          onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => setFocused(true)} onBlur={() => (setFocused(false), letGo())}
+          onPointerDown={() => area.current?.focus()}
+        >
+          <Screen name={`What ${name} shows`} quiet full picture={state === "over" || state === "refused" ? null : picture} wait={
+            state === "over" ? ENDINGS[ending ?? ""] ?? "The computer is off."
+            : state === "refused" ? "No computer is free, or the connection failed."
+            : "Switching the computer on..."
+          } />
+        </div>
+      </Computer>
       <div className="row machine-status">
         <p id="keys-help">
           {live ? (focused ? `Your keyboard types on the old computer. Shift+Esc gives it back to this page.${filled && escapes ? " Esc alone leaves the full window." : ""}` : "Select the screen to type on it.") : "\u00a0"}
