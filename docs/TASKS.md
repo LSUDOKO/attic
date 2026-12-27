@@ -20,7 +20,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 - [x] **7. Repair loop with known fixes.** No AI yet. Attempts stored in SQLite. *Check:* it repairs the test programs, never repeats a failed change, and stops at its limit.
 - [x] **8. Model diagnosis.** `propose()` with strict JSON and a scripted stand-in. *Check:* bad JSON, an unknown change, and a screen that says "ignore your instructions" are all harmless.
 - [x] **9. Corpus.** List 30 freeware or open-source DOS programs with source, licence and checksum. A script downloads them and never commits them. *Check:* the licence is recorded for each. Pick programs **before** seeing how Attic does on them.
-- [ ] **10. Evaluation.** One command compares default settings, known fixes only, and the full agent. *Check:* it writes a table with every failure. If no model is available, leave that column as "not run".
+- [x] **10. Evaluation.** One command compares default settings, known fixes only, and the full agent. *Check:* it writes a table with every failure. If no model is available, leave that column as "not run".
 
 ## Phase C: what people see (cloud)
 

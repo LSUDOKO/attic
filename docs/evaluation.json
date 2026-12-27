@@ -1,0 +1,698 @@
+{
+  "ranAt": "2026-12-27T09:34:02.903Z",
+  "engine": "emulators 8.5.3, Bun 1.4.5",
+  "computer": "linux, 4 cores",
+  "model": null,
+  "rows": [
+    {
+      "id": "edit-freedos",
+      "title": "FreeDOS Edit",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 11,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "No file on the disk changed."
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 11,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "No file on the disk changed."
+      },
+      "agent": null
+    },
+    {
+      "id": "msedit",
+      "title": "MSEDIT",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 17,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "The program ended before the record could be read."
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 17,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "The program ended before the record could be read."
+      },
+      "agent": null
+    },
+    {
+      "id": "fed",
+      "title": "FED",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 4,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "tde",
+      "title": "TDE (Thomson-Davis Editor)",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Cursor keys move.  Enter selects file or new directory"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "no way to check saving",
+        "changes": 0,
+        "why": "Cursor keys move.  Enter selects file or new directory"
+      },
+      "agent": null
+    },
+    {
+      "id": "e3",
+      "title": "e3",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "FILENAME:"
+      },
+      "fixes": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "FILENAME:"
+      },
+      "agent": null
+    },
+    {
+      "id": "pico",
+      "title": "Pico",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 6,
+        "seconds": 5,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "freemacs",
+      "title": "freemacs",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 5,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "The keys for making a record stopped working at step 2."
+      },
+      "fixes": {
+        "verdict": "starts",
+        "attempts": 4,
+        "seconds": 91,
+        "stopped": "nothing left to try",
+        "changes": 1,
+        "why": "The keys for making a record stopped working at step 5."
+      },
+      "agent": null
+    },
+    {
+      "id": "elvis",
+      "title": "elvis",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 33,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "The word was not on the screen after the restart."
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 33,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "The word was not on the screen after the restart."
+      },
+      "agent": null
+    },
+    {
+      "id": "mbedit",
+      "title": "mbedit - Multi platform editor",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "*** reading macro file ***                 - mbedit V8.64 - 06.04.06 - M.Braun"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "no way to check saving",
+        "changes": 0,
+        "why": "*** reading macro file ***                 - mbedit V8.64 - 06.04.06 - M.Braun"
+      },
+      "agent": null
+    },
+    {
+      "id": "ospedit",
+      "title": "OSPlus Text Editor",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "F2 Save  F3 Open  Alt-F3 Close  F5 Zoom  F6 Next  F10 Menu"
+      },
+      "fixes": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "F2 Save  F3 Open  Alt-F3 Close  F5 Zoom  F6 Next  F10 Menu"
+      },
+      "agent": null
+    },
+    {
+      "id": "setedit",
+      "title": "setedit",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 7,
+        "seconds": 6,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "mined",
+      "title": "MinEd",
+      "kind": "editor",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 4,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "dn2",
+      "title": "DOS Navigator 2",
+      "kind": "tool",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Dos Navigator /2 Open Source  2.14 beta/D32  Based on DN by RIT Labs"
+      },
+      "fixes": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Dos Navigator /2 Open Source  2.14 beta/D32  Based on DN by RIT Labs"
+      },
+      "agent": null
+    },
+    {
+      "id": "doszip",
+      "title": "Doszip Commander",
+      "kind": "tool",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "F1 Help  F2 Ren  F3 View  F4 Edit  F5 Copy  F6 Move  F7 Mkdir  F8 Del  F10 Exit"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 14,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "F1 Help  F2 Ren  F3 View  F4 Edit  F5 Copy  F6 Move  F7 Mkdir  F8 Del  F10 Exit"
+      },
+      "agent": null
+    },
+    {
+      "id": "pbox",
+      "title": "PasswordBox",
+      "kind": "tool",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 4,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "foxcalc",
+      "title": "FoxCalc",
+      "kind": "tool",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 4,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "bwbasic",
+      "title": "Bywater BASIC",
+      "kind": "tool",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 25,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": ""
+      },
+      "fixes": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 25,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      },
+      "agent": null
+    },
+    {
+      "id": "paint2",
+      "title": "powerpaint",
+      "kind": "tool",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "The screen stayed empty, or it stopped answering."
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 31,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "The screen stayed empty, or it stopped answering."
+      },
+      "agent": null
+    },
+    {
+      "id": "sudoku86",
+      "title": "sudoku86",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": ""
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": ""
+      },
+      "agent": null
+    },
+    {
+      "id": "fmines",
+      "title": "FancyMines",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 5,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "hangman",
+      "title": "hangman",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Copyright (C) Mateusz Viste \"Fox\" 2007"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Copyright (C) Mateusz Viste \"Fox\" 2007"
+      },
+      "agent": null
+    },
+    {
+      "id": "eliza",
+      "title": "Eliza",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Please tell me your problem."
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Please tell me your problem."
+      },
+      "agent": null
+    },
+    {
+      "id": "bolitare",
+      "title": "Bolitaire",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "dead",
+        "attempts": 1,
+        "seconds": 1,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "fixes": {
+        "verdict": "dead",
+        "attempts": 5,
+        "seconds": 4,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Load error: no DPMI - Get csdpmi*b.zip"
+      },
+      "agent": null
+    },
+    {
+      "id": "nethack",
+      "title": "NetHack",
+      "kind": "game",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Who are you? 2"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "no way to check saving",
+        "changes": 0,
+        "why": "Who are you? 2"
+      },
+      "agent": null
+    },
+    {
+      "id": "gnuchess",
+      "title": "GNU Chess",
+      "kind": "game",
+      "goal": "remembers",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Enter Level:"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "no way to check saving",
+        "changes": 0,
+        "why": "Enter Level:"
+      },
+      "agent": null
+    },
+    {
+      "id": "senet",
+      "title": "Senet",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "That is not your piece"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "That is not your piece"
+      },
+      "agent": null
+    },
+    {
+      "id": "vitetris",
+      "title": "Vitetris",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "+  Rotation Sys  left right -handed"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "+  Rotation Sys  left right -handed"
+      },
+      "agent": null
+    },
+    {
+      "id": "row4",
+      "title": "Four in a row",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "Four in a row"
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Four in a row"
+      },
+      "agent": null
+    },
+    {
+      "id": "psrinvad",
+      "title": "INVADERS",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": ""
+      },
+      "fixes": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": ""
+      },
+      "agent": null
+    },
+    {
+      "id": "zmiy",
+      "title": "zmiy",
+      "kind": "game",
+      "goal": "responds",
+      "defaults": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "one attempt",
+        "changes": 0,
+        "why": "SCORE: 0                          LEVEL: 1                            SPEED: 1"
+      },
+      "fixes": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 6,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "SCORE: 0                          LEVEL: 1                            SPEED: 1"
+      },
+      "agent": null
+    }
+  ]
+}
