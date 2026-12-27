@@ -28,11 +28,11 @@ Claude Code on the web loads skills from a repo's `.claude/skills` folder, but n
 | Service | Job | When |
 |---|---|---|
 | Fly.io Sprites | Runs everything | Phase D |
-| Anthropic connector | Diagnosis | Task 22 |
-| Deepgram connector | Voice in and out | Task 22 |
+| Anthropic connector | Diagnosis | Code in task 8, real connector in task 22 |
+| Deepgram connector | Voice in and out | Code in task 17, real connector in task 22 |
 | Clerk | Owner sign-in | Code in task 16, real app in phase D |
 | Sentry | Error reports | Code in task 18, real project in phase D |
-| GitHub Actions, Dependabot | Checks and updates | From the start |
+| GitHub Actions, Dependabot | Checks and updates | Set up from the start. While Actions can't start, checks run by hand, see [AGENTS.md](../AGENTS.md) |
 | Context7 or official docs | Current library facts | Always, before using a library |
 
 ## MCP servers
