@@ -32,7 +32,11 @@ kbd { padding: 0 var(--col); background: var(--grey); color: var(--black); white
 .stack-wide > * + * { margin-top: calc(var(--row) * 3); }
 .row { display: flex; flex-wrap: wrap; gap: var(--row) calc(var(--col) * 2); align-items: center; }
 
+h1, h2, h3 { overflow-wrap: anywhere; }
 a { color: var(--yellow); text-underline-offset: 4px; }
+/* A link that stands alone is as high as a finger. */
+.go, .row > a:not(.button), h2.label > a { display: inline-block; padding-block: 10px; }
+@media (hover: hover) { main a:not(.button):hover, .foot a:hover, summary:hover { text-decoration: underline 3px; } }
 :focus-visible { outline: 4px solid var(--yellow); outline-offset: 4px; }
 .panel :focus-visible, nav :focus-visible { outline-color: var(--black); }
 .skip { position: absolute; left: -9999px; }
@@ -101,12 +105,13 @@ html { overflow-x: clip; }
 /* Above and below only. At the sides it would cover the first letters of a screen as wide as the window. */
 .machine-screen:focus::after { content: ""; position: absolute; inset: -4px 0; border-block: 4px solid var(--yellow); pointer-events: none; }
 .machine-status { justify-content: space-between; min-height: 32px; }
-.touch-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 16px; }
-.touch-keys button { padding: 16px 4px; }
+/* One row that moves sideways, so that it fits between the old screen and the phone's own keyboard. */
+.touch-keys { display: flex; overflow-x: auto; gap: 8px; margin-bottom: 16px; padding: 4px; }
+.touch-keys button { flex: none; min-width: 56px; padding: 16px 4px; }
 .typing { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; font-size: 16px; }
 .touch { position: relative; }
 @media (hover: hover) and (pointer: fine) { .touch { display: none; } }
-@media not ((hover: hover) and (pointer: fine)) { #keys-help { display: none; } }
+@media not ((hover: hover) and (pointer: fine)) { #keys-help, #after-machine { display: none; } }
 
 /* Pages */
 .hero, .rounds { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--row) * 2) calc(var(--col) * 4); align-items: start; }
@@ -124,7 +129,8 @@ ol { padding-left: calc(var(--col) * 4); }
   .repair { grid-template-columns: minmax(0, 660px) minmax(320px, 1fr); }
   .repair-screen { position: sticky; top: 16px; }
 }
-.repair-screen .caption { margin-top: var(--col); }
+.repair-screen > .row { margin-bottom: var(--row); }
+.playing .caption { margin-top: var(--col); }
 .tags > * + * { margin-top: var(--row); }
 .tag > * + * { margin-top: var(--col); }
 .tag-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--col); }
@@ -152,6 +158,8 @@ input[type="radio"] { accent-color: var(--yellow); }
 /* What doesn't fit below the screen goes to a second column, out of sight, instead of being cut in half. */
 .machine:fullscreen { display: flex; flex-flow: column wrap; align-content: flex-start; justify-content: center; overflow: hidden; background: var(--black); }
 .machine:fullscreen > * { flex: none; width: 100%; margin: 0; }
+/* The picture may be as high as the window, and then everything else has to come after it. */
+.machine:fullscreen > #keys-help { order: 1; padding: 0 calc(var(--col) * 2); }
 .machine:fullscreen > .row, .machine:fullscreen > .touch { padding: 8px calc(var(--col) * 2); }
 /* The keys of a phone must always be in reach. */
 @media not ((hover: hover) and (pointer: fine)) { .machine:fullscreen { flex-wrap: nowrap; justify-content: flex-start; overflow-y: auto; } }
@@ -221,6 +229,8 @@ input[type="radio"] { accent-color: var(--yellow); }
   .computer .floor { left: 0; right: 0; }
 }
 @media (min-width: 1200px) { .hero { grid-template-columns: minmax(0, 1fr) 704px; } .hero { align-items: center; } .hero .computer { margin-top: -32px; } }
+/* Room for the side of the case, which stands out past its front. */
+@media (min-width: 1200px) and (max-width: 1399px) { .hero { padding-right: 32px; } }
 /* The case is as wide as its glass, and the page around it is as wide as the window. */
 .machine .computer[data-case] { overflow-x: clip; width: 100vw; margin-inline: calc(50% - 50vw); margin-top: 0; padding-top: 40px; --edge: 10px; --lip: 14px; }
 .machine .chin { height: 32px; }
@@ -230,12 +240,12 @@ input[type="radio"] { accent-color: var(--yellow); }
 .computer[data-case] .glass:has(.machine-screen:focus) { outline: 4px solid var(--yellow); outline-offset: 0; }
 
 /* The shelf: programs in boxes, standing on a board */
-.shelf { gap: calc(var(--row) * 3) 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 384px), 1fr)); }
-.shelf > li { display: flex; padding: 32px 24px 0 8px; perspective: 1400px; perspective-origin: calc(100% + 140px) -160px; border-bottom: 20px solid #aa5500; box-shadow: 0 8px 0 #552200; }
+.boxes { gap: calc(var(--row) * 3) 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 384px), 1fr)); }
+.boxes > li { display: flex; padding: 32px 24px 0 8px; perspective: 1400px; perspective-origin: calc(100% + 140px) -160px; border-bottom: 20px solid #aa5500; box-shadow: 0 8px 0 #552200; }
 .carton { --band: #aa00aa; --ink: var(--white); --deep: 104px; position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; transform-style: preserve-3d; transform-origin: 50% 100%; }
-.shelf > li:nth-child(4n + 2) .carton { --band: #00aaaa; --ink: var(--black); }
-.shelf > li:nth-child(4n + 3) .carton { --band: #aa5500; }
-.shelf > li:nth-child(4n) .carton { --band: var(--black); }
+.boxes > li:nth-child(4n + 2) .carton { --band: #00aaaa; --ink: var(--black); }
+.boxes > li:nth-child(4n + 3) .carton { --band: #aa5500; }
+.boxes > li:nth-child(4n) .carton { --band: var(--black); }
 .carton h2 { background: var(--band); color: var(--ink); padding: 16px 24px; min-height: 112px; display: flex; align-items: center; }
 .carton .panel { flex: 1; display: flex; flex-direction: column; margin-top: -1px; padding: 25px 24px 24px; }
 .carton .result { align-self: start; }
@@ -244,7 +254,7 @@ input[type="radio"] { accent-color: var(--yellow); }
 .carton .spine { position: absolute; inset: 0 auto 0 calc(100% - 1px); width: var(--deep); transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(rgb(0 0 0 / .45), rgb(0 0 0 / .45)), linear-gradient(var(--band) 112px, var(--grey) 0); }
 @media (prefers-reduced-motion: no-preference) {
   .carton { transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
-  .shelf > li:is(:hover, :focus-within) .carton { transform: translate3d(-4px, -28px, 32px) rotateX(2deg) rotateY(-7deg); }
+  .boxes > li:is(:hover, :focus-within) .carton { transform: translate3d(-4px, -28px, 32px) rotateX(2deg) rotateY(-7deg); }
 }
 
 .paper { display: none; }

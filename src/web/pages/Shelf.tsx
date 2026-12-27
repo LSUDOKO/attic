@@ -14,10 +14,10 @@ export function ShelfPage() {
       <div className="stack-wide">
         <header className="stack">
           <h1>Try a program</h1>
-          <p>Old programs that Attic started again. Open one and use it here. You get your own copy of its disk, and it is thrown away when nothing on it has changed for a day.</p>
+          <p>Old programs that run again. Some needed a repair, and some started as they were. Open one and use it here. You get your own copy of its disk, and it is thrown away when nothing on it has changed for a day.</p>
         </header>
         {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Looking at the shelf...</Waiting> : data.length === 0 ? <p>The shelf is empty. Programs appear here once one has been repaired.</p> : (
-          <ul className="plain shelf">
+          <ul className="plain shelf boxes">
             {data.map((item) => (
               <li key={item.slug}>
                 <article className="carton">
@@ -54,6 +54,7 @@ export function PlayPage({ slug }: { slug: string }) {
           <p>{item.hint}</p>
           <Machine query={`shelf=${encodeURIComponent(slug)}`} name={item.title} instead={item.repairId && <a href={`/repair/${item.repairId}`}>Watch the recorded repair instead</a>} />
           <p>A visit lasts up to 10 minutes. {item.verdict === "remembers" ? "What you save is still here when you come back today." : "Attic has not proved that this program can save anything."}</p>
+          {item.repairId && <p><a className="go" href={`/repair/${item.repairId}`}>See what Attic did</a></p>}
         </div>
       )}
     </Page>
@@ -64,7 +65,7 @@ export function FamilyPage({ name }: { name: string }) {
   const { data, problem } = useLoaded<{ title: string; story: string | null }>(`/api/family?name=${encodeURIComponent(name)}`);
   return (
     <Page title={data?.title ?? "Your computer"} menu={false}>
-      {problem ? <div className="stack"><h1>No computer here</h1><Problem>{problem}</Problem></div> : !data ? <Waiting>Finding your disk...</Waiting> : (
+      {problem ? <div className="stack"><h1>No computer here</h1><Problem>{problem}</Problem><p>Ask the person who sent you this link for a new one.</p></div> : !data ? <Waiting>Finding your disk...</Waiting> : (
         <div className="stack">
           <h1>{data.title}</h1>
           {data.story && <blockquote className="story">{data.story}</blockquote>}

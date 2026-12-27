@@ -15,7 +15,7 @@ export function RepairPage({ id }: { id: string }) {
   const { data, problem } = useLoaded<Told>(`/api/repairs/${id}`);
   return (
     <Page title={data?.repair.title ?? "Repair"}>
-      {problem ? <Problem>{problem}</Problem> : data ? <Repair id={id} told={data} /> : <Waiting>Opening the repair log...</Waiting>}
+      {problem ? <div className="stack"><h1>This repair can't be shown</h1><Problem>{problem}</Problem><p><a className="go" href="/repairs">See every repair</a></p></div> : data ? <Repair id={id} told={data} /> : <Waiting>Opening the repair log...</Waiting>}
     </Page>
   );
 }
@@ -42,7 +42,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
 
   const item = useLoaded<ShelfItem[]>("/api/shelf").data?.find((each) => each.repairId === id);
   const { attempts, finished } = state;
-  const player = usePlayer(attempts, wasFinished ? attempts.length : 0);
+  const player = usePlayer(attempts, wasFinished && location.hash !== "#watch" ? attempts.length : 0);
   const repair = finished ?? told.repair;
   const settled = player.done === attempts.length;
   // Someone who opened a finished repair, or asked to see it again, already knows how it ends.
@@ -63,6 +63,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
             : <span className="result" data-tone="now">{wasFinished || player.again ? "Playing the recording" : "Working on it"}</span>}
           {finished && known && <p>Recorded from a real repair on {new Date(repair.startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.</p>}
         </div>
+        {finished && known && attempts.length === 1 && repair.verdict !== null && repair.verdict !== "dead" && <p>It started as it was. Nothing had to be changed.</p>}
         {finished && known && repair.stopped && <p>{whyStopped(repair.stopped)}</p>}
         <div className="row">
           {finished && known && (repair.familyUrl || item) && <a className="button" href={repair.familyUrl ?? `/play/${item!.slug}`}>Use it</a>}
@@ -78,6 +79,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
 
       <div className="repair">
         <div className="repair-screen">
+          {finished && attempts.length > 0 && <Controls player={player} attempts={attempts} />}
           <div
             className={moment?.show === "rewind" ? "rewinding" : undefined} key={moment?.show === "rewind" ? `back-${player.done}` : "screen"}
             style={{ animationDuration: `${moment?.ms ?? 0}ms`, animationPlayState: player.paused ? "paused" : "running" }}
@@ -90,7 +92,6 @@ function Repair({ id, told }: { id: string; told: Told }) {
               <p className="caption">{captionFor(current, moment?.show ?? (current.verdict === "dead" ? "last" : "first"))}</p>
             </div>
           )}
-          {finished && attempts.length > 0 && <Controls player={player} attempts={attempts} />}
         </div>
         <section className="stack" aria-label="Attempts">
           {finished && attempts.length > 0 && <h2 className="label">{countOf(attempts)}{attempts.length > 1 && " Newest first."}</h2>}
@@ -185,7 +186,7 @@ function Controls({ player, attempts }: { player: Player; attempts: Attempt[] })
   }, [playing]);
   return (
     <div className="row" role="group" aria-label="The recording" onClick={() => void (used.current = true)}>
-      <button type="button" className="quiet" ref={main} onClick={!playing ? player.replay : paused ? player.goOn : player.pause}>{!playing ? "Watch the repair" : paused ? "Play on" : "Pause"}</button>
+      <button type="button" className="quiet" ref={main} onClick={!playing ? player.replay : paused ? player.goOn : player.pause}>{!playing ? attempts.length === 1 ? "Watch the attempt" : "Watch the repair" : paused ? "Play on" : "Pause"}</button>
       {playing ? (
         <>
           <button type="button" className="quiet" aria-label="Previous attempt" aria-disabled={done === 0} onClick={() => done > 0 && player.show(done - 1)}>Previous</button>
