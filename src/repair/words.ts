@@ -1,5 +1,5 @@
 import { Change, KeyStep } from "../types";
-import type { StopReason } from "./loop";
+import type { Attempt, StopReason } from "./loop";
 
 /** Plain words for what a machine did, for the page, the spoken report and the owner's own keys. */
 
@@ -39,6 +39,9 @@ export const STOPPED: Record<StopReason, string> = {
   "nothing left to try": "Attic has nothing left to try.",
   "stopped by the owner": "The owner stopped this repair.",
 };
+
+/** The one screen that stands for an attempt: its last words if it gave up, and its own first screen if it came up. */
+export const restingScreen = ({ verdict, evidence: { screens } }: Attempt) => (verdict === "dead" ? screens.at(-1) : screens[0]) ?? null;
 
 export class BadSteps extends Error {}
 

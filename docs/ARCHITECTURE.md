@@ -173,6 +173,7 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/repairs`, `/api/repairs/:id` | anyone, public repairs only | The attempts, with screens |
 | `GET /api/repairs/:id/events` | same | New attempts as they happen (server-sent events) |
 | `GET /api/repairs/:id/report` | same, with voice set up | The report as speech, made once |
+| `GET /api/repairs/:id/screen` | same | A picture of the last kept attempt, for the list |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
 | `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
