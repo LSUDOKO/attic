@@ -17,6 +17,7 @@ Tested on December 27, 2026 with Bun 1.4.5 on Linux, using `emulators` 8.5.3 (DO
 - **Drive C** is the person's disk and nothing else.
 - **Drive Y** holds our helpers. `STARTED` and `ENDED` are empty files the start-up script writes, so we know when the program begins and ends.
 - When the program ends, `HALT.COM` takes over for good. There is never a DOS prompt of ours to type at.
+- `WATCH.COM` (`src/engine/watch.asm`, 259 bytes) stays in memory next to the program. It writes down each time the program starts `COMMAND.COM`, because words typed into DOS prove nothing. It also makes the emulator hand over every write at once, so a program that never closes its data file doesn't lose its last records.
 
 ## How exact screen reading works
 

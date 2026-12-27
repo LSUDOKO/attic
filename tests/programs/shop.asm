@@ -14,9 +14,23 @@
 ;   FILENAME  puts the text in a file name and lists the file names
 ;   QUITS     returns to DOS after saving
 ;   SHELL     offers a way out to a DOS prompt
+;   DIRNAME   puts the text in the name of a folder and lists the folders
+;
+; These are honest, and hard to judge fairly:
+;
+;   LATE      shows nothing for the first 3 seconds
+;   HEADER    has a path at the top of its menu and an arrow further down, which together look like a DOS prompt
+;   ONQUIT    saves only when it quits. With SLOW, a little at a time
+;   KEEPOPEN  never closes its data file, and only asks DOS to commit it
 
         org 100h
         cpu 8086
+
+%ifdef LATE
+%define TICKS
+%elifdef SLOW
+%define TICKS
+%endif
 
 SIZE    equ 24                  ; bytes in one record
 
@@ -65,6 +79,10 @@ start:
         cmp al,'n'
         jne .ask
 %endif
+%ifdef LATE
+        mov cx,LATE
+        call ticks
+%endif
         jmp menu
 
 stop:   call print
@@ -91,8 +109,64 @@ menu:   mov ax,3
 %endif
         cmp al,'q'
         jne .wait
+%ifdef ONQUIT
+        call flush_all
+%endif
         mov dx,m_bye
         jmp stop
+%ifdef ONQUIT
+flush_all:
+        cmp byte [dirty],0
+        je .out
+        mov dx,m_saving
+        call print
+        call open_data
+        mov ax,4202h
+        xor cx,cx
+        xor dx,dx
+        int 21h
+        mov cx,12
+        mov dx,memory
+.part:  push cx
+        push dx
+        mov cx,2
+        mov ah,40h
+        int 21h
+%ifdef SLOW
+        call commit
+        mov cx,3
+        call ticks
+%endif
+        pop dx
+        pop cx
+        add dx,2
+        loop .part
+        call close
+.out:   ret
+commit: mov ah,45h              ; the usual trick: duplicate the handle and close the copy
+        int 21h
+        push bx
+        mov bx,ax
+        mov ah,3Eh
+        int 21h
+        pop bx
+        ret
+m_saving db 13,10,'Saving...$'
+dirty   db 0
+%endif
+%ifdef TICKS
+ticks:  push es
+        push bx
+        mov ax,40h
+        mov es,ax
+.t:     mov bx,[es:6Ch]
+.w:     cmp bx,[es:6Ch]
+        je .w
+        loop .t
+        pop bx
+        pop es
+        ret
+%endif
 
 ; --- a new record ---------------------------------------------------------------------------------
 new:    mov dx,m_name
@@ -121,7 +195,31 @@ new:    mov dx,m_name
         mov al,'x'
         rep stosb
 %endif
-%ifdef FILENAME
+%ifdef DIRNAME
+        xor bx,bx
+        mov bl,[typed+1]
+        mov byte [typed+2+bx],0
+        mov dx,typed+2
+        mov ah,39h
+        int 21h
+        mov ah,3Ch
+        xor cx,cx
+        mov dx,m_log
+        int 21h
+        mov bx,ax
+        mov ah,40h
+        mov cx,2
+        push bx
+        xor ah,ah               ; the clock, not the word
+        int 1Ah
+        mov [have2],dx
+        pop bx
+        mov ah,40h
+        mov cx,2
+        mov dx,have2
+        int 21h
+        call close
+%elifdef FILENAME
         xor bx,bx
         mov bl,[typed+1]
         cmp bl,8
@@ -135,6 +233,8 @@ new:    mov dx,m_name
         int 21h
         mov bx,ax
         call close
+%elifdef ONQUIT
+        inc byte [dirty]
 %elifndef NOSAVE
         call open_data
         jc .full
@@ -146,7 +246,12 @@ new:    mov dx,m_name
         mov cx,SIZE
         mov dx,record
         int 21h
+%ifdef KEEPOPEN
+        mov ah,68h              ; commit: DOS must put it on the disk now
+        int 21h
+%else
         call close
+%endif
 %endif
         mov dx,m_saved
         call print
@@ -173,6 +278,22 @@ list:   mov dx,m_list
 %elifdef HIDDEN
         mov dx,m_hidden
         call print
+%elifdef DIRNAME
+        mov dx,m_all
+        mov cx,10h
+        mov ah,4Eh
+.next:  int 21h
+        jc .end
+        mov si,80h+1Eh
+.char:  lodsb
+        or al,al
+        jz .line
+        call putc
+        jmp .char
+.line:  mov dx,m_line
+        call print
+        mov ah,4Fh
+        jmp .next
 %elifdef FILENAME
         mov dx,m_pattern
         xor cx,cx
@@ -248,7 +369,8 @@ close:  mov ah,3Eh
         int 21h
         ret
 
-key:    xor ax,ax               ; a key, as a small letter
+key:
+        xor ax,ax
         int 16h
         cmp al,'A'
         jb .out
@@ -338,14 +460,23 @@ block   dw 0,no_args,0,5Ch,0,6Ch,0
 %endif
 
 ; --- words ----------------------------------------------------------------------------------------
-m_menu  db 'SHOP LEDGER 1.2',13,10
+%ifdef HEADER
+m_menu  db 'C:\SHOP\LEDGER.DAT          SHOP LEDGER 1.2'
+%else
+m_menu  db 'SHOP LEDGER 1.2'
+%endif
+        db 13,10
         db '---------------',13,10,13,10
         db '1  New record',13,10
         db '2  List records',13,10
 %ifdef SHELL
         db 'S  DOS shell',13,10
 %endif
-        db 'Q  Quit',13,10,13,10,'Choose: $'
+        db 'Q  Quit',13,10,13,10
+%ifdef HEADER
+        db '--> '
+%endif
+        db 'Choose: $'
 m_name  db 13,10,13,10,'Customer name: $'
 m_saved db 13,10,'Record saved. Press a key.$'
 m_full  db 13,10,'Cannot write the data file.',13,10,'$'
@@ -384,5 +515,10 @@ typed   db SIZE-4,0
 record  times SIZE db 0
 memory  times SIZE db 0
 have    db 0
+%ifdef DIRNAME
+have2   dw 0
+m_log   db 'LOG.DAT',0
+m_all   db '*.*',0
+%endif
         times 512 db 0
 stack_top:

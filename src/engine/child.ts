@@ -2,7 +2,7 @@
 import "emulators";
 import type { CommandInterface, Emulators } from "emulators";
 import { dirname } from "node:path";
-import { ENDED, HALT_PROGRAM, HELPER_FOLDER, STARTED, USER_FOLDER } from "./config";
+import { ENDED, HALT_PROGRAM, HELPER_FOLDER, SHELLS, STARTED, USER_FOLDER, WATCH_PROGRAM } from "./config";
 import type { DiskFile } from "../types";
 import type { Stroke } from "./keys";
 import { encodePng } from "./png";
@@ -14,7 +14,7 @@ export type Phase = "booting" | "running" | "ended";
 
 export type Calls = {
   start(input: { conf: string; files: DiskFile[] }): void;
-  look(input: { unlessHash?: string }): { phase: Phase; frame: Frame | null };
+  look(input: { unlessHash?: string }): { phase: Phase; shells: number; frame: Frame | null };
   press(input: { strokes: Stroke[] }): void;
   hold(input: { key: number; down: boolean }): void;
   changes(input: { since: "start" | "last" }): DiskChanges;
@@ -56,6 +56,7 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
     ci = await globals.emulators.dosboxNode([
       { dosboxConf: conf, jsdosConf: { version: "8" } },
       { path: `${HELPER_FOLDER}/HALT.COM`, contents: HALT_PROGRAM },
+      { path: `${HELPER_FOLDER}/WATCH.COM`, contents: WATCH_PROGRAM },
       ...files.map((file) => ({ path: `${USER_FOLDER}/${file.path}`, contents: file.contents })),
     ]);
     atStart = new Map(files.map((file) => [file.path, digest(file.contents)]));
@@ -66,11 +67,12 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
 
   async look({ unlessHash }) {
     const phase = (await exists(ENDED)) ? "ended" : (await exists(STARTED)) ? "running" : "booting";
+    const shells = (await readFile(`${HELPER_FOLDER}/${SHELLS}`))?.length ?? 0;
     const picture = await ci.screenshot();
     const hash = digest(new Uint8Array(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength)) + picture.width;
-    if (hash === unlessHash) return { phase, frame: null };
+    if (hash === unlessHash) return { phase, shells, frame: null };
     const { width, height } = picture;
-    return { phase, frame: { text: readText(picture), width, height, png: encodePng(picture), hash } };
+    return { phase, shells, frame: { text: readText(picture), width, height, png: encodePng(picture), hash } };
   },
 
   async press({ strokes }) {
@@ -101,7 +103,11 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
           continue;
         }
         const contents = await readFile(`${USER_FOLDER}/${path}`);
-        if (!contents) continue;
+        if (!contents) {
+          // It is there but can't be read right now. Calling it deleted would remove the family's copy.
+          if (before.has(path)) now.set(path, before.get(path)!);
+          continue;
+        }
         now.set(path, digest(contents));
         if (before.get(path) !== now.get(path)) files.push({ path, contents });
       }

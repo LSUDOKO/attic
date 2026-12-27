@@ -25,9 +25,12 @@ export async function readDisk(folder: string): Promise<Disk> {
 
 /** Puts what the program did onto the real disk. Each file is replaced in one move, so a crash leaves the old or the new one. */
 export async function writeChanges(folder: string, { files, folders, deleted }: DiskChanges): Promise<void> {
+  // A program may put a folder where a file was. Only then does a file go before the new ones are safe.
+  const replaced = deleted.filter((path) => folders.includes(path));
+  for (const path of replaced) await rm(inside(folder, path), { force: true });
   for (const path of folders) await mkdir(inside(folder, path), { recursive: true });
   for (const { path, contents } of files) await writeWhole(inside(folder, path), contents);
-  for (const path of deleted) await rm(inside(folder, path), { force: true });
+  for (const path of deleted) if (!replaced.includes(path)) await rm(inside(folder, path), { force: true });
 }
 
 export async function applyToDisk(folder: string, change: DiskChange): Promise<void> {
@@ -37,6 +40,8 @@ export async function applyToDisk(folder: string, change: DiskChange): Promise<v
   }
   const from = Bun.file(inside(folder, change.from));
   if (!(await from.exists())) throw new Error(`There is no ${change.from} to copy`);
+  // Whatever is already there may be the family's only copy.
+  if (await Bun.file(inside(folder, change.to)).exists()) throw new Error(`${change.to} is already there`);
   await writeWhole(inside(folder, change.to), await from.bytes());
 }
 

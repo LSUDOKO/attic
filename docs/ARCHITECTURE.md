@@ -70,10 +70,16 @@ type Change =
 type KeyStep = { type: "text"; text: string } | { type: "key"; key: string } | { type: "waitFor"; text: string };
 
 type Evidence = {
+  config: MachineConfig; answers: Answer[];   // the machine that ran. A proof only counts for the same one
   screens: ScreenShot[];       // exact text when readable, always a picture
-  filesChanged: string[];
-  exitedToPrompt: boolean;
+  files: string[]; folders: string[]; filesChanged: string[];
+  exitedToPrompt: boolean;     // it ended, or a DOS prompt could be seen
+  promptSeen: boolean;         // at any moment we looked
+  openedDos: boolean;          // it started COMMAND.COM after our first key, even if nothing showed
   hung: boolean;
+  stayed: boolean;             // its first screen was still up after a quiet wait
+  stepsDone: number;
+  answeredTo: string | null;   // the probe key that changed a still screen
 };
 
 type Attempt = {
@@ -110,7 +116,16 @@ Never repeat a change that already failed with the same config.
 4. Code quits, destroys the machine and starts a new one from disk.
 5. Code follows the keys that open the record and looks for the token on the screen.
 
-All five must pass. Run it twice with different tokens. A token that shows up only because it is still in a typing buffer or a file name doesn't count.
+All five must pass. Run it twice with different tokens. A token that shows up only because it is still in a typing buffer or in the name of a file or folder doesn't count.
+
+An independent review attacked this on December 27, 2026. It got two false `remembers` in the emulator, and `tests/proof.test.ts` now covers each one:
+
+- **DOS did the remembering.** Keys opened a DOS prompt, hid it, and wrote the word with `echo`. Now the machine notices every `COMMAND.COM`, whether or not a prompt shows.
+- **Only a folder had the name.** Folder names now count like file names.
+- Only the last screen is searched, so paging through many screens of digits can't match by luck.
+- A proof belongs to one machine. Another config or other start-up answers make it worthless.
+
+Known limits: a word that a program keeps as "last search" looks the same as a record. A program that opens DOS while saving can't be proved, even if it is honest.
 
 ## Model use
 

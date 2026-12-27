@@ -26,7 +26,8 @@ export const MachineConfig = z.strictObject({
   loadfix: z.boolean(),
   sound: z.enum(["none", "sb16"]),
   // These become SET lines in a batch file, so both sides are limited to harmless characters.
-  env: z.record(z.string().regex(/^[A-Z][A-Z0-9_]{0,15}$/), z.string().regex(/^[A-Za-z0-9:\\;., _-]{1,64}$/)),
+  // The two that decide how DOS itself looks and starts would let a DOS prompt hide.
+  env: z.record(z.string().regex(/^(?!(?:COMSPEC|PROMPT)$)[A-Z][A-Z0-9_]{0,15}$/), z.string().regex(/^[A-Za-z0-9:\\;., _-]{1,64}$/)),
   workDir: z.union([z.literal(""), DosPath]),
   command: Command,
 });
@@ -44,6 +45,9 @@ export const DEFAULT_CONFIG: Omit<MachineConfig, "command"> = {
   env: {},
   workDir: "",
 };
+
+/** What a person would try first: ordinary settings, started from the program's own folder. */
+export const firstConfig = (command: string): MachineConfig => ({ ...DEFAULT_CONFIG, command, workDir: command.slice(0, Math.max(0, command.lastIndexOf("/"))) });
 
 export const KEY_NAMES = [
   "enter", "escape", "tab", "backspace", "space", "up", "down", "left", "right", "home", "end", "pageup", "pagedown",
@@ -97,21 +101,29 @@ export const RunJob = z.strictObject({
   steps: z.array(KeyStep).max(60),
   /** Presses harmless keys at the end, to see whether the program answers. */
   probe: z.boolean(),
+  /** The steps should save something, so give a slow save time to finish. */
+  saves: z.boolean(),
   limitMs: z.int().min(1_000).max(120_000),
 });
 export type RunJob = z.infer<typeof RunJob>;
 
 /** What code saw during one run. No opinions in here. */
 export type Evidence = {
+  /** The machine that ran. A proof only counts for the same one. */
+  config: MachineConfig;
+  answers: Answer[];
   /** The first screen is the one after start-up. Then there is one for each step or probe key. */
   screens: (ScreenShot & { after: string })[];
   /** Every file on the disk when the run ended. */
   files: string[];
+  folders: string[];
   filesChanged: string[];
   /** The program ended, or a DOS prompt could be seen. */
   exitedToPrompt: boolean;
   /** A DOS prompt could be seen at any moment. Keys typed there prove nothing about the program. */
   promptSeen: boolean;
+  /** COMMAND.COM was started after our first key. DOS may then have taken the keys, even with no prompt to see. */
+  openedDos: boolean;
   /** It never drew anything, or it had to be killed. */
   hung: boolean;
   /** The first screen was still being used by the program at the end of a quiet wait. */

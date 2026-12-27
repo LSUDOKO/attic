@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { runJob } from "../src/engine/job";
 import { judge } from "../src/repair/judge";
 import { Proof, type ProofPlan } from "../src/repair/proof";
-import { DEFAULT_CONFIG, type MachineConfig, type RunJob } from "../src/types";
+import { type Answer, DEFAULT_CONFIG, type MachineConfig, type RunJob } from "../src/types";
 import { type Program, press, programFile, text, waitFor } from "./programs";
 
 export const LEDGER_PLAN: ProofPlan = {
@@ -13,9 +13,9 @@ export const LEDGER_PLAN: ProofPlan = {
   token: { letters: "any", length: 8 },
 };
 
-type Setup = { config?: Partial<MachineConfig>; files?: Record<string, string>; prepare?(folder: string): Promise<void> };
+type Setup = { config?: Partial<MachineConfig>; answers?: Answer[]; files?: Record<string, string>; prepare?(folder: string): Promise<void> };
 /** Judges a program from a fresh disk, with a proof attempt when there is a plan. */
-export async function judged(command: string, plan: ProofPlan | null, { config, files = {}, prepare }: Setup = {}) {
+export async function judged(command: string, plan: ProofPlan | null, { config, answers = [], files = {}, prepare }: Setup = {}) {
   const folder = await mkdtemp(join(tmpdir(), "attic-judge-"));
   try {
     const name = command.split(".")[0] as Program;
@@ -24,8 +24,8 @@ export async function judged(command: string, plan: ProofPlan | null, { config, 
     await prepare?.(folder);
     const full = { ...DEFAULT_CONFIG, ...config, command };
     const run = (job: RunJob) => runJob(folder, job);
-    const proof = plan && (await Proof.attempt(run, full, [], plan));
-    const evidence = await run({ config: full, answers: [], steps: [], probe: true, limitMs: 30_000 });
+    const proof = plan && (await Proof.attempt(run, full, answers, plan));
+    const evidence = await run({ config: full, answers, steps: [], probe: true, saves: false, limitMs: 30_000 });
     return { verdict: judge(evidence, proof), proof, evidence };
   } finally {
     await rm(folder, { recursive: true, force: true });

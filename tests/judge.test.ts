@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyToDisk, readDisk } from "../src/engine/disk";
+import { applyToDisk, readDisk, writeChanges } from "../src/engine/disk";
 import { judge } from "../src/repair/judge";
 import { Proof, ProofPlan } from "../src/repair/proof";
-import type { Evidence } from "../src/types";
+import { DEFAULT_CONFIG, type Evidence } from "../src/types";
 import { judged, LEDGER_PLAN } from "./judging";
 import { text, waitFor } from "./programs";
 
@@ -53,12 +53,25 @@ describe("the four verdicts", () => {
 
 describe("nothing but a real proof counts", () => {
   const alive: Evidence = {
-    screens: [], files: [], filesChanged: [], exitedToPrompt: false, promptSeen: false, hung: false, stayed: true, stepsDone: 0, answeredTo: "enter",
+    config: { ...DEFAULT_CONFIG, command: "SHOP.EXE" }, answers: [], screens: [], files: [], folders: [], filesChanged: [], exitedToPrompt: false, promptSeen: false, openedDos: false, hung: false, stayed: true, stepsDone: 0, answeredTo: "enter",
   };
   test("an object that looks like a passed proof is ignored", () => {
     const forged = { passed: true, answered: true, rounds: [], failed: null } as unknown as Proof;
     expect(judge(alive, forged)).toBe("responds");
     expect(judge(alive, JSON.parse(JSON.stringify(forged)))).toBe("responds");
+  });
+
+  test("a proof for one machine doesn't count for another", async () => {
+    const config = alive.config;
+    let word = "";
+    const proof = await Proof.attempt(async ({ steps }) => {
+      const typed = steps.find((step) => step.type === "text");
+      if (typed) word = typed.text;
+      return { ...alive, filesChanged: ["A.DAT"], stepsDone: steps.length, screens: [{ text: word, width: 0, height: 0, png: "", at: 0, after: "" }] };
+    }, config, [], { save: [text("{{TOKEN}}")], open: [], token: { letters: "any", length: 8 } });
+    expect(judge(alive, proof)).toBe("remembers");
+    expect(judge({ ...alive, config: { ...config, command: "EDIT.COM" } }, proof)).toBe("responds");
+    expect(judge({ ...alive, answers: [{ kind: "answerPrompt", whenScreenHas: "Year?", keys: [text("1")] }] }, proof)).toBe("responds");
   });
 
   test.each([
@@ -70,6 +83,18 @@ describe("nothing but a real proof counts", () => {
   ])("a plan with %s is refused", (_, plan) => {
     expect(ProofPlan.safeParse(plan).success).toBe(false);
   });
+});
+
+test("a folder can take the place of a file, and nothing else is lost", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "attic-swap-"));
+  try {
+    await Bun.write(join(folder, "DATA"), "old");
+    const contents = new Uint8Array([1]);
+    await writeChanges(folder, { files: [{ path: "DATA/A.DAT", contents }, { path: "NEW.DAT", contents }], folders: ["DATA"], deleted: ["DATA"] });
+    expect((await readDisk(folder)).files.map((file) => file.path)).toEqual(["DATA/A.DAT", "NEW.DAT"]);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test("disk changes can't leave the disk", async () => {
