@@ -14,7 +14,7 @@ Attic is a personal agent that gets a family's dead old DOS program running agai
 
 ## How to work
 
-- One task, one branch, one pull request. Squash-merge when the check below passes, then delete the branch and start the next one.
+- One task, one branch, one pull request. Squash-merge when the check below passes, then start the next one. Delete the branch if you can; a cloud session can't, so leave it there.
 - Follow `.claude/skills/poteto-mode/SKILL.md`. It is hidden from the Skill tool, so read the file. Open the matching file in its `playbooks/` folder.
 - Write the failing test first for the engine, intake, judge, repair loop and limits.
 - Use the simplest thing that works. Bun and the browser come first. Ask before adding a dependency.
