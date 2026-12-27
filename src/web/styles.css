@@ -190,3 +190,12 @@ input[type="radio"] { accent-color: var(--yellow); }
 .foot { width: 100%; max-width: 1312px; margin: 0 auto; padding: var(--row) calc(var(--col) * 2) calc(var(--row) * 2); }
 .foot p { font-size: 16px; }
 @media (min-width: 720px) { .foot { padding-inline: calc(var(--col) * 4); } }
+/* Under the screen of a repair: which attempt it is, what was tried, and the buttons of the recording */
+.repair-screen > .row { margin-top: var(--row); }
+.playing { margin-top: var(--row); min-height: 80px; }
+@media (min-width: 720px) { .playing { min-height: 56px; } }
+.playing .label { color: var(--yellow); }
+button[aria-disabled="true"] { background: var(--black); color: var(--grey); cursor: default; transform: none; }
+/* Limits page */
+.limits section { max-width: 720px; }
+.limits dl.facts { max-width: 62ch; }

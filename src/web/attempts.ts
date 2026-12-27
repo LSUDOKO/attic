@@ -1,5 +1,6 @@
 import type { Attempt, DecidedBy } from "../repair/loop";
 import type { RepairRow } from "../repair/store";
+import { changeInWords } from "../repair/words";
 import type { Change } from "../types";
 
 /** What the page shows about an attempt, worked out from the evidence and nothing else. */
@@ -53,11 +54,29 @@ export function withEvent(state: RepairState, event: RepairEvent): RepairState {
 /** What the big screen does for one attempt. Each rollback is quicker than the one before. */
 export type Moment = { show: "nothing" | "first" | "last" | "rewind"; ms: number; tag: boolean };
 export function momentsFor(attempt: Attempt, failuresBefore: number): Moment[] {
-  if (attempt.verdict === "dead") {
-    const moments: Moment[] = [{ show: "last", ms: Math.max(700, 1_800 - failuresBefore * 400), tag: true }];
-    if (!attempt.kept) moments.push({ show: "rewind", ms: Math.max(250, 900 - failuresBefore * 220), tag: true });
-    return moments;
-  }
-  // The old program's first screen gets a pause before it, and two seconds alone.
-  return [{ show: "nothing", ms: 1_000, tag: false }, { show: "first", ms: 2_000, tag: false }, { show: "last", ms: 600, tag: true }];
+  const moments: Moment[] = attempt.verdict === "dead"
+    ? [{ show: "last", ms: Math.max(700, 1_800 - failuresBefore * 400), tag: true }]
+    // The old program's first screen gets a pause before it, and two seconds alone.
+    : [{ show: "nothing", ms: 1_000, tag: false }, { show: "first", ms: 2_000, tag: false }, { show: "last", ms: 600, tag: true }];
+  if (!attempt.kept) moments.push({ show: "rewind", ms: Math.max(250, 900 - failuresBefore * 220), tag: true });
+  return moments;
+}
+
+export const failuresIn = (attempts: Attempt[]) => attempts.filter(({ verdict, kept }) => verdict === "dead" || !kept).length;
+/** Where stepping to an attempt lands: on its result, not on the empty pause before it. */
+export const playedAt = (attempt: Attempt) => momentsFor(attempt, 0).findIndex(({ tag }) => tag);
+export const secondsToPlay = (attempts: Attempt[]) =>
+  Math.round(attempts.flatMap((attempt, at) => momentsFor(attempt, failuresIn(attempts.slice(0, at)))).reduce((sum, { ms }) => sum + ms, 0) / 1000);
+
+export const positionOf = (attempt: Attempt, total: number | null) => `Attempt ${attempt.number}${total === null ? "" : ` of ${total}`}`;
+export const whatWasTried = ({ change, decidedBy }: Pick<Attempt, "change" | "decidedBy">) =>
+  change ? `${changeInWords(change)}.` : decidedBy === "start" ? "Started it as it is." : "Tried a new way to save a record.";
+
+export function captionFor(attempt: Attempt, show: Moment["show"]): string {
+  if (show === "rewind") return "Rolling back. The computer is put back as it was before this attempt.";
+  const { screens } = attempt.evidence;
+  const seen = show === "nothing" ? "" : show === "first" ? "This is its first screen."
+    : attempt.verdict === "dead" && screens.at(-1)?.text?.trim() === "" ? "The screen stayed empty."
+    : attempt.verdict === "dead" || screens.length < 2 ? "This is the last thing on the screen." : `Then Attic pressed ${screens.at(-1)!.after}.`;
+  return `${whatWasTried(attempt)} ${seen}`.trim();
 }

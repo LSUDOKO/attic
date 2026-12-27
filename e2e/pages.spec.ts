@@ -14,6 +14,7 @@ for (const [name, address, heading] of [
   ["repair", (id: string) => `/repair/${id}`, "Shop Ledger"],
   ["proof", (id: string) => `/proof/${id}`, /Shop Ledger/],
   ["results", () => "/results", "Measured results"],
+  ["about", () => "/about", "What Attic keeps, and its limits"],
   ["owner", () => "/owner", "Bring a disk"],
   ["wrong address", () => "/nothing-here", "There is no page at this address"],
 ] as const) {
@@ -39,4 +40,21 @@ test("a visitor watches the recorded repair and reads the proof", async ({ page 
   await expect(page.locator(".tag")).toHaveCount(2);
   await page.getByRole("link", { name: "See the proof" }).click();
   await expect(page.locator(".rounds")).toHaveCount(2);
+});
+
+test("the keyboard alone can pause the recording and step through the attempts", async ({ page }) => {
+  await page.goto(`/repair/${await openRepair(page)}`);
+  await page.getByRole("button", { name: "Watch the repair" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Attempt 1 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "Next attempt" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Attempt 2 of 2")).toBeVisible();
+  await expect(page.locator(".tag")).toHaveCount(2);
+  await checkPage(page);
+  await page.getByRole("button", { name: "Skip to the end" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Watch the repair" })).toBeFocused();
 });
