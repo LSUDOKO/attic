@@ -1,9 +1,9 @@
-import { type Answer, type KeyStep, MachineConfig, type ScreenShot } from "../types";
-import type { Calls, DiskChanges, DiskFile, Frame, Phase, Reply, Request } from "./child";
+import { type Answer, type DiskFile, type KeyStep, MachineConfig, type ScreenShot } from "../types";
+import type { Calls, DiskChanges, Frame, Phase, Reply, Request } from "./child";
 import { dosboxConf } from "./config";
 import { strokesFor } from "./keys";
 
-export type { DiskChanges, DiskFile, Frame, Phase } from "./child";
+export type { DiskChanges, Frame, Phase } from "./child";
 /** Why a machine is gone: we stopped it, its time ran out, it stopped answering, or it crashed. */
 export type StopReason = "stopped" | "time limit" | "not answering" | "crashed";
 

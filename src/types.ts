@@ -86,3 +86,6 @@ export type ScreenShot = {
   /** Milliseconds since the machine started. */
   at: number;
 };
+
+/** A file on drive C. The path is a `DosPath`. */
+export type DiskFile = { path: string; contents: Uint8Array };

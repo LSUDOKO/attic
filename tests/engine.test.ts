@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { Machine, MachineGone, type DiskFile } from "../src/engine/machine";
-import { DEFAULT_CONFIG, type MachineConfig } from "../src/types";
+import { Machine, MachineGone } from "../src/engine/machine";
+import { DEFAULT_CONFIG, type DiskFile, type MachineConfig } from "../src/types";
 
 const bytes = (text: string) => new TextEncoder().encode(text.replaceAll("\n", "\r\n"));
 const file = (path: string, text: string): DiskFile => ({ path, contents: bytes(text) });

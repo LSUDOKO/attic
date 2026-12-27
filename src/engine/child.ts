@@ -3,11 +3,11 @@ import "emulators";
 import type { CommandInterface, Emulators } from "emulators";
 import { dirname } from "node:path";
 import { ENDED, HALT_PROGRAM, HELPER_FOLDER, STARTED, USER_FOLDER } from "./config";
+import type { DiskFile } from "../types";
 import type { Stroke } from "./keys";
 import { encodePng } from "./png";
 import { readText } from "./screen";
 
-export type DiskFile = { path: string; contents: Uint8Array };
 export type Frame = { text: string | null; width: number; height: number; png: Uint8Array; hash: string };
 export type DiskChanges = { files: DiskFile[]; folders: string[]; deleted: string[] };
 export type Phase = "booting" | "running" | "ended";
