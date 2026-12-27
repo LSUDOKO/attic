@@ -5,6 +5,7 @@ import { HomePage } from "./pages/Home";
 import { OwnerPage } from "./pages/Owner";
 import { ProofPage } from "./pages/Proof";
 import { RepairPage, RepairsPage } from "./pages/Repair";
+import { ResultsPage } from "./pages/Results";
 import { FamilyPage, PlayPage, ShelfPage } from "./pages/Shelf";
 import { type PublicSettings, SettingsContext } from "./settings";
 
@@ -15,6 +16,7 @@ const PAGES: [RegExp, (part: string) => React.ReactNode][] = [
   [/^\/repairs$/, () => <RepairsPage />],
   [/^\/repair\/([a-f0-9-]{36})$/, (id) => <RepairPage id={id} />],
   [/^\/proof\/([a-f0-9-]{36})$/, (id) => <ProofPage id={id} />],
+  [/^\/results$/, () => <ResultsPage />],
   [/^\/family\/([a-z0-9-]+)$/, (name) => <FamilyPage name={name} />],
   [/^\/owner$/, () => <OwnerPage />],
 ];

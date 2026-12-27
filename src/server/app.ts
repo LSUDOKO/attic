@@ -2,6 +2,7 @@ import type { Server, ServerWebSocket } from "bun";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import evaluation from "../../docs/evaluation.json";
 import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { changedOriginals, type Checksums, keepOriginals } from "../intake/originals";
 import { ProofPlan } from "../repair/proof";
@@ -274,6 +275,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE }, 200, headers);
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
+    if (route === "GET /api/results") return json(evaluation);
     if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
       const machine = await familyMachine(url.searchParams.get("name") ?? "");
       if (!machine) return problem(404, "There is no machine at this link.");

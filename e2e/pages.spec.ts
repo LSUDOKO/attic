@@ -13,6 +13,7 @@ for (const [name, address, heading] of [
   ["repairs", () => "/repairs", "Repairs"],
   ["repair", (id: string) => `/repair/${id}`, "Shop Ledger"],
   ["proof", (id: string) => `/proof/${id}`, /Shop Ledger/],
+  ["results", () => "/results", "Measured results"],
   ["owner", () => "/owner", "Bring a disk"],
   ["wrong address", () => "/nothing-here", "There is no page at this address"],
 ] as const) {
