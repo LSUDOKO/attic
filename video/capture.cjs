@@ -88,6 +88,8 @@ async function still(page, name, wanted = {}) {
   const context = await browser.newContext({ viewport: { width: 1312, height: 1080 }, deviceScaleFactor: 2, locale: "en-GB" });
   const page = await context.newPage();
 
+  // The stills are whole pages, so nothing may be waiting for a scroll or halfway through switching on.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   console.log("The start page");
   await page.goto(base);
   await page.waitForSelector(".rounds");
@@ -107,6 +109,7 @@ async function still(page, name, wanted = {}) {
   const results = await still(page, "results", { counts: ["table", 0], every: ["table", 1], short: ["table", 2] });
 
   console.log("The repair, played back by its own page");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   // The rollback lasts under a second, too short to film. So the page's clock runs slower, and the times are divided again.
   const SLOW = 5;
   await page.addInitScript((slow) => {
@@ -123,24 +126,25 @@ async function still(page, name, wanted = {}) {
   await sleep(300);
   // The page itself notes when its caption changes, because this script is busy taking pictures.
   await page.evaluate(() => {
-    const caption = document.querySelector(".repair-screen .caption");
+    // The caption is a new element once the replay starts, so the whole part is watched.
+    const words = () => [".playing .label", ".playing .caption"].map((part) => document.querySelector(`.repair-screen ${part}`)?.textContent ?? "").join(" ");
     window.changes = [{ words: "", at: Date.now() }];
-    new MutationObserver(() => window.changes.push({ words: caption.textContent, at: Date.now() })).observe(caption, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(() => window.changes.at(-1).words === words() || window.changes.push({ words: words(), at: Date.now() })).observe(document.querySelector(".repair"), { childList: true, characterData: true, subtree: true });
     [...document.querySelectorAll("button")].find((button) => button.textContent === "Watch the repair").click();
   });
-  await page.locator(".repair-screen .caption", { hasText: "Its first screen" }).waitFor({ timeout: 90_000 });
+  await page.locator(".repair-screen .caption", { hasText: "its first screen" }).waitFor({ timeout: 90_000 });
   await watch.waitFor({ timeout: 90_000 });
   const changes = await page.evaluate(() => window.changes);
   const seen = (words) => {
-    const change = changes.find((change) => change.words.startsWith(words));
+    const change = changes.find((change) => change.words.includes(words));
     if (!change) throw new Error(`The replay never showed "${words}".`);
     return change.at;
   };
   reel.mark("play", changes[0].at);
   reel.mark("second", seen("Attempt 2"));
   reel.mark("rollback", seen("Rolling back"));
-  reel.mark("firstScreen", seen("Its first screen"));
-  reel.mark("done", seen("The best attempt"));
+  reel.mark("firstScreen", seen("its first screen"));
+  reel.mark("done", changes.at(-1).at);
   await sleep(1_500 * SLOW);
   const repairFilm = await reel.stop();
 
