@@ -26,12 +26,17 @@ Built for [Fly.io Hack-mas](https://fly.io/hackmas/), December 26, 2026 to Janua
 - The family can take their files home, and old `.dbf` tables as CSV
 - The live computer can fill the window, says how much time a visitor has left, and prints what is on its screen
 - The site shows the measured results below, with every program that fell short, at `/results`
+- The owner can see their repairs and delete one, with the disk they brought and the family's copy
+- A page that says what Attic keeps, what it sends to other companies, and its limits, at `/about`
+- The repair recording can be paused and stepped through, and a rollback is shown as one
+- A 3D old computer around the screen, and the shelf as boxed software. With reduced motion nothing moves
 
 **Written, but tested only against stand-ins:**
 
 - Fly.io Sprites. **Attic has not run on Fly.io yet**
 - The AI model. No real model has been asked, so every repair so far used the table of known fixes
 - Sign-in (Clerk), voice (Deepgram) and error reports (Sentry). None has met the real service
+- A repair memory through the Pinecone connector, and sending the family's files to Box. Both are off unless set up, and neither has met the real service
 
 **Not tried:** a real family's disk. A real phone, too: small screens were only tested in an emulated phone browser.
 
@@ -121,6 +126,7 @@ The programs on the public shelf are different. We chose them, and they run in t
 | `corpus` | The list of 30 programs and the evaluation. The programs themselves are not in the repo |
 | `tests`, `e2e` | Tests, with small DOS programs that we wrote to fail in known ways |
 | `ops` | Fills the shelf, and deploys to Fly.io |
+| `video` | The demo video, made with Remotion from recordings of the running app. It has its own `package.json` |
 
 ## Documents
 

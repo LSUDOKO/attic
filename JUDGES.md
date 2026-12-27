@@ -26,6 +26,8 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 | Someone else who is signed in is still refused (tokens we signed ourselves, not real Clerk ones) | [src/server/clerk.ts](src/server/clerk.ts) | `bun test tests/clerk.test.ts` | `a stranger who is signed in is refused` |
 | Error reports hold no screen text, file names or addresses | [src/privacy.ts](src/privacy.ts) | `bun test tests/errors.test.ts` | `a report says what kind of error it was and where, and nothing that was on the disk or the screen` |
 | Everything else works with voice turned off | [src/voice/deepgram.ts](src/voice/deepgram.ts) | `bun test tests/voice.test.ts` | `with Deepgram turned off, everything else works and the voice routes say so` |
+| A poisoned record in the repair memory changes nothing, and nothing from a private repair is sent (stand-in for Pinecone) | [src/repair/memory.ts](src/repair/memory.ts) | `bun test tests/memory.test.ts` | `a poisoned record changes nothing`, and `nothing from a private repair is sent, unless the owner turns that on` |
+| The owner can delete a repair with its disk and the family's copy, and nothing of another repair goes | [src/server/app.ts](src/server/app.ts) | `bun test tests/delete.test.ts` | `everything about a repair goes, and nothing about another one` |
 | Whoever has the family link can take the files home, and nobody else can | [src/server/app.ts](src/server/app.ts) | `bun test tests/export.test.ts` | `nothing outside the family's disk can be fetched, and nothing without the link` |
 
 ## Fly.io, against a stand-in only
