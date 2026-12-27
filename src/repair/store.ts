@@ -1,0 +1,73 @@
+import { Database } from "bun:sqlite";
+import type { Verdict } from "../types";
+import type { Attempt, Outcome, Setup, StopReason } from "./loop";
+
+export type RepairRow = {
+  id: string;
+  title: string;
+  /** What the owner remembers, in their own words. */
+  story: string;
+  /** Anyone may see it. Only true for freeware and for our own programs, never for what the owner brought. */
+  isPublic: boolean;
+  startedAt: number;
+  finishedAt: number | null;
+  verdict: Verdict | null;
+  stopped: StopReason | "interrupted" | "failed" | null;
+  setup: Setup | null;
+  familyUrl: string | null;
+};
+type Stored = Omit<RepairRow, "setup" | "isPublic"> & { setup: string | null; isPublic: number };
+
+/** The attempt log. It lives on the Desk, because a restore wipes the Bench. */
+export class RepairStore {
+  private readonly db: Database;
+
+  constructor(path: string) {
+    this.db = new Database(path, { create: true, strict: true });
+    this.db.run("PRAGMA journal_mode = WAL");
+    this.db.run(`CREATE TABLE IF NOT EXISTS repairs (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, story TEXT NOT NULL, isPublic INTEGER NOT NULL, startedAt INTEGER NOT NULL, finishedAt INTEGER,
+      verdict TEXT, stopped TEXT, setup TEXT, familyUrl TEXT)`);
+    this.db.run(`CREATE TABLE IF NOT EXISTS attempts (
+      repairId TEXT NOT NULL REFERENCES repairs(id), number INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (repairId, number))`);
+    // Whatever was running when the last process stopped can't be running now.
+    this.db.run("UPDATE repairs SET stopped = 'interrupted', finishedAt = startedAt WHERE finishedAt IS NULL");
+  }
+
+  start(repair: Pick<RepairRow, "id" | "title" | "story" | "isPublic">) {
+    this.db.query("INSERT INTO repairs (id, title, story, isPublic, startedAt) VALUES ($id, $title, $story, $isPublic, $startedAt)").run({ ...repair, startedAt: Date.now() });
+  }
+
+  addAttempt(repairId: string, attempt: Attempt) {
+    this.db.query("INSERT INTO attempts (repairId, number, body) VALUES (?, ?, ?)").run(repairId, attempt.number, JSON.stringify(attempt));
+  }
+
+  finish(id: string, outcome: Pick<Outcome, "verdict" | "setup" | "stopped"> | null) {
+    this.db.query("UPDATE repairs SET finishedAt = $at, verdict = $verdict, stopped = $stopped, setup = $setup WHERE id = $id").run({
+      id, at: Date.now(), verdict: outcome?.verdict ?? null, stopped: outcome?.stopped ?? "failed", setup: outcome ? JSON.stringify(outcome.setup) : null,
+    });
+  }
+
+  setFamilyUrl(id: string, url: string) {
+    this.db.query("UPDATE repairs SET familyUrl = ? WHERE id = ?").run(url, id);
+  }
+
+  get(id: string): RepairRow | null {
+    const row = this.db.query<Stored, [string]>("SELECT * FROM repairs WHERE id = ?").get(id);
+    return row && read(row);
+  }
+
+  list(): RepairRow[] {
+    return this.db.query<Stored, []>("SELECT * FROM repairs ORDER BY startedAt DESC, rowid DESC").all().map(read);
+  }
+
+  attempts(repairId: string): Attempt[] {
+    return this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? ORDER BY number").all(repairId).map((row) => JSON.parse(row.body));
+  }
+
+  close() {
+    this.db.close();
+  }
+}
+
+const read = (row: Stored): RepairRow => ({ ...row, isPublic: row.isPublic === 1, setup: row.setup && JSON.parse(row.setup) });

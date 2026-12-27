@@ -85,7 +85,9 @@ type Evidence = {
 type Attempt = {
   number: number; reason: string; change: Change | null;
   before: MachineConfig; evidence: Evidence; verdict: Verdict;
-  decidedBy: "known-fix" | "model" | "owner";
+  decidedBy: "start" | "known-fix" | "guess" | "model";
+  proof: { plan; rounds; failed } | null;
+  kept: boolean;               // false means it was rolled back
 };
 ```
 
@@ -102,9 +104,9 @@ intake -> baseline -> run -> judge --remembers--> fork for the family
 2. **Baseline.** Checkpoint the clean machine.
 3. **Run.** Start with a config and gather evidence.
 4. **Judge.** Code sets the verdict. The model is not asked.
-5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches.
+5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches. When the model has no idea either, try a few settings that often help, and call them guesses.
 6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves or the failure moves later.
-7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Then say honestly what was tried.
+7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Then say honestly what was tried. The disk always ends clean, with only the kept changes on it.
 
 Never repeat a change that already failed with the same config.
 
@@ -143,10 +145,12 @@ Known limits: a word that a program keeps as "last search" looks the same as a r
 
 ```ts
 interface Workshop {
+  load(files: DiskFile[]): Promise<void>;
   checkpoint(label: string): Promise<string>;
   restore(id: string): Promise<void>;
+  change(changes: DiskChange[]): Promise<void>;                    // folders and copied files
   run(job: RunJob): Promise<Evidence>;
-  handOver(name: string): Promise<{ url: string }>;
+  handOver(name: string, recipe: Recipe): Promise<{ url: string }>;  // the family's own copy
 }
 ```
 
