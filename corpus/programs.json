@@ -1,0 +1,856 @@
+[
+  {
+    "id": "edit-freedos",
+    "title": "FreeDOS Edit",
+    "version": "0.9b",
+    "kind": "editor",
+    "author": "Shaun Raven",
+    "what": "The FreeDOS text editor.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/EDIT.LSM",
+    "source": "https://gitlab.com/FreeDOS/base/edit-freedos",
+    "commit": "12fa1b887f6c05e02331a2093733f8c6cb704d60",
+    "files": 5,
+    "bytes": 118460,
+    "sha256": "5aa347d907d507c3bf58db4f0754672d84052d674b6d85e9eab4e98f647f4cc4",
+    "program": "BIN/EDIT.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "a"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "o"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "msedit",
+    "title": "MSEDIT",
+    "version": "0.11a",
+    "kind": "editor",
+    "author": "Mateusz Viste",
+    "what": "Mateusz' Saucy Editor",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/MSEDIT.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/msedit",
+    "commit": "43c57fec10e9f6078adcc07e675909a0ac539361",
+    "files": 5,
+    "bytes": 164354,
+    "sha256": "5e703b3418376d0f116e8729f30ccf00992abb17f61c9f5f66af9d6d021d5ded",
+    "program": "BIN/MSEDIT.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "down"
+        },
+        {
+          "type": "key",
+          "key": "down"
+        },
+        {
+          "type": "key",
+          "key": "down"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "down"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "fed",
+    "title": "FED",
+    "version": "2.24c",
+    "kind": "editor",
+    "author": "Shawn Hargreaves",
+    "what": "A folding text editor with color syntax highlighting and more",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/FED.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/fed",
+    "commit": "b43ccaeb8394e292da7a1bedddd440d3f160dae2",
+    "files": 7,
+    "bytes": 156423,
+    "sha256": "ebf20ad1a763c5ea7d3a78fd9938268f89f323f373a7c6f73e0c45140d69c101",
+    "program": "EDIT/FED/FED.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "tde",
+    "title": "TDE (Thomson-Davis Editor)",
+    "version": "5.1w",
+    "kind": "editor",
+    "author": "Frank Davis Jason Hood",
+    "what": "TDE is a simple, public domain, multi-file/multi-window binary and text file editor written for IBM PCs and close compatibles running DOS, Win32 (console)",
+    "licence": "Public Domain",
+    "licenceFrom": "APPINFO/TDE.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/tde",
+    "commit": "4fe2af779b2883c4fb8ff41c56d2c4e11e92ed32",
+    "files": 20,
+    "bytes": 663441,
+    "sha256": "c4cceb00c174982036030804fbf88ab92b3317e535b162deedd4120146b2604c",
+    "program": "BIN/TDER.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "e3",
+    "title": "e3",
+    "version": "2.7.1a",
+    "kind": "editor",
+    "author": "Albrecht Kleine",
+    "what": "A mini text editor that comes in both a 32 and 16bit version",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/E3.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/e3",
+    "commit": "ec1130aaaacf3e83884ac47afa5fba5327bf70e4",
+    "files": 3,
+    "bytes": 36086,
+    "sha256": "e79d7027a42a5fa15fd73777370bc521df6734c00d21edf333ffa7200c99400d",
+    "program": "EDIT/E3/E3-16.COM",
+    "savesNothing": false
+  },
+  {
+    "id": "pico",
+    "title": "Pico",
+    "version": "3.96a",
+    "kind": "editor",
+    "author": "Michael Seibel, Laurence Lundblade",
+    "what": "A simple text editor in the style of the Pine Composer",
+    "licence": "GNU General Public License",
+    "licenceFrom": "APPINFO/PICO.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/pico",
+    "commit": "c72d8ba283dd098273b13bc762ddb3b64c4a0f6c",
+    "files": 6,
+    "bytes": 250971,
+    "sha256": "cff2cfed1235f7baea709f2366e50198aacb3040bf46f73a8e0bbabcbe8e89ac",
+    "program": "BIN/PICO.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+o"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "ctrl+r"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "freemacs",
+    "title": "freemacs",
+    "version": "1.6h",
+    "kind": "editor",
+    "author": "Russell Nelson",
+    "what": "An emacs-like editor for DOS (like GNU Emacs)",
+    "licence": "GNU General Public License, Version 1",
+    "licenceFrom": "APPINFO/FREEMACS.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/freemacs",
+    "commit": "2797359783f9ba871588aaf75541e9caf25e6b10",
+    "files": 58,
+    "bytes": 455380,
+    "sha256": "b07bc6f18064645e2ddbc28f774eaec4595fa37b3e03db82584b58d208f60826",
+    "program": "EDIT/EMACS/EMACS.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+x"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+w"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "ctrl+x"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+f"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "elvis",
+    "title": "elvis",
+    "version": "2.2a",
+    "kind": "editor",
+    "author": "Steve Kirkendall",
+    "what": "A version of vi/ex, the standard Unix editor. Supports nearly all vi/ex commands.",
+    "licence": "Clarified Artistic License",
+    "licenceFrom": "APPINFO/ELVIS.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/elvis",
+    "commit": "1d4911f3457ab6b1bd76555df633387fe9282d2d",
+    "files": 109,
+    "bytes": 3618707,
+    "sha256": "5b84c812839470148a1e828b261e291e7658ce72ac21d35572d660b5ae6b364a",
+    "program": "EDIT/ELVIS/ELVIS.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "i{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "escape"
+        },
+        {
+          "type": "text",
+          "text": ":w NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "text",
+          "text": ":e NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "mbedit",
+    "title": "mbedit - Multi platform editor",
+    "version": "8.64a",
+    "kind": "editor",
+    "author": "Michael Braun",
+    "what": "mbedit is a full screen text editor with macro option, online calculator, command history buffer, hex editor and many other features.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/MBEDIT.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/mbedit",
+    "commit": "c04dcb9b07aba9525c860e8318da26047408bede",
+    "files": 94,
+    "bytes": 621076,
+    "sha256": "2835fbad42686147f48400cf3542608bd5e01db44f6a70c3f449898c10c1048c",
+    "program": "EDIT/MBEDIT/MBEDIT.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "ospedit",
+    "title": "OSPlus Text Editor",
+    "version": "2.1.1a",
+    "kind": "editor",
+    "author": "Owen Rudge",
+    "what": "OSPlus Text Editor: A friendly text editor for DOS. Includes Real mode and Protected mode (DJGPP) versions.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/OSPEDIT.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/ospedit",
+    "commit": "8a0c6c14fc2fccc1deb6bfd751026f31d80e62ed",
+    "files": 32,
+    "bytes": 992264,
+    "sha256": "f3234b670f5fafd5e9823c042ae85559725470b5c0d6de1404df152921e55f8d",
+    "program": "EDIT/OSPEDIT/DOS/OSPEDIT.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "setedit",
+    "title": "setedit",
+    "version": "0.5.4a",
+    "kind": "editor",
+    "author": "Salvador Eduardo Tropea",
+    "what": "A programmer's editor for DJGPP, similar to BC++ IDE and RHIDE. (Note: setedit will not run under DOSBox)",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/SETEDIT.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/setedit",
+    "commit": "568de12f6aae25134a06dae555c505a1a1e8ab2d",
+    "files": 89,
+    "bytes": 2932655,
+    "sha256": "590123ac46588273abc3f514675f56d10bcfe04a1f7beb77c195c76ed32d04a1",
+    "program": "EDIT/SETEDIT/BIN/SETEDIT.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "f2"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "f3"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "mined",
+    "title": "MinEd",
+    "version": "2022.27",
+    "kind": "editor",
+    "author": "Michiel Huisjes (Minix), Achim Müller (UNIX), Thomas Wolff",
+    "what": "Text editor with extensive Unicode and CJK support. Convenient and efficient features for editing of plain text documents, programs, HTML etc. User-friendly interface, mouse control and menus.",
+    "licence": "GNU General Public License, Version 3",
+    "licenceFrom": "APPINFO/MINED.LSM",
+    "source": "https://gitlab.com/FreeDOS/editor/mined",
+    "commit": "df7a3a94c7fda1d30196aff51e56233efb6dde82",
+    "files": 3,
+    "bytes": 1519060,
+    "sha256": "e019b188ec3376b12dd43e74289268b8fa9ef401f58444e6d6476f70a49347cd",
+    "program": "EDIT/MINED/MINED.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "f2"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "f3"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "dn2",
+    "title": "DOS Navigator 2",
+    "version": "2.14 beta",
+    "kind": "tool",
+    "author": "DOS Navigator developers",
+    "what": "DOS Navigator 2 OpenSource is an orthodox file manager that supports a variety of file and directory management features.",
+    "licence": "OpenSource, similar to BSD License",
+    "licenceFrom": "APPINFO/DN2.LSM",
+    "source": "https://gitlab.com/FreeDOS/apps/dn2",
+    "commit": "7cdfc879fef9f4e8e5b5df2b5b4356dc1e912418",
+    "files": 48,
+    "bytes": 2431702,
+    "sha256": "11640a2f23ab09d529480ecca5195325e833fe8b71d61518d09218ce0648b3f0",
+    "program": "APPS/DN2/DN.COM",
+    "savesNothing": false
+  },
+  {
+    "id": "doszip",
+    "title": "Doszip Commander",
+    "version": "2.68",
+    "kind": "tool",
+    "author": "Hjort Nidudsson",
+    "what": "A small LFN-aware file manager with built-in (un)zipper. It is built with JWasm and OpenWatcom. Includes full sources for DOS and Windows",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/DOSZIP.LSM",
+    "source": "https://gitlab.com/FreeDOS/apps/doszip",
+    "commit": "dad91bcec47dea679eed164eb7a3ba8e7e73e5fe",
+    "files": 8,
+    "bytes": 209936,
+    "sha256": "47356fe9b6be6f2eaadb7f146683d85e5e8531586a775d47d7662ac5b6f68b94",
+    "program": "BIN/DZ.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "pbox",
+    "title": "PasswordBox",
+    "version": "0.11a",
+    "kind": "tool",
+    "author": "Mateusz Viste",
+    "what": "A console-mode passwords manager using AES-encrypted storage",
+    "licence": "GNU General Public License, Version 3",
+    "licenceFrom": "APPINFO/PBOX.LSM",
+    "source": "https://gitlab.com/FreeDOS/util/pbox",
+    "commit": "193adc5e63d2473a353bc8f73ac8b0f2e300ab0f",
+    "files": 5,
+    "bytes": 126067,
+    "sha256": "47bbbc92650f54026a825cc620d40c16f1675aa70d5fb339662ead1bd1f473cc",
+    "program": "UTIL/PBOX/PBOX.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "foxcalc",
+    "title": "FoxCalc",
+    "version": "0.92a",
+    "kind": "tool",
+    "author": "Mateusz Viste \"Fox\"",
+    "what": "Calculator with a TUI and mouse support",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/FOXCALC.LSM",
+    "source": "https://gitlab.com/FreeDOS/util/foxcalc",
+    "commit": "5643250a7d8b49d460b7d901f29f70c79db820ca",
+    "files": 5,
+    "bytes": 177325,
+    "sha256": "ef6e03701699a492951729fdbaa4249d0c387fdefa422e337e34206f69d66757",
+    "program": "BIN/FOXCALC.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "bwbasic",
+    "title": "Bywater BASIC",
+    "version": "3.30",
+    "kind": "tool",
+    "author": "Ted A. Campbell, Jon B. Volkoff and Howard Wulf",
+    "what": "The Bywater BASIC Interpreter (bwBASIC) implements a large superset of the ANSI Standard for Minimal BASIC (X3.60-1978) and a significant subset of the ANSI Standard for Full BASIC (X3.113-1987), and many classic BASIC dialects in C. (UPX compressed) (Using Public Domain CauseWay DOS Extender)",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/BWBASIC.LSM",
+    "source": "https://gitlab.com/FreeDOS/devel/bwbasic",
+    "commit": "81a2524e0a67dff4ab9883d31908a9e81624174f",
+    "files": 7,
+    "bytes": 271691,
+    "sha256": "e35f758bcef262b38aa3d5b55d31f3e239b50c808cccdfac025eb7a7b08bfa68",
+    "program": "DEVEL/BWBASIC/BWBASIC.EXE",
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "10 PRINT \"{{TOKEN}}\""
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "SAVE \"N.BAS\""
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "text",
+          "text": "LOAD \"N.BAS\""
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "LIST"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
+  },
+  {
+    "id": "paint2",
+    "title": "powerpaint",
+    "version": "2a",
+    "kind": "tool",
+    "author": "Yotam Madem",
+    "what": "A nice graphic paint program. made in 1998. It supports paint1 file type and two other types. Graphics: mode 13h, requires mouse.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/PAINT2.LSM",
+    "source": "https://gitlab.com/FreeDOS/apps/paint2",
+    "commit": "d8e890a7ac11c4a89ebf0aad1318b3fc73961a82",
+    "files": 2,
+    "bytes": 210703,
+    "sha256": "deedf5cd02fc92d83fff6fd6f33dc808faa8355cf459bb6a5e0baf3904bb54a4",
+    "program": "BIN/PAINT2.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "sudoku86",
+    "title": "sudoku86",
+    "version": "1.0.3a",
+    "kind": "game",
+    "author": "Mateusz Viste",
+    "what": "A 16-bit Sudoku game for 8086/8088 CPUs",
+    "licence": "Simplified (2-Clause) BSD License",
+    "licenceFrom": "APPINFO/SUDOKU86.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/sudoku86",
+    "commit": "89e81705449c02daf251450810fbbf53f5d945e6",
+    "files": 6,
+    "bytes": 61396,
+    "sha256": "40678d49b0876c058a9c3b864d0ec5e59bf3a67e51db10f211332f1345b4eef0",
+    "program": "GAMES/SUDOKU86/SUDOKU86.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "fmines",
+    "title": "FancyMines",
+    "version": "1.00",
+    "kind": "game",
+    "author": "Mateusz Viste",
+    "what": "A minesweeper-like game with some nice graphical themes.",
+    "licence": "GNU General Public License, Version 3",
+    "licenceFrom": "APPINFO/FMINES.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/fmines",
+    "commit": "b3e16482401237353057307020cc72071dbf5632",
+    "files": 34,
+    "bytes": 17081027,
+    "sha256": "193058d7de96a0395c381fbae14f052ca69ae2930d49b0a4dc4ecfdc28dce8f9",
+    "program": "GAMES/FMINES/FMINES.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "hangman",
+    "title": "hangman",
+    "version": "1.05b",
+    "kind": "game",
+    "author": "Mateusz Viste",
+    "what": "Multilingual hangman.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/HANGMAN.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/hangman",
+    "commit": "2fc58bb554d157694acdcca0fc4bf88f900feb2a",
+    "files": 20,
+    "bytes": 100715,
+    "sha256": "ac4ad4932c038cffdc85d0f1b35fd746b3e1108a5d81525228d5eed3ca203512",
+    "program": "GAMES/HANGMAN/HANGMAN.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "eliza",
+    "title": "Eliza",
+    "version": "1.01a",
+    "kind": "game",
+    "author": "Michael Day",
+    "what": "One of the earliest computer chatterbots AI",
+    "licence": "Public Domain",
+    "licenceFrom": "APPINFO/ELIZA.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/eliza",
+    "commit": "336bad91e38b7752b34659b5722b593971dbbf48",
+    "files": 3,
+    "bytes": 10307,
+    "sha256": "fa43859ca88d51a2e025bb0f3c67758bda5da176ef46a687db9c32701419f533",
+    "program": "GAMES/ELIZA/ELIZA.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "bolitare",
+    "title": "Bolitaire",
+    "version": "0.62b",
+    "kind": "game",
+    "author": "Yogesh",
+    "what": "A Freecell card game for DOS.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/BOLITARE.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/bolitare",
+    "commit": "a80d692dc660ebf1d631b9de8bdcdfb87e0f1203",
+    "files": 42,
+    "bytes": 1067985,
+    "sha256": "a6439bcc5d024c6fc2eac4527e79a468b816c89d7e707df2ebbfa556438cd6ec",
+    "program": "GAMES/BOLITARE/BOLITARE.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "nethack",
+    "title": "NetHack",
+    "version": "3.6.7",
+    "kind": "game",
+    "author": "Stichting Mathematisch Centrum, M. Stephenson",
+    "what": "A single player dungeon exploration game.",
+    "licence": "NetHack General Public License",
+    "licenceFrom": "APPINFO/NETHACK.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/nethack",
+    "commit": "7c20543b16f1551f56f57ec66c5c77556d26b22f",
+    "files": 15,
+    "bytes": 5621405,
+    "sha256": "a7762e7aec5749c1144f87ae0f8b2b783f0a41b5c45ed023cc5ef82c07d5d4e9",
+    "program": "GAMES/NETHACK/nethack.exe",
+    "savesNothing": false
+  },
+  {
+    "id": "gnuchess",
+    "title": "GNU Chess",
+    "version": "4.0 patch 60",
+    "kind": "game",
+    "author": "Stuart Cracraft",
+    "what": "GNU Chess is a communal chess program. Requires NANSI.SYS to display correctly.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/GNUCHESS.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/gnuchess",
+    "commit": "123c28341207612e09fc9b4301e5a21ecd00350d",
+    "files": 12,
+    "bytes": 1547338,
+    "sha256": "2431cb4b689fcf0e27c27ebb8366f57d12be78094189cea6fbf2881248d0a43b",
+    "program": "GAMES/GNUCHESS/GNUCHESS.EXE",
+    "savesNothing": false
+  },
+  {
+    "id": "senet",
+    "title": "Senet",
+    "version": "1.0a",
+    "kind": "game",
+    "author": "James Hall",
+    "what": "Senet is a very old game, dating back to ancient Egypt. Because it is so old, and no one in ancient Egypt preserved the rules for later generations, the exact rules are somewhat of a mystery. Historians have tried to figure out the rules of Senet, but they disagree in the details.",
+    "licence": "GNU General Public License, Version 2",
+    "licenceFrom": "APPINFO/SENET.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/senet",
+    "commit": "7e109fd1b731a7bc563887b65efd097e09217be5",
+    "files": 4,
+    "bytes": 66388,
+    "sha256": "c90ceb80ab298aa879ad110cb94e694144053122d065c17fc43d2003e1ad793d",
+    "program": "GAMES/SENET/SENET.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "vitetris",
+    "title": "Vitetris",
+    "version": "0.55a",
+    "kind": "game",
+    "author": "Victor Nilsson",
+    "what": "A terminal-based Tetris clone.",
+    "licence": "Simplified (2-Clause) BSD License",
+    "licenceFrom": "APPINFO/VITETRIS.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/vitetris",
+    "commit": "2cdd8485721a27ac617df969e569180a19bf597e",
+    "files": 9,
+    "bytes": 319803,
+    "sha256": "fe6793924da8b2d6b4b2acaf9e1b1dacc8021dfa384f7582d14f9e9e0069c70b",
+    "program": "GAMES/VITETRIS/TETRIS16.EXE",
+    "savesNothing": true
+  },
+  {
+    "id": "row4",
+    "title": "Four in a row",
+    "version": "2023-08-15",
+    "kind": "game",
+    "author": "Andreas K. Foerster",
+    "what": "vertical board game",
+    "licence": "GNU Affero General Public License, version 3 or later",
+    "licenceFrom": "APPINFO/ROW4.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/row4",
+    "commit": "a0510bf3f7363234d5e253cb0b5f57f8af1c079d",
+    "files": 4,
+    "bytes": 54168,
+    "sha256": "b3276d6335254879425c7b9a57dfe625fd2b8b3c7752f484683a03d54f4f5f6d",
+    "program": "GAMES/ROW4/ROW4T.COM",
+    "savesNothing": true
+  },
+  {
+    "id": "psrinvad",
+    "title": "INVADERS",
+    "version": "1.1l",
+    "kind": "game",
+    "author": "Paul S. Reid",
+    "what": "Space Invaders game clone",
+    "licence": "Open Source",
+    "licenceFrom": "APPINFO/PSRINVAD.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/psrinvad",
+    "commit": "7863a15a2ee1550c7ec84ff15f83bf52da4c2b88",
+    "files": 6,
+    "bytes": 24789,
+    "sha256": "987a928c229fc57dac83919be3e9df21d06ab5428c3d68e0572771314409080f",
+    "program": "GAMES/PSRINVAD/INVADERS.COM",
+    "savesNothing": true
+  },
+  {
+    "id": "zmiy",
+    "title": "zmiy",
+    "version": "0.85.2a",
+    "kind": "game",
+    "author": "Mateusz Viste",
+    "what": "A snake game (like Nibbles) for DOS and 8086",
+    "licence": "Simplified (2-Clause) BSD License",
+    "licenceFrom": "APPINFO/ZMIY.LSM",
+    "source": "https://gitlab.com/FreeDOS/games/zmiy",
+    "commit": "14df7ef4f745b5df73754d15f3d6fd7b6dcd3bab",
+    "files": 3,
+    "bytes": 16245,
+    "sha256": "05543559f32f8b67622c63221e2464eec84c4acfedfe7d77bccb26950b4feb5f",
+    "program": "GAMES/ZMIY/ZMIY.EXE",
+    "savesNothing": true
+  }
+]
