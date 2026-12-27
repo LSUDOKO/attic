@@ -57,10 +57,16 @@ export class LiveMachine {
   private picture: Picture | null = null;
   private empty: Timer | undefined;
   private stopping = false;
+  private end: number | null = null;
   private readonly finished: Promise<void>;
 
   constructor(private readonly folder: string, private readonly recipe: Recipe, private readonly limitMs: number, private readonly onGone: () => void) {
     this.finished = this.run();
+  }
+
+  /** A page that comes back later has less time than the first one had. */
+  get leftMs() {
+    return this.end === null ? this.limitMs : Math.max(0, Math.round(this.end - performance.now()));
   }
 
   join(watcher: Watcher) {
@@ -119,7 +125,7 @@ export class LiveMachine {
   }
 
   private async play(machine: Machine): Promise<Ending> {
-    const end = performance.now() + this.limitMs;
+    const end = (this.end = performance.now() + this.limitMs);
     let shown = "";
     let nextSave = performance.now() + SAVE_MS;
     for (;;) {

@@ -73,3 +73,27 @@ test("the keyboard can leave the old computer", async ({ page, isMobile }) => {
   await expect(page.getByRole("application")).not.toBeFocused();
   await expect(page.getByText("Select the screen to type on it.")).toBeVisible();
 });
+
+test("the old computer fills the window, still gets the keys, and gives the page back", async ({ page, isMobile }) => {
+  test.skip(isMobile, "A phone has no Escape key to press.");
+  await page.goto("/play/shop-ledger");
+  await shows(page, "Choose:");
+  await page.getByRole("button", { name: "Fill the window" }).click();
+  await expect(page.getByRole("button", { name: "Leave the full window" })).toBeAttached();
+  await expect(page.getByRole("application")).toBeFocused();
+  await type(page, "1");
+  await shows(page, "Customer name:");
+  await page.keyboard.press("Shift+Escape");
+  await expect(page.getByRole("button", { name: "Fill the window" })).toBeVisible();
+  await expect(page.getByRole("application")).not.toBeFocused();
+});
+
+test("a visitor sees the time left, and paper gets the screen and nothing else", async ({ page }) => {
+  await page.goto("/play/shop-ledger");
+  await shows(page, "Choose:");
+  await expect(page.getByText(/^About \d+ minutes left\.$/)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".paper")).toContainText("Shop Ledger, ");
+  await expect(page.locator(".paper pre")).toContainText("Choose:");
+  await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+});

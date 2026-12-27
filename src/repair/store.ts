@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
-import type { Verdict } from "../types";
+import type { ScreenShot, Verdict } from "../types";
 import type { Attempt, Outcome, Setup, StopReason } from "./loop";
+import { restingScreen } from "./words";
 
 export type RepairRow = {
   id: string;
@@ -16,6 +17,8 @@ export type RepairRow = {
   setup: Setup | null;
   familyUrl: string | null;
 };
+/** One repair in the list. Its screen is fetched on its own, because pictures would make a long list heavy. */
+export type RepairSummary = Omit<RepairRow, "setup"> & { attempts: number; rolledBack: number; hasScreen: boolean };
 type Stored = Omit<RepairRow, "setup" | "isPublic"> & { setup: string | null; isPublic: number };
 
 /** The attempt log. It lives on the Desk, because a restore wipes the Bench. */
@@ -57,8 +60,19 @@ export class RepairStore {
     return row && read(row);
   }
 
-  list(): RepairRow[] {
-    return this.db.query<Stored, []>("SELECT * FROM repairs ORDER BY startedAt DESC, rowid DESC").all().map(read);
+  list(): RepairSummary[] {
+    return this.db.query<Omit<RepairSummary, "isPublic" | "hasScreen"> & { isPublic: number; hasScreen: number | null }, []>(`
+      SELECT id, title, story, isPublic, startedAt, finishedAt, verdict, stopped, familyUrl,
+        (SELECT count(*) FROM attempts WHERE repairId = id) AS attempts,
+        (SELECT count(*) FROM attempts WHERE repairId = id AND NOT json_extract(body, '$.kept')) AS rolledBack,
+        (SELECT json_array_length(body, '$.evidence.screens') FROM attempts WHERE repairId = id AND json_extract(body, '$.kept') ORDER BY number DESC LIMIT 1) AS hasScreen
+      FROM repairs ORDER BY startedAt DESC, repairs.rowid DESC`).all().map((row) => ({ ...row, isPublic: row.isPublic === 1, hasScreen: Boolean(row.hasScreen) }));
+  }
+
+  /** What the last kept attempt showed. */
+  keptScreen(repairId: string): ScreenShot | null {
+    const row = this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? AND json_extract(body, '$.kept') ORDER BY number DESC LIMIT 1").get(repairId);
+    return row && restingScreen(JSON.parse(row.body));
   }
 
   attempts(repairId: string): Attempt[] {

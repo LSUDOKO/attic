@@ -1,7 +1,8 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import type { KEY_NAMES } from "../../types";
 import { keyNumber } from "../keys";
-import { useLive } from "../live";
+import { type Shown, useLive, useMinutesLeft } from "../live";
 import { Screen } from "../Screen";
 
 const ENDINGS: Record<string, string> = {
@@ -24,12 +25,14 @@ const KEY_WORDS: Record<string, string> = { "\u2190": "Left", "\u2191": "Up", "\
 
 /** A running computer: its screen, and every way to type on it. */
 export function Machine({ query, name, instead }: { query: string; name: string; instead?: ReactNode }) {
-  const { state, picture, ending, savedAt, send, restart } = useLive(query);
+  const { state, picture, ending, savedAt, endsAt, send, restart } = useLive(query);
+  const whole = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const typing = useRef<HTMLTextAreaElement>(null);
   const down = useRef(new Set<number>());
   const [focused, setFocused] = useState(false);
   const live = state === "running" || state === "reconnecting";
+  const minutes = useMinutesLeft(live ? endsAt : null);
 
   const letGo = () => {
     for (const key of down.current) send({ type: "hold", key, down: false });
@@ -46,10 +49,17 @@ export function Machine({ query, name, instead }: { query: string; name: string;
     if (started) area.current?.focus({ preventScroll: true });
   }, [started]);
 
+  const { filled, escapes, fill, leave } = useFullWindow(whole, () => area.current?.focus({ preventScroll: true }));
+  // What to do next is written on the page, not on the old computer's screen.
+  useEffect(() => {
+    if (!live) leave();
+  }, [live]);
+
   const onKey = (event: KeyboardEvent, isDown: boolean) => {
     if (event.code === "Escape" && event.shiftKey) {
       if (isDown) {
         letGo();
+        leave();
         document.getElementById("after-machine")?.focus();
       }
       event.preventDefault();
@@ -83,7 +93,7 @@ export function Machine({ query, name, instead }: { query: string; name: string;
   });
 
   return (
-    <div className="machine stack">
+    <div className="machine stack" ref={whole}>
       <div
         ref={area} className="machine-screen" role="application" tabIndex={live ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
         onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => setFocused(true)} onBlur={() => (setFocused(false), letGo())}
@@ -97,8 +107,11 @@ export function Machine({ query, name, instead }: { query: string; name: string;
       </div>
       <div className="row machine-status">
         <p id="keys-help">
-          {live ? (focused ? "Your keyboard types on the old computer. Shift+Esc gives it back to this page." : "Select the screen to type on it.") : "\u00a0"}
+          {live ? (focused ? `Your keyboard types on the old computer. Shift+Esc gives it back to this page.${filled && escapes ? " Esc alone leaves the full window." : ""}` : "Select the screen to type on it.") : "\u00a0"}
         </p>
+        {live && minutes !== null && <p>About {minutes === 1 ? "1 minute" : `${minutes} minutes`} left.</p>}
+        {/* The line above changes all the time. Only the last minute is worth an interruption. */}
+        <p role="status" className="hidden">{live && minutes === 1 ? "This computer switches off in about a minute." : ""}</p>
         <p role="status" className="saved">
           {state === "reconnecting" ? "The connection was lost. Trying again..." : savedAt ? `Your work is saved. ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
         </p>
@@ -120,6 +133,59 @@ export function Machine({ query, name, instead }: { query: string; name: string;
         </div>
       </div>
       <span id="after-machine" tabIndex={-1} />
+      {/* A mouse leaves the keyboard on the old computer. */}
+      <div className="row machine-tools" onMouseDown={(event) => event.preventDefault()}>
+        {document.fullscreenEnabled && <button type="button" className="quiet" disabled={!live} onClick={filled ? leave : fill}>{filled ? "Leave the full window" : "Fill the window"}</button>}
+        <button type="button" className="quiet" disabled={!live || !picture} onClick={() => window.print()} aria-describedby="print-help">Print this screen</button>
+        <p id="print-help">Prints what the screen shows now. It is not the old program's own printing.</p>
+      </div>
+      {live && picture && <Paper name={name} picture={picture} />}
     </div>
   );
+}
+
+/** The whole window for the old computer, where the browser can do that. */
+function useFullWindow(whole: RefObject<HTMLDivElement | null>, onFilled: () => void) {
+  const [filled, setFilled] = useState(false);
+  // True when the browser keeps Esc for itself, so that the old program never gets it.
+  const [escapes, setEscapes] = useState(true);
+  const [, measure] = useState(0);
+  useEffect(() => {
+    const changed = () => setFilled(document.fullscreenElement !== null && document.fullscreenElement === whole.current);
+    // A window can get taller without getting wider, and then the picture may be bigger too.
+    const resized = () => measure(window.innerHeight);
+    document.addEventListener("fullscreenchange", changed);
+    window.addEventListener("resize", resized);
+    return () => {
+      document.removeEventListener("fullscreenchange", changed);
+      window.removeEventListener("resize", resized);
+    };
+  }, []);
+  const fill = async () => {
+    try {
+      await whole.current!.requestFullscreen();
+    } catch {
+      return; // The browser said no, and the page still works as it is.
+    }
+    onFilled();
+    const { keyboard } = navigator as { keyboard?: { lock?(keys: string[]): Promise<void> } };
+    setEscapes(!(await keyboard?.lock?.(["Escape"]).then(() => true, () => false)));
+  };
+  const leave = () => void (document.fullscreenElement && document.exitFullscreen().catch(() => {}));
+  return { filled, escapes, fill, leave };
+}
+
+/** The screen as it goes to the printer. It is always there, so the browser's own print menu works too. */
+function Paper({ name, picture }: { name: string; picture: Shown }) {
+  const [day, setDay] = useState(() => new Date());
+  useEffect(() => {
+    const printing = () => flushSync(() => setDay(new Date()));
+    window.addEventListener("beforeprint", printing);
+    return () => window.removeEventListener("beforeprint", printing);
+  }, []);
+  return createPortal(
+    <div className="paper">
+      <p>{name}, {day.toLocaleDateString(undefined, { dateStyle: "long" })}</p>
+      {picture.text ? <pre>{picture.text.replaceAll("\ufffd", " ")}</pre> : <img src={picture.src} alt="" />}
+    </div>, document.body);
 }

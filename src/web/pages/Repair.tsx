@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { Attempt } from "../../repair/loop";
-import type { RepairRow } from "../../repair/store";
+import type { RepairRow, RepairSummary } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
-import { changeInWords, STOPPED } from "../../repair/words";
+import { changeInWords, restingScreen, STOPPED } from "../../repair/words";
 import { asPicture, DECIDED, firstScreen, lastScreen, type Moment, momentsFor, NOTHING_YET, type RepairEvent, type Trying, whatHappened, withEvent } from "../attempts";
 import { Hear } from "../Say";
 import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
@@ -58,7 +58,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
           {repair.verdict && settled ? <Result verdict={repair.verdict} /> : <span className="result" data-tone="now">{wasFinished ? "Playing the recording" : "Working on it"}</span>}
           {settled && wasFinished && <p>Recorded from a real repair on {new Date(repair.startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.</p>}
         </div>
-        {settled && repair.stopped && <p>{repair.stopped === "interrupted" ? "Attic was restarted during this repair, so it never finished." : repair.stopped === "failed" ? "Something broke on Attic's side, so this repair never finished." : STOPPED[repair.stopped]}</p>}
+        {settled && repair.stopped && <p>{whyStopped(repair.stopped)}</p>}
         <div className="row">
           {settled && (repair.familyUrl || item) && <a className="button" href={repair.familyUrl ?? `/play/${item!.slug}`}>Use it</a>}
           {settled && state.attempts.some((attempt) => attempt.proof) && <a href={`/proof/${id}`}>See the proof</a>}
@@ -90,7 +90,8 @@ function Repair({ id, told }: { id: string; told: Told }) {
   );
 }
 
-const restingScreen = (attempt: Attempt) => (attempt.verdict === "dead" ? lastScreen(attempt) : firstScreen(attempt));
+const whyStopped = (stopped: NonNullable<RepairRow["stopped"]>) =>
+  stopped === "interrupted" ? "Attic was restarted during this repair, so it never finished." : stopped === "failed" ? "Something broke on Attic's side, so this repair never finished." : STOPPED[stopped];
 const best = (attempts: Attempt[]) => attempts.findLast((attempt) => attempt.kept);
 
 function caption(moment: Moment | null, attempt: Attempt | undefined, settled: boolean) {
@@ -168,7 +169,7 @@ function Stop({ id, onProblem }: { id: string; onProblem(problem: string): void 
 }
 
 export function RepairsPage() {
-  const { data, problem } = useLoaded<RepairRow[]>("/api/repairs");
+  const { data, problem } = useLoaded<RepairSummary[]>("/api/repairs");
   return (
     <Page title="Repairs">
       <div className="stack-wide">
@@ -178,16 +179,40 @@ export function RepairsPage() {
         </header>
         {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Opening the repair log...</Waiting> : data.length === 0 ? <p>No repair has been made public yet.</p> : (
           <ul className="plain shelf">
-            {data.map((repair) => (
-              <li key={repair.id} className="panel stack">
-                <h2 className="label"><a href={`/repair/${repair.id}`}>{repair.title}</a></h2>
-                {repair.verdict ? <Result verdict={repair.verdict} /> : <span className="result" data-tone="now">{repair.finishedAt ? "Not finished" : "Working on it"}</span>}
-                <p>{new Date(repair.startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}{repair.isPublic ? "" : ". Only you can see this one."}</p>
-              </li>
-            ))}
+            {data.map((repair) => <Card key={repair.id} repair={repair} />)}
           </ul>
         )}
       </div>
     </Page>
   );
+}
+
+function Card({ repair }: { repair: RepairSummary }) {
+  const { id, title, verdict, stopped, startedAt, finishedAt, attempts, rolledBack } = repair;
+  const running = finishedAt === null;
+  // Nobody knows when an interrupted repair ended.
+  const took = running || stopped === "interrupted" ? null : duration(finishedAt - startedAt);
+  const tries = attempts === 0 ? (running ? "No attempt has ended yet" : "No attempt was made") : attempts === 1 ? "1 attempt" : `${attempts} attempts`;
+  return (
+    <li className="panel stack">
+      <div className="screen repair-shot">
+        {repair.hasScreen ? <img src={`/api/repairs/${id}/screen`} alt={`Screen of ${title}`} loading="lazy" /> : <p className="wait">No picture was taken.</p>}
+      </div>
+      <h2 className="label"><a href={`/repair/${id}`}>{title}</a></h2>
+      <div className="row">
+        {verdict ? <Result verdict={verdict} /> : <span className="result" data-tone="now">{running ? "Working on it" : "Not finished"}</span>}
+        {!repair.isPublic && <span className="label">Private</span>}
+      </div>
+      <p>{tries}{attempts > 0 && `, ${rolledBack === 0 ? "none" : rolledBack} rolled back`}.{took && ` It took ${took}.`}</p>
+      {stopped && verdict !== "remembers" && <p>{whyStopped(stopped)}</p>}
+      <p>{new Date(startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.{!repair.isPublic && " Only you can see this one."}</p>
+      {repair.familyUrl && <p><a className="button" href={repair.familyUrl} aria-label={`Use it: ${title}`}>Use it</a></p>}
+    </li>
+  );
+}
+
+function duration(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  return seconds < 60 ? count(seconds, "second") : [count(Math.floor(seconds / 60), "minute"), seconds % 60 > 0 && count(seconds % 60, "second")].filter(Boolean).join(" ");
 }

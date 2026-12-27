@@ -181,6 +181,13 @@ export async function startApp(options: AppOptions): Promise<App> {
     return new Response(Bun.file(path), { headers: { ...HEADERS, "content-type": "audio/mpeg", "cache-control": repair.isPublic ? "public, max-age=3600" : "no-store" } });
   }
 
+  /** The small picture in the list of repairs. */
+  function keptScreen(repair: RepairRow): Response {
+    const screen = store.keptScreen(repair.id);
+    if (!screen) return problem(404, "No picture was kept.");
+    return new Response(Buffer.from(screen.png, "base64"), { headers: { ...HEADERS, "content-type": "image/png", "cache-control": repair.isPublic && repair.finishedAt ? "public, max-age=3600" : "no-store" } });
+  }
+
   // ---- Live updates ----
 
   function follow(id: string, request: Request, who: string): Response {
@@ -287,11 +294,12 @@ export async function startApp(options: AppOptions): Promise<App> {
       return file ? takeHome(file, url.searchParams.get("as") === "csv") : problem(404, "That file isn't on this disk.");
     }
 
-    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report))?$/) ?? [];
+    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report|screen))?$/) ?? [];
     if (id && request.method === "GET" && action !== "stop") {
       const repair = await mayRead(id, request);
       if (!repair) return problem(404, "That repair isn't here.");
       if (action === "report") return spokenReport(repair);
+      if (action === "screen") return keptScreen(repair);
       return action === "events" ? follow(id, request, who) : json({ repair, attempts: store.attempts(id) });
     }
 
@@ -301,7 +309,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     }
 
     const owner = await isOwner(request);
-    if (route === "GET /api/repairs") return json(store.list().filter((repair) => owner || repair.isPublic));
+    if (route === "GET /api/repairs") return json(store.list().filter((repair) => owner || repair.isPublic).map((repair) => (owner ? repair : { ...repair, familyUrl: null })));
     if (!owner) return problem(path.startsWith("/api/") ? 401 : 404, "Only the owner can do this. Sign in first.");
     if (route === "POST /api/session") {
       // Sign-in tokens last a minute. This keeps the repair page open for longer than that.
@@ -384,7 +392,7 @@ export async function startApp(options: AppOptions): Promise<App> {
         try {
           socket.data.machine = live.join(folder, recipe, limitMs, watcher);
           socket.data.watcher = watcher;
-          send({ type: "hello", title: recipe.title, limitMs });
+          send({ type: "hello", title: recipe.title, limitMs, leftMs: socket.data.machine.leftMs });
         } catch (error) {
           if (!(error instanceof Full)) onFailure(error);
           send({ type: "over", reason: "full" });
