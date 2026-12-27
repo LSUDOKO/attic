@@ -53,7 +53,7 @@ export async function benchApi(request: Request, path: string, workshop: Worksho
 }
 
 /** Sends an empty line now and then until the answer is there. JSON ignores them. */
-function slowly(work: Promise<unknown>): Response {
+export function slowly(work: Promise<unknown>): Response {
   let beat: Timer;
   return new Response(new ReadableStream<string>({
     async start(controller) {

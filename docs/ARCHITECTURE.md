@@ -12,6 +12,7 @@ flowchart LR
   Desk --> GW["Connector gateway<br>holds the keys"]
   GW --> Model["AI model"]
   GW --> Voice["Deepgram"]
+  GW --> Memory["Pinecone"]
   GW -->|"checkpoint, restore, fork"| API["Sprites API"]
   API -->|"checkpoint, restore"| Bench
   API -->|"fork of the Bench, when the program answers or remembers"| Family["Family Sprite<br>the family's own copy"]
@@ -24,7 +25,7 @@ One Bun program with three roles, chosen by `ATTIC_ROLE`.
 
 | Role | Does | Internet | Connectors | URL |
 |---|---|---|---|---|
-| `desk` | Website, repair loop, attempt log, the owner's originals. Also runs the shelf programs for visitors | Yes | Model, Deepgram, Sprites API | Public, with owner pages behind sign-in |
+| `desk` | Website, repair loop, attempt log, the owner's originals. Also runs the shelf programs for visitors | Yes | Model, Deepgram, Pinecone, Sprites API | Public, with owner pages behind sign-in |
 | `bench` | Runs the old computer being repaired | None | None | None, internal only |
 | `family` | Runs the repaired computer for the family | None | None | Open to anyone who has the link. A long random name in it is the only lock |
 
@@ -88,7 +89,7 @@ type Evidence = {
 type Attempt = {
   number: number; reason: string; change: Change | null;   // null for the first run, and for a new way to save
   before: MachineConfig; evidence: Evidence; verdict: Verdict;
-  decidedBy: "start" | "known-fix" | "guess" | "model";
+  decidedBy: "start" | "known-fix" | "memory" | "guess" | "model" | "owner";
   proof: { plan; rounds; failed } | null;
   kept: boolean;               // false means it was rolled back
   tookMs: number;
@@ -104,7 +105,7 @@ flowchart LR
   Run --> Judge{"Code sets<br>the verdict"}
   Judge -->|"got further"| Keep["Keep the change"]
   Judge -->|"did not"| Drop["Roll it back"]
-  Keep --> Next["Choose ONE new change:<br>known fix, model, guess"]
+  Keep --> Next["Choose ONE new change:<br>known fix, memory, model, guess"]
   Drop --> Next
   Next --> Restore
   Judge -->|"proved, a limit,<br>or nothing left"| End["Stop, say what was tried.<br>A family copy if it responds or remembers"]
@@ -114,7 +115,7 @@ flowchart LR
 2. **Baseline.** Checkpoint the clean machine.
 3. **Run.** Start with a config and gather evidence.
 4. **Judge.** Code sets the verdict. The model is not asked. A screen that moves on its own, like a clock, is watched first. Only a change somewhere else after a key counts as an answer.
-5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches. When the model has no idea either, try a few settings that often help, and call them guesses.
+5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Then try what earlier repairs kept after a similar failure, if the memory is on. Ask the model only if nothing matches. When the model has no idea either, try a few settings that often help, and call them guesses.
 6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves, if a dead program now fails in a way we haven't seen, or if the proof got more steps done.
 7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Also stop at `responds` if the program has nothing to save or there is no way to check saving, when nothing is left to try, or when the owner says so. Then say honestly what was tried. The disk always ends clean, with only the kept changes on it.
 
@@ -150,6 +151,14 @@ Known limits: a word that a program keeps as "last search" looks the same as a r
 - The model has **no tools**. Text from the old program's screen and files is untrusted, so mark it as data and never follow it.
 - Production goes through the Anthropic connector: `http://sprite.internal/v1/gateway/anthropic/<connection_id>/v1/messages`, with no key.
 - Tests use a scripted stand-in. Read the current Anthropic docs before choosing a model or writing the call.
+
+## Repair memory and Box
+
+Both are optional, and off until a connector is set up. Neither has run against the real service. Both are tested against a stand-in.
+
+**Memory** (`src/repair/memory.ts`, Pinecone). When a repair ends at `responds` or `remembers`, Attic stores each change that was kept, with the last screen of the failure it got past and the kind of program. A later repair that fails asks for the three most similar failures, once for each failure, after the known fixes and before the model. What comes back must be on the closed list of changes, or it is dropped. It is only a suggestion: it is run, judged and rolled back like any other, and it can't touch the verdict. The log calls it "Remembered from an earlier repair". Asking sends the old screen away just as storing does, so a private repair does neither unless `ATTIC_MEMORY_PRIVATE=1`. Every disk that the owner brings is private, so without that setting only the shelf repairs use the memory. If Pinecone doesn't answer, the repair goes on without it.
+
+**Box** (`src/export/box.ts`). The family's page gets a button that puts the files of their disk, and a CSV of each readable `.dbf`, in one new folder in the connected Box account. It then says how many went and which did not. **On Fly.io this button does not show yet**: the family's page is on the Family Sprite, which has no internet and no connectors, and the Desk, which has the connector, has no family pages. It works where one place does everything (`ATTIC_ROLE=all`). See `docs/SPRITES.md` for what it would take.
 
 ## Desk to Bench
 
@@ -188,6 +197,7 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/repairs/:id/screen` | same | A picture of the last kept attempt, for the list |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
+| `POST /api/family/box` | whoever has the family link, with Box set up | Sends those files to a new folder in Box. One at a time, 5 an hour |
 | `GET /api/owner` | the owner | Which repair is running |
 | `DELETE /api/session` | anyone | Sign out |
 | `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
@@ -218,7 +228,7 @@ src/
   server/     routes, sessions, limits, sign-in
   web/        pages
   voice/      Deepgram
-  export/     old tables as CSV
+  export/     old tables as CSV, files to Box
 corpus/       list of free programs: source, licence, checksum (not the files), and the evaluation
 tests/        fixtures and tests
 e2e/          the whole app in a browser

@@ -4,6 +4,7 @@ import { filesIn } from "../corpus/download";
 import { FILES, PROGRAMS } from "../corpus/index";
 import { readDisk, writeChanges } from "../src/engine/disk";
 import { intake } from "../src/intake";
+import { memoryFor, memoryFromEnv } from "../src/repair/memory";
 import { answersOf, repair, type RepairOptions } from "../src/repair/loop";
 import type { ProofPlan } from "../src/repair/proof";
 import { RepairStore } from "../src/repair/store";
@@ -75,6 +76,7 @@ const root = resolve(readSettings(process.env).ATTIC_DATA);
 await mkdir(root, { recursive: true });
 const store = new RepairStore(join(root, "attic.sqlite"));
 const shelf = new Shelf(root);
+const memory = memoryFor(memoryFromEnv(process.env, fetch, (error) => console.log(error instanceof Error ? error.message : "The memory failed")), true);
 for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.filter((entry) => only.length === 0 || only.includes(entry.slug))) {
   if (await shelf.about(slug)) {
     console.log(`${slug}: already on the shelf`);
@@ -86,7 +88,7 @@ for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.fil
   const id = crypto.randomUUID();
   store.start({ id, title: about.title, story: "", isPublic: true });
   const outcome = await repair({
-    workshop, plan, savesNothing, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
+    workshop, plan, savesNothing, memory, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
     onAttempt: (attempt) => store.addAttempt(id, attempt),
   });
   store.finish(id, outcome);

@@ -1,4 +1,5 @@
 import { type Attempt, type DecidedBy, type Outcome, repair, type RepairOptions } from "../repair/loop";
+import { memoryFor } from "../repair/memory";
 import type { RepairRow, RepairStore } from "../repair/store";
 import type { Change, DiskFile } from "../types";
 import type { Workshop } from "../workshop";
@@ -33,7 +34,7 @@ export class Repairs {
     const stop = new AbortController();
     this.store.start({ id, title, story, isPublic });
     this.current = { id, stop, trying: null, done: Promise.resolve() };
-    this.current.done = this.run(id, stop.signal, disk, options, afterwards);
+    this.current.done = this.run(id, stop.signal, disk, { ...options, memory: memoryFor(options.memory, isPublic) }, afterwards);
     return id;
   }
 

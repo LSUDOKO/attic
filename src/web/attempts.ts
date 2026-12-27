@@ -11,6 +11,7 @@ export type RepairEvent = ({ type: "trying" } & Trying) | { type: "attempt"; att
 export const DECIDED: Record<DecidedBy, string> = {
   start: "First try",
   "known-fix": "Known fix",
+  memory: "Remembered from an earlier repair",
   guess: "A guess",
   model: "Idea from the AI model",
   owner: "The owner's idea",

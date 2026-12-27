@@ -6,13 +6,15 @@ import evaluation from "../../docs/evaluation.json";
 import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { changedOriginals, type Checksums, keepOriginals } from "../intake/originals";
 import { ProofPlan } from "../repair/proof";
+import type { Memory } from "../repair/memory";
 import { answersOf, LIMITS, type Outcome, type RepairOptions } from "../repair/loop";
 import { type DiskFile, firstConfig, KEY_NAMES } from "../types";
 import type { Workshop } from "../workshop";
 import { Recipe } from "../workshop";
 import { DISK_FOLDER, familyFolder, RECIPE_FILE } from "../workshop/local";
+import { type Box, BoxFailed, sendToBox } from "../export/box";
 import { dbfToCsv } from "../export/dbf";
-import { benchApi } from "./bench";
+import { benchApi, slowly } from "./bench";
 import { DailyCap, RateLimit } from "./limits";
 import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
 import { Busy, type RepairEvent, Repairs } from "./repairs";
@@ -31,6 +33,10 @@ export type AppOptions = {
   advisorFor?(story: string): RepairOptions["advisor"];
   /** Speech in and out. Everything works without it. */
   voice?: Voice | null;
+  /** Where a family can send its files. Without it the button is not there. */
+  box?: Box | null;
+  /** What earlier repairs learned. */
+  memory?: Memory | null;
   /** The built page: every path that isn't an API call gets one of these files. */
   page?: Map<string, Response>;
   onFailure?(error: unknown): void;
@@ -83,7 +89,7 @@ export type App = { server: Server<Seat>; repairs: Repairs; shelf: Shelf; live: 
 
 /** The website and its API. One process serves everything that a role needs. */
 export async function startApp(options: AppOptions): Promise<App> {
-  const { settings, workshop, isOwner: signedIn, advisorFor, voice, page, onFailure = () => {}, publicSettings = {} } = options;
+  const { settings, workshop, isOwner: signedIn, advisorFor, voice, memory, box, page, onFailure = () => {}, publicSettings = {} } = options;
   const root = settings.ATTIC_DATA;
   await mkdir(root, { recursive: true });
   const store = new RepairStore(join(root, "attic.sqlite"));
@@ -94,6 +100,8 @@ export async function startApp(options: AppOptions): Promise<App> {
   const visitsToday = new DailyCap(settings.ATTIC_VISITS_PER_DAY);
   const reads = new RateLimit(300, 60_000);
   const starts = new RateLimit(20, 60_000);
+  const toBox = new RateLimit(5, 60 * 60_000);
+  const sending = new Set<string>();
   const listening = new Map<string, number>();
   const seats = new Map<string, ServerWebSocket<Seat>>();
   const tidy = setInterval(() => shelf.forgetOldVisits((folder) => live.has(folder)).catch(onFailure), 60 * 60_000);
@@ -147,7 +155,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if ((await changedOriginals(originals, stored.sums)).length > 0) return problem(409, "The originals have changed since they arrived. Bring the disk again.");
     const id = repairs.start({
       title, story, isPublic: false, savesNothing, plan, programs, disk: (await readDisk(originals)).files,
-      config: firstConfig(program), advisor: advisorFor?.(story), afterwards: (id, outcome) => handOver(id, title, story, outcome),
+      config: firstConfig(program), advisor: advisorFor?.(story), memory: memory ?? undefined, afterwards: (id, outcome) => handOver(id, title, story, outcome),
     });
     store.setDisk(id, disk);
     return json({ id }, 201);
@@ -275,6 +283,24 @@ export async function startApp(options: AppOptions): Promise<App> {
     });
   }
 
+  async function sendHome(name: string): Promise<Response> {
+    const machine = await familyMachine(name);
+    if (!machine) return problem(404, "There is no machine at this link.");
+    if (!box) return problem(404, "Box isn't set up here. You can still download the files.");
+    if (sending.has(name)) return problem(409, "The files are on their way already.");
+    sending.add(name);
+    let work: ReturnType<Awaited<ReturnType<typeof sendToBox>>> | undefined;
+    try {
+      const { files } = await readDisk(machine.folder);
+      if (!toBox.take(name)) return problem(429, "The files were sent to Box many times just now. Wait an hour.");
+      work = (await sendToBox(box, machine.recipe.title, files))();
+      return new Response(slowly(work).body, { headers: { ...HEADERS, "cache-control": "no-store", "content-type": "application/json" } });
+    } finally {
+      if (work) work.finally(() => sending.delete(name)).catch(onFailure);
+      else sending.delete(name);
+    }
+  }
+
   async function seatFor(url: URL, request: Request, who: string): Promise<Seat | Response> {
     const keys = new RateLimit(MAX_KEYS_PER_SECOND, 1_000);
     const family = url.searchParams.get("family");
@@ -313,10 +339,11 @@ export async function startApp(options: AppOptions): Promise<App> {
 
     if (route === "GET /api/settings") {
       const headers: Record<string, string> = cookieOf(request, VISITOR_COOKIE) ? {} : { "set-cookie": newCookie(VISITOR_COOKIE, crypto.randomUUID(), DAY_S) };
-      return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE, limits: publicLimits(settings) }, 200, headers);
+      return json({ ...publicSettings, voice: Boolean(voice), box: Boolean(box), role: settings.ATTIC_ROLE, limits: publicLimits(settings) }, 200, headers);
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
     if (route === "GET /api/results") return json(evaluation);
+    if (route === "POST /api/family/box") return sendHome(url.searchParams.get("name") ?? "");
     if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
       const machine = await familyMachine(url.searchParams.get("name") ?? "");
       if (!machine) return problem(404, "There is no machine at this link.");
@@ -385,6 +412,10 @@ export async function startApp(options: AppOptions): Promise<App> {
         } catch (error) {
           if (error instanceof Refused) return problem(422, error.message);
           if (error instanceof Busy) return problem(409, error.message);
+          if (error instanceof BoxFailed) {
+            onFailure(error);
+            return problem(502, "Box didn't answer, so nothing was sent. You can still download the files.");
+          }
           if (error instanceof VoiceFailed) {
             onFailure(error);
             return problem(502, "The voice service didn't answer. Typing always works.");
