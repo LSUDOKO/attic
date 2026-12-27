@@ -1,0 +1,383 @@
+import type { Server, ServerWebSocket } from "bun";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
+import { changedOriginals, type Checksums, keepOriginals } from "../intake/originals";
+import { ProofPlan } from "../repair/proof";
+import { answersOf, type Outcome, type RepairOptions } from "../repair/loop";
+import { firstConfig, KEY_NAMES } from "../types";
+import type { Workshop } from "../workshop";
+import { Recipe } from "../workshop";
+import { DISK_FOLDER, familyFolder, RECIPE_FILE } from "../workshop/local";
+import { DailyCap, RateLimit } from "./limits";
+import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
+import { Busy, type RepairEvent, Repairs } from "./repairs";
+import type { Settings } from "./settings";
+import { Shelf } from "./shelf";
+import { RepairStore } from "../repair/store";
+import { readDisk } from "../engine/disk";
+
+export type AppOptions = {
+  settings: Settings;
+  workshop: Workshop;
+  /** Checks who is signed in. It is asked once, and then the owner has a session here. */
+  isOwner(request: Request, address: string | undefined): Promise<boolean>;
+  advisorFor?(story: string): RepairOptions["advisor"];
+  /** The built page: every path that isn't an API call gets one of these files. */
+  page?: Map<string, Response>;
+  onFailure?(error: unknown): void;
+  /** What the page needs to know before anyone signs in. Nothing secret. */
+  publicSettings?: Record<string, string | boolean | null>;
+};
+
+const VISIT_LIMIT_MS = 10 * 60_000;
+const FAMILY_LIMIT_MS = 4 * 60 * 60_000;
+const VISITOR_COOKIE = "attic-visitor";
+const OWNER_COOKIE = "attic-owner";
+const DAY_S = 24 * 60 * 60;
+const OWNER_S = 12 * 60 * 60;
+const MAX_JSON = 16 * 1024;
+const MAX_KEYS_PER_SECOND = 60;
+const FAMILY_NAME = /^[a-z0-9-]{20,64}$/;
+
+const NewRepairBody = z.strictObject({
+  disk: z.uuid(),
+  program: z.string().max(64),
+  title: z.string().trim().min(1).max(80),
+  story: z.string().trim().max(2_000),
+  savesNothing: z.boolean(),
+  /** How to make a record and find it again, if the owner knows. */
+  plan: ProofPlan.optional(),
+});
+const LiveMessage = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("hold"), key: z.int().min(1).max(400), down: z.boolean() }),
+  z.strictObject({ type: z.literal("text"), text: z.string().min(1).max(200).regex(/^[ -~]+$/) }),
+  z.strictObject({ type: z.literal("key"), key: z.enum(KEY_NAMES) }),
+]);
+
+type Seat = { folder: string; recipe: Recipe; limitMs: number; who: string; machine?: LiveMachine; watcher?: Watcher; behind?: boolean; keys: RateLimit };
+type StoredDisk = { programs: Disk["programs"]; main: string | null; leftOut: string[]; sums: Checksums };
+
+const HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "x-frame-options": "DENY",
+};
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(body, { status, headers: { ...HEADERS, "cache-control": "no-store", ...headers } });
+const problem = (status: number, message: string) => json({ error: message }, status);
+
+export type App = { server: Server<Seat>; repairs: Repairs; shelf: Shelf; live: LiveMachines; stop(): Promise<void> };
+
+/** The website and its API. One process serves everything that a role needs. */
+export async function startApp(options: AppOptions): Promise<App> {
+  const { settings, workshop, isOwner: signedIn, advisorFor, page, onFailure = () => {}, publicSettings = {} } = options;
+  const root = settings.ATTIC_DATA;
+  await mkdir(root, { recursive: true });
+  const store = new RepairStore(join(root, "attic.sqlite"));
+  const repairs = new Repairs(store, workshop, onFailure);
+  const shelf = new Shelf(root);
+  const live = new LiveMachines(settings.ATTIC_MACHINES);
+
+  const visitsToday = new DailyCap(settings.ATTIC_VISITS_PER_DAY);
+  const reads = new RateLimit(300, 60_000);
+  const starts = new RateLimit(20, 60_000);
+  const listening = new Map<string, number>();
+  const seats = new Map<string, ServerWebSocket<Seat>>();
+  const tidy = setInterval(() => shelf.forgetOldVisits((folder) => live.has(folder)).catch(onFailure), 60 * 60_000);
+  tidy.unref();
+
+  const sessions = new Map<string, number>();
+  const isOwner = async (request: Request) => {
+    const end = sessions.get(cookieOf(request, OWNER_COOKIE) ?? "");
+    return end === undefined ? signedIn(request, server.requestIP(request)?.address) : end > Date.now();
+  };
+
+  const newCookie = (name: string, value: string, maxAge: number) =>
+    new Bun.Cookie(name, value, { httpOnly: true, sameSite: "strict", secure: settings.production, path: "/", maxAge }).toString();
+  const addressOf = (request: Request, server: Server<Seat>) =>
+    (settings.ATTIC_IP_HEADER && request.headers.get(settings.ATTIC_IP_HEADER)) || server.requestIP(request)?.address || "unknown";
+
+  async function mayRead(id: string, request: Request) {
+    const repair = store.get(id);
+    return repair && (repair.isPublic || (await isOwner(request))) ? repair : null;
+  }
+
+  // ---- What the owner may do ----
+
+  async function bringDisk(request: Request): Promise<Response> {
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 5 * 1024 * 1024) return problem(413, "These files are too big. The limit is 50 MB.");
+    const form = await request.formData().catch(() => null);
+    if (!form) return problem(400, "No files arrived.");
+    const entries = ([...form.entries()] as [string, unknown][]).filter((entry): entry is [string, File] => entry[1] instanceof File);
+    if (entries.length === 0 || entries.length > MAX_FILES) return problem(400, entries.length ? "There are too many files." : "No files arrived.");
+    // The form field holds the path inside the folder, because browsers drop it from the file's own name.
+    const disk = intake(await Promise.all(entries.map(async ([path, file]) => ({ path, contents: await file.bytes() }))));
+    const id = crypto.randomUUID();
+    const folder = join(root, "disks", id);
+    const sums = await keepOriginals(join(folder, "originals"), disk.files);
+    const { programs, main, leftOut } = disk;
+    await Bun.write(join(folder, "disk.json"), JSON.stringify({ programs, main, leftOut, sums } satisfies StoredDisk));
+    return json({ id, files: disk.files.length, programs, main, leftOut }, 201);
+  }
+
+  async function startRepair(request: Request): Promise<Response> {
+    const body = NewRepairBody.safeParse(await smallJson(request));
+    if (!body.success) return problem(400, "Something is missing: a disk, a program or a title.");
+    const { disk, program, title, story, savesNothing, plan } = body.data;
+    const folder = join(root, "disks", disk);
+    const file = Bun.file(join(folder, "disk.json"));
+    if (!(await file.exists())) return problem(404, "That disk isn't here.");
+    const stored = (await file.json()) as StoredDisk;
+    const programs = stored.programs.filter(({ kind }) => kind === "dos").map(({ path }) => path);
+    if (!programs.includes(program)) return problem(400, "That program isn't a DOS program on this disk.");
+    const originals = join(folder, "originals");
+    if ((await changedOriginals(originals, stored.sums)).length > 0) return problem(409, "The originals have changed since they arrived. Bring the disk again.");
+    const id = repairs.start({
+      title, story, isPublic: false, savesNothing, plan, programs, disk: (await readDisk(originals)).files,
+      config: firstConfig(program), advisor: advisorFor?.(story), afterwards: (id, outcome) => handOver(id, title, outcome),
+    });
+    return json({ id }, 201);
+  }
+
+  /** The family gets a machine as soon as it can be used. The page says how much was proved. */
+  async function handOver(id: string, title: string, outcome: Outcome) {
+    if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
+    const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup) });
+    store.setFamilyUrl(id, url);
+  }
+
+  // ---- Live updates ----
+
+  function follow(id: string, request: Request, who: string): Response {
+    const open = listening.get(who) ?? 0;
+    if (open >= 6) return problem(429, "Too many pages are open.");
+    listening.set(who, open + 1);
+    let stop = () => {};
+    const body = new ReadableStream<string>({
+      start(controller) {
+        const send = (event: RepairEvent) => controller.enqueue(`data: ${JSON.stringify(event)}\n\n`);
+        // Subscribe first, then send the past, so nothing falls in between. The page ignores a number it already has.
+        const unwatch = repairs.watch(id, send);
+        for (const attempt of store.attempts(id)) send({ type: "attempt", attempt });
+        const repair = store.get(id)!;
+        if (repair.finishedAt) send({ type: "finished", repair });
+        const beat = setInterval(() => controller.enqueue(": still here\n\n"), 15_000);
+        stop = () => {
+          stop = () => {};
+          clearInterval(beat);
+          unwatch();
+          const left = listening.get(who)! - 1;
+          if (left > 0) listening.set(who, left);
+          else listening.delete(who);
+        };
+        request.signal.addEventListener("abort", () => {
+          stop();
+          try {
+            controller.close();
+          } catch {} // Already closed by the browser.
+        });
+      },
+      cancel: () => stop(),
+    });
+    return new Response(body, { headers: { ...HEADERS, "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" } });
+  }
+
+  // ---- The live machine ----
+
+  async function seatFor(url: URL, request: Request, who: string): Promise<Seat | Response> {
+    const keys = new RateLimit(MAX_KEYS_PER_SECOND, 1_000);
+    const family = url.searchParams.get("family");
+    if (family !== null) {
+      // The long random name is the key to this machine. A wrong one says nothing about what exists.
+      if (settings.ATTIC_ROLE === "desk" || !FAMILY_NAME.test(family)) return problem(404, "There is no machine at this link.");
+      const folder = familyFolder(root, family);
+      const file = Bun.file(join(folder, RECIPE_FILE));
+      if (!(await file.exists())) return problem(404, "There is no machine at this link.");
+      return { folder: join(folder, DISK_FOLDER), recipe: Recipe.parse(await file.json()) as Recipe, limitMs: FAMILY_LIMIT_MS, who: family, keys };
+    }
+    const visitor = cookieOf(request, VISITOR_COOKIE);
+    const slug = url.searchParams.get("shelf") ?? "";
+    if (!visitor || !(await shelf.about(slug))) return problem(404, "That program isn't on the shelf.");
+    const { folder, recipe } = (await shelf.visit(slug, visitor)) ?? {};
+    if (!folder || !recipe) return problem(404, "That program isn't on the shelf.");
+    if (!live.has(folder) && (!starts.take(who) || !visitsToday.take())) return problem(429, "Too many computers were started today. You can still watch the recorded repair.");
+    return { folder, recipe, limitMs: VISIT_LIMIT_MS, who: visitor, keys };
+  }
+
+  const sameSite = (request: Request, url: URL) => {
+    const origin = request.headers.get("origin");
+    return origin !== null && URL.canParse(origin) && new URL(origin).host === (request.headers.get("host") ?? url.host);
+  };
+
+  async function api(request: Request, url: URL, server: Server<Seat>): Promise<Response | undefined> {
+    const who = addressOf(request, server);
+    const path = url.pathname;
+    const route = `${request.method} ${path}`;
+    if (route === "GET /api/health") return json({ ok: true, role: settings.ATTIC_ROLE, machines: live.running, repairing: repairs.running !== null });
+    if (!reads.take(who)) return problem(429, "That was a lot of requests. Wait a minute.");
+
+    if (route === "GET /api/live") {
+      if (!sameSite(request, url)) return problem(403, "This page may not use the computers here.");
+      const seat = await seatFor(url, request, who);
+      if (seat instanceof Response) return seat;
+      return server.upgrade(request, { data: seat }) ? undefined : problem(426, "A live connection is needed.");
+    }
+    if (request.method !== "GET" && !sameSite(request, url)) return problem(403, "This page may not do that.");
+
+    if (route === "GET /api/settings") {
+      const headers: Record<string, string> = cookieOf(request, VISITOR_COOKIE) ? {} : { "set-cookie": newCookie(VISITOR_COOKIE, crypto.randomUUID(), DAY_S) };
+      return json({ ...publicSettings, role: settings.ATTIC_ROLE }, 200, headers);
+    }
+    if (route === "GET /api/shelf") return json(await shelf.list());
+    if (route === "GET /api/family") {
+      const name = url.searchParams.get("name") ?? "";
+      const file = Bun.file(join(familyFolder(root, FAMILY_NAME.test(name) ? name : "-"), RECIPE_FILE));
+      return settings.ATTIC_ROLE !== "desk" && (await file.exists()) ? json({ title: Recipe.parse(await file.json()).title }) : problem(404, "There is no machine at this link.");
+    }
+
+    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop))?$/) ?? [];
+    if (id && request.method === "GET" && action !== "stop") {
+      const repair = await mayRead(id, request);
+      if (!repair) return problem(404, "That repair isn't here.");
+      return action === "events" ? follow(id, request, who) : json({ repair, attempts: store.attempts(id) });
+    }
+
+    if (route === "DELETE /api/session") {
+      sessions.delete(cookieOf(request, OWNER_COOKIE) ?? "");
+      return json({}, 200, { "set-cookie": newCookie(OWNER_COOKIE, "", 0) });
+    }
+
+    const owner = await isOwner(request);
+    if (route === "GET /api/repairs") return json(store.list().filter((repair) => owner || repair.isPublic));
+    if (!owner) return problem(path.startsWith("/api/") ? 401 : 404, "Only the owner can do this. Sign in first.");
+    if (route === "POST /api/session") {
+      // Sign-in tokens last a minute. This keeps the repair page open for longer than that.
+      for (const [id, end] of sessions) if (end < Date.now()) sessions.delete(id);
+      const id = crypto.randomUUID();
+      sessions.set(id, Date.now() + OWNER_S * 1000);
+      return json({}, 200, { "set-cookie": newCookie(OWNER_COOKIE, id, OWNER_S) });
+    }
+    if (route === "GET /api/owner") return json({ running: repairs.running });
+    if (route === "POST /api/disks") return bringDisk(request);
+    if (route === "POST /api/repairs") return startRepair(request);
+    if (id && action === "stop" && request.method === "POST") return repairs.stop(id) ? json({}) : problem(409, "That repair isn't running.");
+    return problem(404, "There is nothing here.");
+  }
+
+  const server = Bun.serve<Seat>({
+    port: settings.PORT,
+    hostname: "0.0.0.0",
+    development: false,
+    maxRequestBodySize: MAX_BYTES + 10 * 1024 * 1024,
+    // Live updates are quiet for up to 15 seconds.
+    idleTimeout: 60,
+    async fetch(request, server) {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/api/")) {
+        try {
+          return await api(request, url, server);
+        } catch (error) {
+          if (error instanceof Refused) return problem(422, error.message);
+          if (error instanceof Busy) return problem(409, error.message);
+          onFailure(error);
+          return problem(500, "Something broke on our side. It has been written down.");
+        }
+      }
+      if (request.method !== "GET" && request.method !== "HEAD") return problem(405, "That can't be done here.");
+      // Any other address is a page, and the page itself decides what to show.
+      const file = page?.get(url.pathname) ?? (/\.\w+$/.test(url.pathname) ? undefined : page?.get("/"));
+      return file?.clone() ?? problem(404, "There is nothing here.");
+    },
+    websocket: {
+      maxPayloadLength: 2_048,
+      idleTimeout: 120,
+      // A slow phone gets fewer pictures instead of a growing queue.
+      backpressureLimit: 1024 * 1024,
+      open(socket) {
+        const { folder, recipe, limitMs, who } = socket.data;
+        // One computer for each visitor, so opening another program closes the first. A family may use several screens at once.
+        if (!folder.startsWith(join(root, "family"))) {
+          const before = seats.get(who);
+          if (before && before.data.folder !== folder) before.close(4001, "opened elsewhere");
+          seats.set(who, socket);
+        }
+        const send = (message: object) => socket.send(JSON.stringify(message));
+        const watcher: Watcher = {
+          picture: ({ png, ...rest }) => {
+            if ((socket.data.behind = socket.getBufferedAmount() > 256 * 1024)) return;
+            send({ type: "picture", ...rest });
+            socket.send(png);
+          },
+          saved: () => send({ type: "saved" }),
+          over: (reason) => {
+            send({ type: "over", reason });
+            socket.close(1000, "over");
+          },
+        };
+        try {
+          socket.data.machine = live.join(folder, recipe, limitMs, watcher);
+          socket.data.watcher = watcher;
+          send({ type: "hello", title: recipe.title, limitMs });
+        } catch (error) {
+          if (!(error instanceof Full)) onFailure(error);
+          send({ type: "over", reason: "full" });
+          socket.close(1013, "full");
+        }
+      },
+      message(socket, raw) {
+        const { machine, keys, who } = socket.data;
+        if (!machine || typeof raw !== "string" || !keys.take(who)) return;
+        let body: unknown;
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          return;
+        }
+        const message = LiveMessage.safeParse(body);
+        if (!message.success) return;
+        if (message.data.type === "hold") machine.hold(message.data.key, message.data.down);
+        else machine.press(message.data);
+      },
+      drain(socket) {
+        // Pictures were skipped while the line was full. Show how things are now.
+        if (socket.data.behind) socket.data.machine?.showTo(socket.data.watcher!);
+      },
+      close(socket) {
+        const { machine, watcher, who } = socket.data;
+        if (seats.get(who) === socket) seats.delete(who);
+        if (watcher) machine?.leave(watcher);
+      },
+    },
+  });
+
+  return {
+    server, repairs, shelf, live,
+    async stop() {
+      clearInterval(tidy);
+      if (repairs.running) repairs.stop(repairs.running);
+      await live.stopAll();
+      await repairs.finished();
+      await server.stop(true);
+      store.close();
+    },
+  };
+}
+
+async function smallJson(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (text.length > MAX_JSON) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+const cookieOf = (request: Request, name: string) => new Bun.CookieMap(request.headers.get("cookie") ?? "").get(name);
+
+/** A readable start and a long random end, which nobody can guess. */
+export function familyName(title: string): string {
+  const start = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20);
+  return `${start || "machine"}-${crypto.randomUUID().replaceAll("-", "")}`;
+}

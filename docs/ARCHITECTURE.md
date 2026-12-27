@@ -155,6 +155,21 @@ interface Workshop {
 }
 ```
 
+## Server
+
+One process, `src/server/app.ts`. Every answer is JSON, except live updates and the old computer itself.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/health` | anyone | Is it up, and what is it doing |
+| `GET /api/settings`, `/api/shelf` | anyone | Public settings and programs |
+| `GET /api/repairs`, `/api/repairs/:id` | anyone, public repairs only | The attempts, with screens |
+| `GET /api/repairs/:id/events` | same | New attempts as they happen (server-sent events) |
+| `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
+| `POST /api/session`, `/api/disks`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, start or stop a repair |
+
+Limits: 300 requests and 20 new computers a minute for each address, 500 visits a day, 6 computers at once, one computer and 10 minutes for each visitor, 60 keys a second, 6 open update streams. A request that changes something must come from our own page. A computer saves its disk every few seconds and when everybody has left.
+
 ## Security
 
 | Risk | Protection |
