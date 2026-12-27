@@ -1,0 +1,83 @@
+import { expect, test } from "bun:test";
+import { BENCH, DESK, deploy } from "../ops/deploy";
+import { spritesApi } from "../src/workshop/sprites-api";
+
+const TOKEN = "org-token-that-must-stay-home";
+const PRIVATE = { ANTHROPIC_API_KEY: "model-key", DEEPGRAM_API_KEY: "voice-key", ATTIC_SPRITES_TOKEN: TOKEN, ATTIC_LOCAL_OWNER: "1" };
+
+/** A stand-in for Fly.io that answers in the shapes of its published description. */
+function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "", offline = true } = {}) {
+  const calls: { route: string; body: any; text: string }[] = [];
+  const send = async (url: string, init: RequestInit): Promise<Response> => {
+    const { pathname } = new URL(url);
+    const route = `${init.method} ${pathname}`;
+    const text = typeof init.body === "string" ? init.body : "";
+    const body = text ? JSON.parse(text) : null;
+    calls.push({ route, body, text });
+    const name = pathname.split("/")[3]!;
+    if (route === "POST /v1/sprites") return (sprites[body.name] = { labels: body.labels }, Response.json({}, { status: 201 }));
+    if (route === `GET /v1/sprites/${name}`) return sprites[name] ? Response.json({ name, ...sprites[name], url: `https://${name}-b35zb.sprites.app/` }) : Response.json({ code: "not_found" }, { status: 404 });
+    if (route.startsWith("GET /v1/sprites/")) return Response.json({ data: { runtime: { ready: true } } });
+    if (route === "GET /v1/oauth/connections") return Response.json({ connections: [{ id: "c-model", provider: "anthropic" }] });
+    if (route.endsWith("custom_api")) return Response.json({ connection: { id: "c-sprites", provider: "custom_api" } }, { status: 201 });
+    if (route.endsWith("/exec")) {
+      const failed = body.command.includes("! curl") && !offline;
+      return new Response(`${JSON.stringify({ type: "exec", exit_status: failed ? 1 : 0, stdout: body.command.startsWith("ls") ? shelf : "ok", stderr: "" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
+    }
+    return init.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({});
+  };
+  const said: string[] = [];
+  return {
+    calls, said,
+    start: (env: Record<string, string> = {}) => deploy({
+      sprites: spritesApi({ api: "https://api.sprites.dev", token: TOKEN, send, pollMs: 1 }), code: new Uint8Array([1, 2]), token: TOKEN, env: { ...PRIVATE, ...env },
+      say: (line) => said.push(line), visit: async () => Response.json({ ok: true }), pollMs: 1, readyMs: 50,
+    }),
+    at: (route: string) => calls.findIndex((call) => call.route === route),
+    find: (route: string) => calls.findLast((call) => call.route === route)!,
+  };
+}
+
+test("only the Desk is public, and only the Desk can reach the Bench", async () => {
+  const cloud = fly();
+  expect(await cloud.start({ ATTIC_MODEL: "a-model" })).toEqual({ url: `https://${DESK}-b35zb.sprites.app/` });
+  expect(cloud.calls.filter(({ text }) => text.includes('"public"')).map(({ route }) => route)).toEqual([`PUT /v1/sprites/${DESK}`]);
+  expect(cloud.find("POST /v1/service-grants").body).toMatchObject({ service_name: "bench", source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } });
+  expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env).toEqual({
+    NODE_ENV: "production", PORT: "8080", ATTIC_ROLE: "desk", ATTIC_MODEL: "a-model", ATTIC_URL: `https://${DESK}-b35zb.sprites.app`,
+    ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`,
+    ATTIC_SPRITES_API: "http://sprite.internal/v1/gateway/custom_api/c-sprites", ATTIC_MODEL_URL: "http://sprite.internal/v1/gateway/anthropic/c-model",
+  });
+});
+
+test("the Bench loses the internet before it runs anything", async () => {
+  const cloud = fly();
+  await cloud.start();
+  expect(cloud.find(`POST /v1/sprites/${BENCH}/policy/network`).body).toEqual({ rules: [{ domain: "*", action: "deny" }] });
+  expect(cloud.at(`POST /v1/sprites/${BENCH}/policy/network`)).toBeLessThan(cloud.at(`PUT /v1/sprites/${BENCH}/services/bench`));
+  await expect(fly({ offline: false }).start()).rejects.toThrow(BENCH);
+});
+
+test("no key reaches a Sprite", async () => {
+  const cloud = fly();
+  await cloud.start();
+  for (const { route, text } of cloud.calls) {
+    if (route === "POST /v1/oauth/connections/custom_api") continue;
+    for (const secret of Object.values(PRIVATE).filter((value) => value !== "1")) expect(text).not.toContain(secret);
+    expect(text).not.toContain("ATTIC_LOCAL_OWNER");
+  }
+  expect(cloud.find("POST /v1/oauth/connections/custom_api").body.access_policy).toEqual({ allow_all: false, sprite_labels: ["desk"], name_prefix: DESK });
+});
+
+test("a second time, the shelf and the Sprites stay as they are", async () => {
+  const cloud = fly({ sprites: { [DESK]: { labels: ["desk"] }, [BENCH]: { labels: ["bench"] } }, shelf: "shop-ledger\n" });
+  await cloud.start();
+  expect(cloud.at("POST /v1/sprites")).toBe(-1);
+  expect(cloud.calls.some(({ text }) => text.includes("seed-shelf"))).toBe(false);
+});
+
+test("somebody else's Sprite with the same name is left alone", async () => {
+  const cloud = fly({ sprites: { [DESK]: { labels: ["shop"] } } });
+  await expect(cloud.start()).rejects.toThrow("isn't Attic's");
+  expect(cloud.calls.every(({ route }) => route.startsWith("GET"))).toBe(true);
+});

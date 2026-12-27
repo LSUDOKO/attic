@@ -2,22 +2,47 @@
 
 From the official docs, read December 24 to 27, 2026. **None of these commands has been run for this project yet.** Replace `my-org`.
 
-## Needed first (the owner does this)
+## Put Attic on Fly.io
+
+You need:
 
 - A Fly.io account with a card added. Without a card, the $1 credit ends after 7 days.
 - `fly` version 0.5.34 or later, then `fly auth login`.
-- The Anthropic connector (required) and Deepgram connector, limited to the name prefix `attic-desk`, with "Allow all sprites" off.
+- The Anthropic connector, and the Deepgram connector if you want voice. Limit both to the Sprite label `desk`, with "Allow all sprites" off. Fly.io's dashboard has a page for connectors.
+- A token from `fly.io/dashboard/ORG/sprites/tokens`. **Don't put it in chat or in a file that Git keeps.**
+- In `.env`, the public values you have: `ATTIC_MODEL`, `CLERK_PUBLISHABLE_KEY`, `CLERK_JWT_PUBLIC_KEY`, `ATTIC_OWNER_ID`, `SENTRY_DSN`. Each one is optional.
+
+Then, from a clean checkout of `main`:
+
+```bash
+ATTIC_SPRITES_TOKEN=... bun ops/deploy.ts
+```
+
+The script:
+
+1. makes `attic-desk` and `attic-bench`, and stops if a Sprite with that name isn't ours
+2. installs Attic on the Bench, takes away its internet, and checks that it is really gone
+3. lets the Desk, and nothing else, reach the Bench
+4. stores the token in a connector that only the Desk can use, so no key is on any Sprite
+5. repairs the shelf programs on the Desk, the first time only
+6. opens the Desk to the public and prints its address
+
+Run it again to put up a newer version. What is saved on the Desk stays. When a key or connector is missing, it says so at the end, and Attic works without that part.
+
+After the first time, put the printed address in Clerk as an allowed origin. If you use your own domain, set `ATTIC_URL` to it and run the script again.
+
+Checked so far: the order and contents of every call, against a stand-in in `tests/deploy.test.ts`, and the install and start commands for real in an empty home folder. **Not checked:** the whole script against Fly.io.
 
 Going over $5 in a month bills the whole month from the first cent. Check usage daily.
 
-## Commands
+## The same by hand
 
 ```bash
 fly sprites create -o my-org attic-desk  --label desk  --skip-console
 fly sprites create -o my-org attic-bench --label bench --skip-console
 
 # Bench service: internal only
-fly sprites services register -o my-org -s attic-bench bench --port 8080 --restart always -- /bin/sh -c 'cd ~/attic && ATTIC_ROLE=bench bun src/main.ts'
+fly sprites services register -o my-org attic-bench bench --port 8080 --protocol http --restart always -- /bin/sh -c 'cd ~/attic && ATTIC_ROLE=bench bun src/main.ts'
 
 # Let the Desk use it, at http://bench--attic-bench.sprite.internal/
 fly sprites grants create -o my-org desk-to-bench --service bench --source-label desk --target-label bench
@@ -48,7 +73,9 @@ The same actions over HTTP use `https://api.sprites.dev/v1` with the header `Spr
 
 ## Open questions
 
-1. Can a custom API connector point at `https://api.sprites.dev`?
+1. Does the gateway pass our `Sprites-Api-Version` header and the long answers of a fork through? The docs say a custom API connector takes any HTTP API with a token, so `ops/deploy.ts` makes one.
 2. With all outgoing traffic denied, can the Bench still answer the Desk?
 3. How long does a restore take before the service answers again?
-4. How do family members without a Fly.io account open a private link? If they can't, put the Family machine behind a long random link checked by our own server.
+4. Which header holds a visitor's own address on a Sprite's public link? The docs we read don't say. Until we know, `ATTIC_IP_HEADER` stays empty and all visitors share one limit. Never guess here: a header that a visitor can write themselves would switch the limits off.
+
+Decided: relatives have no Fly.io account, so the Family Sprite is public and a long random name in the link lets them in. Our own server checks it.

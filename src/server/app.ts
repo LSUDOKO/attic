@@ -10,6 +10,7 @@ import { firstConfig, KEY_NAMES } from "../types";
 import type { Workshop } from "../workshop";
 import { Recipe } from "../workshop";
 import { DISK_FOLDER, familyFolder, RECIPE_FILE } from "../workshop/local";
+import { benchApi } from "./bench";
 import { DailyCap, RateLimit } from "./limits";
 import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
 import { Busy, type RepairEvent, Repairs } from "./repairs";
@@ -307,6 +308,15 @@ export async function startApp(options: AppOptions): Promise<App> {
     idleTimeout: 60,
     async fetch(request, server) {
       const url = new URL(request.url);
+      if (settings.ATTIC_ROLE === "bench") {
+        // The Bench has no pages, no visitors and no owner. It does only what the Desk asks.
+        try {
+          return (await benchApi(request, url.pathname, workshop)) ?? problem(404, "There is nothing here.");
+        } catch (error) {
+          onFailure(error);
+          return problem(error instanceof z.ZodError || error instanceof Refused ? 400 : 500, "The Bench could not do that.");
+        }
+      }
       if (url.pathname.startsWith("/api/")) {
         try {
           return await api(request, url, server);

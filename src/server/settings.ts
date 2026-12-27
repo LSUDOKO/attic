@@ -21,9 +21,12 @@ const Env = z.object({
   ATTIC_OWNER_ID: text,
   /** Where error reports go. Without it none are sent. */
   SENTRY_DSN: text,
+  /** On Fly.io, the Desk repairs on another Sprite: its internal address, its name, and where the Sprites API answers. */
   ATTIC_BENCH_URL: text,
   ATTIC_BENCH_SPRITE: text,
   ATTIC_SPRITES_API: text,
+  /** Only when no connector holds the token. */
+  ATTIC_SPRITES_TOKEN: text,
   ATTIC_VISITS_PER_DAY: z.coerce.number().int().min(0).default(500),
   ATTIC_MACHINES: z.coerce.number().int().min(1).max(64).default(6),
 });
