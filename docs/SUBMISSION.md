@@ -29,7 +29,7 @@ Use real footage. If a run is sped up or recorded earlier, say so on screen.
 
 ## `JUDGES.md`
 
-One table: claim, file, command to check it. Start with "It never calls a program fixed without proof".
+[JUDGES.md](../JUDGES.md) is one table: claim, file, command to check it, starting with "It never calls a program fixed without proof". After the deploy, move what was seen on Fly.io out of its "stand-in" table, and fill the `[brackets]` in the README.
 
 ## Before submitting
 

@@ -6,27 +6,29 @@
 
 ```mermaid
 flowchart LR
-  Owner([Owner]) --> Desk
-  Visitor([Visitor]) --> Desk
-  Desk[Desk Sprite] -->|run this| Bench[Bench Sprite]
-  Desk --> GW[Connector gateway holds keys]
-  GW --> Model[AI model]
-  GW --> Voice[Deepgram]
-  GW -->|checkpoint, restore, fork| API[Sprites API]
-  API --> Bench
-  Bench -->|fork once repaired| Family[Family Sprite]
-  FamilyUser([Family]) --> Family
+  Owner([Owner]) -->|"brings a disk"| Desk
+  Visitor([Visitor]) -->|"uses the shelf"| Desk
+  Desk["Desk Sprite<br>website, repair loop, log, shelf"] -->|"load, change, run"| Bench["Bench Sprite<br>the computer being repaired"]
+  Desk --> GW["Connector gateway<br>holds the keys"]
+  GW --> Model["AI model"]
+  GW --> Voice["Deepgram"]
+  GW -->|"checkpoint, restore, fork"| API["Sprites API"]
+  API -->|"checkpoint, restore"| Bench
+  API -->|"fork of the Bench, when the program answers or remembers"| Family["Family Sprite<br>the family's own copy"]
+  FamilyUser([Family]) -->|"long secret link"| Family
 ```
+
+This is the design on Fly.io. It hasn't run there yet. So far everything has run on one computer, as `ATTIC_ROLE=all`.
 
 One Bun program with three roles, chosen by `ATTIC_ROLE`.
 
 | Role | Does | Internet | Connectors | URL |
 |---|---|---|---|---|
-| `desk` | Website, repair loop, attempt log, visitor shelf | Yes | Model, Deepgram, Sprites API | Public, with owner pages behind sign-in |
+| `desk` | Website, repair loop, attempt log, the owner's originals. Also runs the shelf programs for visitors | Yes | Model, Deepgram, Sprites API | Public, with owner pages behind sign-in |
 | `bench` | Runs the old computer being repaired | None | None | None, internal only |
-| `family` | Runs the repaired computer for the family | None | None | Private link |
+| `family` | Runs the repaired computer for the family | None | None | Open to anyone who has the link. A long random name in it is the only lock |
 
-Three Sprites is the Free plan's limit. On a laptop, `ATTIC_ROLE=all` runs everything in one place and uses folder copies instead of checkpoints.
+Three Sprites is the Free plan's limit `[CHECK]`. Each hand-over makes a new Family Sprite, so a second family needs a bigger plan. On a laptop, `ATTIC_ROLE=all` runs everything in one place and uses folder copies instead of checkpoints.
 
 The attempt log lives on the Desk because a restore wipes the Bench's disk.
 
@@ -84,21 +86,28 @@ type Evidence = {
 };
 
 type Attempt = {
-  number: number; reason: string; change: Change | null;
+  number: number; reason: string; change: Change | null;   // null for the first run, and for a new way to save
   before: MachineConfig; evidence: Evidence; verdict: Verdict;
   decidedBy: "start" | "known-fix" | "guess" | "model";
   proof: { plan; rounds; failed } | null;
   kept: boolean;               // false means it was rolled back
+  tookMs: number;
 };
 ```
 
 ## Repair loop
 
-```text
-intake -> baseline -> run -> judge --remembers--> fork for the family
-                       ^       |
-                       |       +-- otherwise --> diagnose -> choose ONE change
-                       +---- restore, apply changes, run <----+
+```mermaid
+flowchart LR
+  Clean["Checkpoint the<br>clean machine"] --> Restore["Restore it, apply the<br>kept changes and the new one"]
+  Restore --> Run["Run it. If it lives and<br>the keys are known, try the proof"]
+  Run --> Judge{"Code sets<br>the verdict"}
+  Judge -->|"got further"| Keep["Keep the change"]
+  Judge -->|"did not"| Drop["Roll it back"]
+  Keep --> Next["Choose ONE new change:<br>known fix, model, guess"]
+  Drop --> Next
+  Next --> Restore
+  Judge -->|"proved, a limit,<br>or nothing left"| End["Stop, say what was tried.<br>A family copy if it responds or remembers"]
 ```
 
 1. **Intake.** List the files, find the DOS programs, guess the main one. Keep the originals read-only, with a checksum.
@@ -106,14 +115,16 @@ intake -> baseline -> run -> judge --remembers--> fork for the family
 3. **Run.** Start with a config and gather evidence.
 4. **Judge.** Code sets the verdict. The model is not asked. A screen that moves on its own, like a clock, is watched first. Only a change somewhere else after a key counts as an answer.
 5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches. When the model has no idea either, try a few settings that often help, and call them guesses.
-6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves or the failure moves later.
-7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Then say honestly what was tried. The disk always ends clean, with only the kept changes on it.
+6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves, if a dead program now fails in a way we haven't seen, or if the proof got more steps done.
+7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Also stop at `responds` if the program has nothing to save or there is no way to check saving, when nothing is left to try, or when the owner says so. Then say honestly what was tried. The disk always ends clean, with only the kept changes on it.
 
 Never repeat a change that already failed with the same config.
 
+The owner's family gets a copy at `responds` or `remembers`. The repair page says which, so a copy alone doesn't mean that saving was proved.
+
 ## Proof of life
 
-1. The model suggests the keys to make a new record, with `{{TOKEN}}` where the text goes. It never sees the real value.
+1. A plan holds the keys to make a new record, with `{{TOKEN}}` where the text goes. It comes from the owner, from our program list or from the model. The model never sees the real value.
 2. Code creates a random token that fits the field, types the keys and saves.
 3. Code checks that a file on disk changed.
 4. Code destroys the machine and starts a new one from disk.
@@ -176,20 +187,22 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/repairs/:id/screen` | same | A picture of the last kept attempt, for the list |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
+| `GET /api/owner` | the owner | Which repair is running |
+| `DELETE /api/session` | anyone | Sign out |
 | `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
 
-Limits: 300 requests and 20 new computers a minute for each address, 500 visits a day, 6 computers at once, one computer and 10 minutes for each visitor, 60 keys a second, 6 open update streams. A request that changes something must come from our own page. A computer saves its disk every few seconds and when everybody has left.
+Limits: 300 requests and 20 new computers a minute for each address, 500 visits a day, 6 computers at once, one computer and 10 minutes for each visitor, 4 hours at a time for a family, 60 keys a second, 6 open update streams. A request that changes something must come from our own page. A computer saves its disk every few seconds and when everybody has left.
 
 ## Security
 
 | Risk | Protection |
 |---|---|
-| An old file carries a virus | It runs only in the emulator, on a Sprite whose network rules deny everything |
+| An old file carries a virus | It runs only in the emulator. The owner's files run on the Bench and the Family Sprite, whose network rules deny everything. Shelf programs, which we chose, run on the Desk, which has internet |
 | Zip bombs, `../` paths | Limits: 50 MB in total, 2,000 files, 8.3 names, no links, no path escapes |
 | A visitor reaches private data | The Desk serves visitors only shelf programs. The repaired disk is on the Family Sprite. The attempts of a private repair stay on the Desk, for the owner only |
 | A visitor runs up the bill | One machine per visitor, a 10-minute limit, a daily cap, then recorded playback |
 | Screen text runs as code in the page | Always render as text |
-| Owner pages open to anyone | Clerk session **and** a match with `ATTIC_OWNER_ID`. With no keys set, owner pages stay shut in production |
+| Owner pages open to anyone | Clerk session **and** a match with `ATTIC_OWNER_ID`. With no keys set, owner pages stay shut in production. On your own computer, `ATTIC_LOCAL_OWNER=1` opens them |
 | Private details in Sentry or logs | Send error types and ids only |
 
 ## Folders
@@ -204,7 +217,8 @@ src/
   web/        pages
   voice/      Deepgram
   export/     old tables as CSV
-corpus/       list of freeware programs: source, licence, checksum (not the files)
+corpus/       list of free programs: source, licence, checksum (not the files), and the evaluation
 tests/        fixtures and tests
-ops/          Sprite scripts
+e2e/          the whole app in a browser
+ops/          fill the shelf, deploy to Fly.io
 ```

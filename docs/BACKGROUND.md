@@ -50,7 +50,7 @@ Say this openly if anyone asks. Don't claim to be the first.
 
 | Decision | Reason |
 |---|---|
-| DOS in WebAssembly inside Bun | Tested and working. Needs no screen, and is the same on a laptop, in CI and on a Sprite |
+| DOS in WebAssembly inside Bun | Tested and working. Needs no screen. Meant to be the same on a laptop and on a Sprite, but not run on a Sprite yet |
 | DOS programs only for now | One subject done well. Windows programs are recognised and refused politely |
 | Exact screen reading, not AI vision | A verdict must not depend on a guess |
 | A closed list of changes | Every repair can be explained and undone |

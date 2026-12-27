@@ -76,7 +76,7 @@ The same actions over HTTP use `https://api.sprites.dev/v1` with the header `Spr
 1. Does the gateway pass our `Sprites-Api-Version` header and the long answers of a fork through? The docs say a custom API connector takes any HTTP API with a token, so `ops/deploy.ts` makes one.
 2. With all outgoing traffic denied, can the Bench still answer the Desk?
 3. How long does a restore take before the service answers again?
-5. Does a Sprite fall asleep in the middle of a long repair? The Bench has an open request from the Desk during each run, and the docs say an open connection keeps it awake. Not seen for real.
-4. Which header holds a visitor's own address on a Sprite's public link? The docs we read don't say. Until we know, `ATTIC_IP_HEADER` stays empty and all visitors share one limit. Never guess here: a header that a visitor can write themselves would switch the limits off.
+4. Does a Sprite fall asleep in the middle of a long repair? The Bench has an open request from the Desk during each run, and the docs say an open connection keeps it awake. Not seen for real.
+5. Which header holds a visitor's own address on a Sprite's public link? The docs we read don't say. Until we know, `ATTIC_IP_HEADER` stays empty and all visitors share one limit. Never guess here: a header that a visitor can write themselves would switch the limits off.
 
 Decided: relatives have no Fly.io account, so the Family Sprite is public and a long random name in the link lets them in. Our own server checks it.

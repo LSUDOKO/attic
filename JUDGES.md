@@ -1,0 +1,64 @@
+# For judges
+
+Each row is one claim, the code behind it and a command that checks it. Run `bun install --frozen-lockfile` first. You need [Bun](https://bun.sh) 1.4.4 or later, and no keys. Look for the test name in the output.
+
+Most of these tests start real DOS programs in the emulator, so a file can take up to about a minute.
+
+## Claims
+
+| Claim | File | Command | Test to look for |
+|---|---|---|---|
+| It never calls a program fixed without proof. Nine ways to only pretend to save all stay below `remembers` | [src/repair/proof.ts](src/repair/proof.ts) | `bun test tests/proof.test.ts` | `a program that only pretends to save never reaches remembers` |
+| Something that only looks like a proof doesn't count, and neither does a proof from another machine | [src/repair/judge.ts](src/repair/judge.ts) | `bun test tests/judge.test.ts` | `nothing but a real proof counts` |
+| `remembers` means a random word came back after a restart, twice, with two different words | [src/repair/proof.ts](src/repair/proof.ts) | `bun test tests/judge.test.ts` | `remembers: a random word came back after a restart, twice` |
+| The model can't decide that a program works, even when it says so | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `a model that obeys the screen, and says it works, changes nothing` |
+| The model never sees the random word | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `a plan from the model still has to pass the proof, and it never sees the word` |
+| The model gets no tools, and words on an old screen stay marked as evidence | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `text on the screen can't leave the evidence, and gets the model no tools` |
+| It repairs, rolls back what didn't help, and keeps what did | [src/repair/loop.ts](src/repair/loop.ts) | `bun test tests/repair.test.ts` | `TOOFAST is slowed down until it runs` |
+| It never tries the same machine twice, and stops at its limits | [src/repair/loop.ts](src/repair/loop.ts) | `bun test tests/repair.test.ts` | `it stops, and says why` |
+| After a rollback, the disk matches byte for byte (folder copies on one computer) | [src/workshop/local.ts](src/workshop/local.ts) | `bun test tests/workshop.test.ts` | `after a restore, the disk matches byte for byte` |
+| The screen is read exactly on six old graphics cards | [src/engine/screen.ts](src/engine/screen.ts) | `bun test tests/engine.test.ts` | `is read exactly on a cga card`, and five more |
+| A hung program is stopped on time, and two computers don't mix | [src/engine/machine.ts](src/engine/machine.ts) | `bun test tests/engine.test.ts` | `a hung program is killed within its time limit` |
+| Unsafe archives are refused | [src/intake/zip.ts](src/intake/zip.ts) | `bun test tests/intake.test.ts` | `unsafe archives are refused` |
+| The originals are kept read-only, and any change to them is noticed | [src/intake/originals.ts](src/intake/originals.ts) | `bun test tests/intake.test.ts` | `originals are kept read-only and any change is noticed` |
+| Strangers can't see a private repair or use the owner's pages | [src/server/app.ts](src/server/app.ts) | `bun test tests/server.test.ts` | `strangers are refused, whatever they ask for` |
+| The limits hold when many visitors come at once | [src/server/limits.ts](src/server/limits.ts) | `bun test tests/server.test.ts` | `many visitors at once: the limits hold, and nothing leaks` |
+| Someone else who is signed in is still refused (tokens we signed ourselves, not real Clerk ones) | [src/server/clerk.ts](src/server/clerk.ts) | `bun test tests/clerk.test.ts` | `a stranger who is signed in is refused` |
+| Error reports hold no screen text, file names or addresses | [src/privacy.ts](src/privacy.ts) | `bun test tests/errors.test.ts` | `a report says what kind of error it was and where, and nothing that was on the disk or the screen` |
+| Everything else works with voice turned off | [src/voice/deepgram.ts](src/voice/deepgram.ts) | `bun test tests/voice.test.ts` | `with Deepgram turned off, everything else works and the voice routes say so` |
+| Whoever has the family link can take the files home, and nobody else can | [src/server/app.ts](src/server/app.ts) | `bun test tests/export.test.ts` | `nothing outside the family's disk can be fetched, and nothing without the link` |
+
+## Fly.io, against a stand-in only
+
+Attic has not run on Fly.io yet. These tests check what our code sends, against a stand-in that answers as the published API description says. They don't show that Fly.io does what we expect.
+
+| Claim | File | Command | Test to look for |
+|---|---|---|---|
+| A whole repair works through checkpoints and restores | [src/workshop/sprite.ts](src/workshop/sprite.ts) | `bun test tests/sprite.test.ts` | `a whole repair works across two Sprites, with real restores in between` |
+| The family gets a fork with another label and a secret link | [src/workshop/sprite.ts](src/workshop/sprite.ts) | `bun test tests/sprite.test.ts` | `the family gets a fork that the Desk can't reach, with a secret link` |
+| A fork never holds another family's files | [src/server/bench.ts](src/server/bench.ts) | `bun test tests/sprite.test.ts` | `a fork holds one family only, never the one before` |
+| The deploy script sends no key to a Sprite | [ops/deploy.ts](ops/deploy.ts) | `bun test tests/deploy.test.ts` | `no key reaches a Sprite` |
+| The Bench is cut off from the internet before it runs anything | [ops/deploy.ts](ops/deploy.ts) | `bun test tests/deploy.test.ts` | `the Bench loses the internet before it runs anything` |
+
+"Real restores" in the first test name means that the disk is really put back. The Sprites API in it is the stand-in.
+
+## The numbers
+
+[docs/EVALUATION.md](docs/EVALUATION.md) is written by a script from [docs/evaluation.json](docs/evaluation.json), with every failure. To try two of the programs yourself, without writing anything:
+
+```bash
+bun corpus/download.ts mined eliza     # needs git and gitlab.com
+bun corpus/evaluate.ts mined eliza
+```
+
+On our machine that gives `dead -> remembers` for `mined` and `responds -> responds` for `eliza`.
+
+## Known limits, worst first
+
+1. It has not run on Fly.io, with a real model or on a real family's disk.
+2. 14 of the 30 measured programs fell short of what they can do. All 8 that improved needed the same fix, and the numbers are not blind. [README.md](README.md#the-result-so-far) says why.
+3. Without a model, someone has to tell Attic which keys save a record. If nobody does, it stops at `responds`.
+4. A word that a program keeps as its "last search" looks the same as a saved record, so the proof could be fooled that way.
+5. A program that opens DOS while it saves can't be proved, even if it is honest.
+6. Sign-in, voice and error reports have never met the real services.
+7. DOS programs only. The mouse and sound have not been tested.
