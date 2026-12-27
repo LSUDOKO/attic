@@ -1,39 +1,52 @@
 # Engine notes
 
-Tested on December 27, 2026 with Bun 1.4.4 on Linux, using `emulators` 8.5.3 (DOSBox compiled to WebAssembly, 1.4 MB).
+Tested on December 27, 2026 with Bun 1.4.5 on Linux, using `emulators` 8.5.3 (DOSBox compiled to WebAssembly, 1.4 MB).
 
 ## What works
 
-`tests/engine-spike.test.ts` shows all of this, and it runs in CI:
+`tests/engine.test.ts` shows all of this:
 
-- DOS boots inside Bun with no display, no Xvfb and no native DOSBox.
-- We can read the text screen exactly, with no OCR and no AI.
-- We can type keys, create a file and read it back from the DOS disk.
+- DOS boots inside Bun with no display, no Xvfb and no native DOSBox. A small program starts in about 120 ms on the cloud machine.
+- The text screen is read exactly on all six graphics cards, with no OCR and no AI.
+- Keys, capitals, symbols, arrows, F1 to F10 and Ctrl, Alt or Shift with another key.
+- New, changed, deleted and nested files, and empty folders.
+- Each machine is its own Bun subprocess. One that hangs is killed on time, and two at once don't mix.
+
+## How a machine is laid out
+
+- **Drive C** is the person's disk and nothing else.
+- **Drive Y** holds our helpers. `STARTED` and `ENDED` are empty files the start-up script writes, so we know when the program begins and ends.
+- When the program ends, `HALT.COM` takes over for good. There is never a DOS prompt of ours to type at.
 
 ## How exact screen reading works
 
-The screen arrives as 640 × 400 pixels, which is 80 × 25 cells of 8 × 16 pixels. A 43-byte DOS program prints all 256 characters once. We record the pixel pattern of each, then match every later cell against that list. Inverted colours use the flipped pattern. Seven patterns are shared, such as the blank ones, and any of their characters is acceptable.
+`src/engine/fonts.asm` ran once inside the emulator and saved its built-in fonts to `fonts.bin`. Each cell on screen is compared with those characters. A cell and its inverse count as the same.
 
-If a cell matches nothing, the program is in graphics mode or has loaded its own font. Return "not readable as text" and send the picture to the model instead.
+| Card | Picture | Font |
+|---|---|---|
+| `svga_s3` | 640 × 400 | 8 × 16 |
+| `vgaonly` | 720 × 400 | 9 dots wide, and 19 characters such as `0`, `M` and `v` are drawn differently |
+| `ega`, `hercules` | 640 × 350 | 8 × 14 |
+| `cga`, `tandy` | 640 × 400 | 8 × 8, each row drawn twice |
+
+40 columns and 43 or 50 rows are worked out from the same fonts. If more than 1 cell in 10 matches nothing, `text` is null and only the picture is returned.
 
 ## Things that will catch you out
 
 | Trap | What to do |
 |---|---|
 | `emulators` sets a global and expects a browser | `import "emulators"`, then read `globalThis.emulators` |
-| `pathPrefix` | Must be a **file path** ending in `/` (`…/node_modules/emulators/dist/`), not a URL. A URL fails with `ENOENT` |
+| `pathPrefix` | Must be a **file path** ending in `/`, not a URL. A URL fails with `ENOENT` |
 | `screenshot()` needs `ImageData` | Bun has none. Define a small class on `globalThis` first |
+| `screenshot()` right after the start | Throws `No frame received` until the first frame. Wait for one |
 | `onFrame` may never fire on a still screen | Use `await ci.screenshot()`. It returns RGBA |
-| `getRunningProgram()` | Returns `null`, not a promise, on this engine. Don't rely on it |
-| Files | Pass them as `{ path, contents }` next to `{ dosboxConf, jsdosConf: { version: "8" } }`. Mount with `mount c .` |
-| Keys | Letters use uppercase ASCII codes, Enter is 257 and left Shift is 340. Leave about 45 ms between keys |
-| After Enter | Wait for the screen to change and then settle. Don't use fixed waits in real code |
-
-Useful calls: `fsTree()`, `fsReadFile(path)`, `persist(true)`, `exit()`.
+| `getRunningProgram()` | Returns `null`. Don't rely on it |
+| An empty folder passed as a file | The emulator never starts. Use `mkdir` in the start-up script |
+| `persist(true)` | Meant to return only changes, but returned every file. We compare `fsTree()` and `fsReadFile()` ourselves |
+| Keys | Letters use uppercase ASCII codes. The rest are in `src/engine/keys.ts` |
 
 ## Not tested yet
 
-- Two machines in one process. Consider one Bun subprocess for each machine, so a hang can be killed
-- Graphics modes, a mouse, sound and 40-column text
+- A mouse, sound, and 40-column or 50-row text from a real program
 - Speed on a Sprite
 - `emulators` also contains DOSBox-X, which may help with programs that plain DOSBox can't run

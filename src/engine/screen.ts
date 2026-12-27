@@ -1,83 +1,117 @@
-/** Reads a DOS text screen exactly, by comparing each 8 x 16 cell with pictures of all 256 characters. */
+/** Reads a DOS screen exactly, by comparing each character cell with the emulator's own built-in fonts. */
 
 export type Picture = { data: ArrayLike<number>; width: number; height: number };
-export type Glyphs = ReadonlyMap<string, string>;
 
-const COLUMNS = 80;
-const ROWS = 25;
-const CELL_WIDTH = 8;
-const CELL_HEIGHT = 16;
-const FIRST_PRINTABLE = 32;
-const LAST_PRINTABLE = 126;
+// Written by fonts.asm: 256 characters at 8 x 8 pixels, then 8 x 14, then 8 x 16. One byte is one row.
+// After them come the characters a VGA card draws differently in 9-dot mode, at 14 and 16 rows.
+const FONT_FILE = new Uint8Array(await Bun.file(new URL("./fonts.bin", import.meta.url)).arrayBuffer());
+const FONT_HEIGHTS = [8, 14, 16] as const;
+type FontHeight = (typeof FONT_HEIGHTS)[number];
 
-// mov ax,3 / int 10h            80 x 25 text mode
-// mov ax,B800h / mov es,ax      point at screen memory
-// xor di,di / xor cx,cx
-// next: mov al,cl / mov ah,7 / stosw / inc cx / cmp cx,256 / jne next
-// mov ah,1 / mov cx,2607h / int 10h   hide the cursor
-// xor ax,ax / int 16h           wait for a key
-// mov ax,3 / int 10h / ret      clear the screen and leave
-export const GLYPH_PROGRAM = new Uint8Array([
-  0xb8, 0x03, 0x00, 0xcd, 0x10, 0xb8, 0x00, 0xb8, 0x8e, 0xc0, 0x31, 0xff, 0x31, 0xc9, 0x88, 0xc8, 0xb4, 0x07, 0xab,
-  0x41, 0x81, 0xf9, 0x00, 0x01, 0x75, 0xf4, 0xb4, 0x01, 0xb9, 0x07, 0x26, 0xcd, 0x10, 0x31, 0xc0, 0xcd, 0x16, 0xb8,
-  0x03, 0x00, 0xcd, 0x10, 0xc3,
-]);
+const CP437 =
+  " ☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼ !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~⌂" +
+  "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+const UNREADABLE = "\ufffd";
+const MAX_UNREADABLE = 0.1;
+// The cursor can cover up to this many rows at the bottom of a cell.
+const CURSOR_ROWS = 3;
+const TEXT_ROWS = new Set([25, 28, 30, 34, 43, 50, 60]);
 
-/** Learns every character from the screen GLYPH_PROGRAM draws. Returns null until that screen is complete. */
-export function learnGlyphs(picture: Picture): Glyphs | null {
-  if (!isStandardText(picture)) return null;
-  const glyphs = new Map<string, string>();
-  const add = (code: number) => {
-    const pattern = cellPattern(picture, code % COLUMNS, Math.floor(code / COLUMNS));
-    if (!glyphs.has(pattern)) glyphs.set(pattern, printable(code));
-  };
-  // Printable characters go first, so a shared pattern is read as the ordinary character.
-  for (let code = FIRST_PRINTABLE; code <= LAST_PRINTABLE; code++) add(code);
-  if (glyphs.size !== LAST_PRINTABLE - FIRST_PRINTABLE + 1) return null;
-  for (let code = 0; code < 256; code++) add(code);
-  return glyphs;
+const NINE_DOT_START = { 8: null, 14: 256 * 38, 16: 256 * 38 + 20 * 15 + 1 } as const;
+const GLYPHS: Record<8 | 9, Record<FontHeight, Map<string, string>>> = {
+  8: { 8: loadFont(8), 14: loadFont(14), 16: loadFont(16) },
+  9: { 8: loadFont(8), 14: loadFont(14, NINE_DOT_START[14]), 16: loadFont(16, NINE_DOT_START[16]) },
+};
+
+type Layout = { columns: number; rows: number; font: FontHeight; cellWidth: 8 | 9; scaleX: number; scaleY: number };
+
+/** The text on screen, or null when too much of it is not text. The blinking cursor shows as one unreadable cell. */
+export function readText(picture: Picture): string | null {
+  let best: { text: string; unreadable: number } | null = null;
+  for (const layout of layoutsFor(picture.width, picture.height)) {
+    const read = readLayout(picture, layout, best?.unreadable ?? Infinity);
+    if (read && (!best || read.unreadable < best.unreadable)) best = read;
+    if (best?.unreadable === 0) break;
+  }
+  return best?.text ?? null;
 }
 
-export function readText(picture: Picture, glyphs: Glyphs): string | null {
-  if (!isStandardText(picture)) return null;
+function layoutsFor(width: number, height: number): Layout[] {
+  const cellWidth = width % 9 === 0 ? 9 : 8;
+  const layouts: Layout[] = [];
+  for (const font of [16, 14, 8] as const) {
+    for (const scaleY of [1, 2]) {
+      for (const scaleX of [1, 2]) {
+        const columns = width / (cellWidth * scaleX);
+        const rows = Math.floor(height / (font * scaleY));
+        if ((columns === 80 || columns === 40) && TEXT_ROWS.has(rows)) layouts.push({ columns, rows, font, cellWidth, scaleX, scaleY });
+      }
+    }
+  }
+  return layouts;
+}
+
+function readLayout(picture: Picture, layout: Layout, giveUpAt: number): { text: string; unreadable: number } | null {
+  const glyphs = GLYPHS[layout.cellWidth][layout.font];
+  const limit = Math.min(layout.columns * layout.rows * MAX_UNREADABLE, giveUpAt);
   const lines: string[] = [];
-  for (let row = 0; row < ROWS; row++) {
+  let unreadable = 0;
+  for (let row = 0; row < layout.rows; row++) {
     let line = "";
-    for (let column = 0; column < COLUMNS; column++) {
-      const pattern = cellPattern(picture, column, row);
-      const char = glyphs.get(pattern) ?? glyphs.get(invert(pattern));
-      // The blinking cursor covers one cell and matches nothing, so mark it instead of failing.
-      line += char ?? "\ufffd";
+    for (let column = 0; column < layout.columns; column++) {
+      const pixels = cellRows(picture, layout, column, row);
+      const char = pixels && (glyphs.get(key(pixels)) ?? underCursor(pixels));
+      if (!char && ++unreadable > limit) return null;
+      line += char ?? UNREADABLE;
     }
     lines.push(line.trimEnd());
   }
-  return lines.join("\n");
+  return { text: lines.join("\n"), unreadable };
 }
 
-function isStandardText(picture: Picture): boolean {
-  return picture.width === COLUMNS * CELL_WIDTH && picture.height === ROWS * CELL_HEIGHT;
-}
-
-function printable(code: number): string {
-  if (code >= FIRST_PRINTABLE && code <= LAST_PRINTABLE) return String.fromCharCode(code);
-  return "\u00b7";
-}
-
-/** One character per pixel: "0" for the colour of the cell's first pixel, "1" for any other colour. */
-function cellPattern(picture: Picture, column: number, row: number): string {
-  let pattern = "";
+/** One byte per row, where 1 is any pixel unlike the cell's first. Null when the cell has more than two colours. */
+function cellRows(picture: Picture, { font, cellWidth, scaleX, scaleY }: Layout, column: number, row: number): number[] | null {
+  const rows: number[] = [];
   let background = -1;
-  for (let y = 0; y < CELL_HEIGHT; y++) {
-    for (let x = 0; x < CELL_WIDTH; x++) {
-      const i = ((row * CELL_HEIGHT + y) * picture.width + column * CELL_WIDTH + x) * 4;
+  let ink = -1;
+  for (let y = 0; y < font; y++) {
+    let bits = 0;
+    let i = ((row * font + y) * scaleY * picture.width + column * cellWidth * scaleX) * 4;
+    for (let x = 0; x < 8; x++, i += 4 * scaleX) {
       const colour = (picture.data[i]! << 16) | (picture.data[i + 1]! << 8) | picture.data[i + 2]!;
+      bits <<= 1;
       if (background < 0) background = colour;
-      pattern += colour === background ? "0" : "1";
+      if (colour === background) continue;
+      if (ink < 0) ink = colour;
+      if (colour !== ink) return null;
+      bits |= 1;
     }
+    rows.push(bits);
   }
-  return pattern;
+  return rows;
 }
 
-function invert(pattern: string): string {
-  return pattern.replace(/[01]/g, (pixel) => (pixel === "0" ? "1" : "0"));
+function key(rows: number[]): string {
+  return String.fromCharCode(...rows);
+}
+
+function underCursor(rows: number[]): string | undefined {
+  return rows.slice(0, -CURSOR_ROWS).every((bits) => bits === 0) ? " " : undefined;
+}
+
+function loadFont(height: FontHeight, replacements?: number): Map<string, string> {
+  const start = FONT_HEIGHTS.slice(0, FONT_HEIGHTS.indexOf(height)).reduce((sum, h) => sum + h * 256, 0);
+  const at = new Map(Array.from({ length: 256 }, (_, code) => [code, start + code * height]));
+  for (let i = replacements; i !== undefined && FONT_FILE[i]; i += height + 1) at.set(FONT_FILE[i]!, i + 1);
+  const glyphs = new Map<string, string>();
+  const add = (code: number) => {
+    const rows = [...FONT_FILE.subarray(at.get(code)!, at.get(code)! + height)];
+    // A cell is compared with its own first pixel, so a character and its inverse look the same.
+    const normal = rows[0]! & 0x80 ? rows.map((bits) => bits ^ 0xff) : rows;
+    if (!glyphs.has(key(normal))) glyphs.set(key(normal), CP437[code]!);
+  };
+  // Ordinary characters go first, so a shared pattern is read as the ordinary one.
+  for (let code = 32; code < 127; code++) add(code);
+  for (let code = 0; code < 256; code++) add(code);
+  return glyphs;
 }
