@@ -15,8 +15,10 @@ const Env = z.object({
   ATTIC_IP_HEADER: text,
   /** `1` lets someone at this same computer use the owner pages without signing in. Ignored in production. */
   ATTIC_LOCAL_OWNER: text,
-  ATTIC_FAMILY_KEY: text,
-  ATTIC_FAMILY: text,
+  /** Clerk's public values, and the one person who owns this attic. */
+  CLERK_PUBLISHABLE_KEY: text,
+  CLERK_JWT_PUBLIC_KEY: text,
+  ATTIC_OWNER_ID: text,
   ATTIC_BENCH_URL: text,
   ATTIC_BENCH_SPRITE: text,
   ATTIC_SPRITES_API: text,
