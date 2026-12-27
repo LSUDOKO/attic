@@ -79,7 +79,7 @@ textarea { resize: vertical; min-height: 144px; }
 input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; accent-color: var(--black); flex: none; }
 .choice { display: flex; gap: 12px; align-items: center; min-height: 48px; }
 
-/* The old computer's own screen. Real pixels, black around them, nothing drawn on top. */
+/* The old computer's own screen. Real pixels, black around them. Only the glass of the computer that it stands in may lie on top. */
 .screen { background: var(--black); display: grid; place-items: center; overflow: hidden; position: relative; width: 100%; }
 .screen img { display: block; image-rendering: pixelated; grid-area: 1 / 1; }
 .screen .wait { grid-area: 1 / 1; font: 16px/24px var(--label); color: var(--grey); padding: calc(var(--row) * 2); text-align: center; }
@@ -109,8 +109,8 @@ html { overflow-x: clip; }
 @media not ((hover: hover) and (pointer: fine)) { #keys-help { display: none; } }
 
 /* Pages */
-.hero, .rounds { display: grid; gap: calc(var(--row) * 2) calc(var(--col) * 4); align-items: start; }
-@media (min-width: 960px) { .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .rounds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hero, .rounds { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--row) * 2) calc(var(--col) * 4); align-items: start; }
+@media (min-width: 960px) { .rounds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .caption { font-size: 16px; }
 blockquote footer { margin-top: var(--row); font-size: 18px; }
 .shelf, .verdicts { display: grid; gap: calc(var(--row) * 2) calc(var(--col) * 3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 304px), 1fr)); }
@@ -134,7 +134,7 @@ ol { padding-left: calc(var(--col) * 4); }
 
 /* A rollback takes the screen away line by line, from the bottom, like a tape running back. */
 .rewinding { animation: rewind steps(25) both; }
-@keyframes rewind { to { clip-path: inset(0 0 100% 0); } }
+@keyframes rewind { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }
 
 /* Owner */
 .drop[data-over="true"] { background: var(--yellow); }
@@ -155,6 +155,98 @@ input[type="radio"] { accent-color: var(--yellow); }
 .machine:fullscreen > .row, .machine:fullscreen > .touch { padding: 8px calc(var(--col) * 2); }
 /* The keys of a phone must always be in reach. */
 @media not ((hover: hover) and (pointer: fine)) { .machine:fullscreen { flex-wrap: nowrap; justify-content: flex-start; overflow-y: auto; } }
+/* The old computer in 3D. Its fronts lie flat on the page, so its screen stays sharp. Everything else goes back from there. */
+.computer i, .carton i { display: block; }
+.computer:not([data-case]) :is(.side, .floor, .chin, .shine, .dark, .beam, .neck, .base) { display: none; }
+.computer:not([data-case]) .body { transform: none !important; }
+.computer .dark, .computer .beam { opacity: 0; }
+.computer[data-case] {
+  --case: #d5ccb4; --case-light: #ece5d2; --case-dark: #a1967b; --case-deep: #6f664f;
+  --deep: 320px; --edge: 12px; --lip: 12px;
+  position: relative; padding: 48px 0 40px; perspective: 1800px; perspective-origin: calc(100% + 180px) -180px;
+}
+.computer[data-case] :is(.body, .box) { position: relative; transform-style: preserve-3d; }
+.computer[data-case] .body { max-width: 704px; margin-inline: auto; transform-origin: 50% 50% -160px; }
+.computer .side { position: absolute; }
+.computer .top { inset: 1px 0 auto; height: var(--deep); transform-origin: 50% 0; transform: rotateX(-90deg); background: linear-gradient(var(--case-light), var(--case)); }
+/* One pixel under the front, or a line of the page shows through the edge when it leans. */
+.computer .right { inset: 0 auto 0 calc(100% - 1px); width: var(--deep); transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(90deg, var(--case-dark), var(--case-deep)); }
+.computer .left { inset: 0 calc(100% - 1px) 0 auto; width: var(--deep); transform-origin: 100% 50%; transform: rotateY(-90deg); background: linear-gradient(270deg, var(--case-dark), var(--case-deep)); }
+/* Slots that let the heat out. */
+.computer .monitor > .top { background: repeating-linear-gradient(90deg, transparent 0 10px, var(--case-dark) 10px 14px) 50% 70% / 60% 45% no-repeat, linear-gradient(var(--case-light), var(--case)); }
+.computer .monitor > .right { background: repeating-linear-gradient(90deg, transparent 0 14px, #4a4333 14px 20px) 100% 30% / 80% 50% no-repeat, linear-gradient(90deg, var(--case-dark), var(--case-deep)); }
+.computer[data-case] .bezel { padding: var(--edge) var(--edge) 0; background: linear-gradient(170deg, var(--case-light), var(--case) 40%, #c5bb9f); box-shadow: inset 2px 2px 0 #fbf7ea, inset -2px -2px 0 var(--case-dark); }
+.computer[data-case] .glass {
+  box-sizing: content-box; position: relative; padding: 8px; background: var(--black); overflow: hidden;
+  border: var(--lip) solid; border-color: #8d8369 #cfc6ad #f3edda #b3a98d; border-radius: 4px; outline: 2px solid var(--case-dark); outline-offset: -1px;
+}
+.computer .shine {
+  position: absolute; inset: 0; pointer-events: none; border-radius: 16px; box-shadow: 0 0 0 40px #17150f, inset 0 0 32px rgb(0 0 0 / .55);
+  background:
+    linear-gradient(118deg, rgb(255 255 255 / .1), rgb(255 255 255 / .035) 22%, transparent 22.2%),
+    repeating-linear-gradient(rgb(0 0 0 / .13) 0 1px, transparent 1px 2px);
+}
+.computer .dark { position: absolute; inset: 0; background: var(--black); pointer-events: none; }
+.computer .beam { position: absolute; left: 4%; right: 4%; top: calc(50% - 1px); height: 2px; background: var(--white); box-shadow: 0 0 12px var(--white); pointer-events: none; }
+.computer .chin { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; }
+.computer .badge { width: 64px; height: 16px; margin-right: auto; background: linear-gradient(90deg, var(--red) 0 25%, var(--yellow) 0 50%, #55ffff 0 75%, #5555ff 0); border: 2px solid var(--case-deep); }
+.computer .knob { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(90deg, transparent 9px, #4a4333 9px 11px, transparent 11px), linear-gradient(var(--case-light), var(--case-dark)); box-shadow: 0 0 0 2px var(--case-deep); }
+.computer[data-case] .neck { --deep: 180px; width: 46%; height: 20px; margin: 0 auto; background: var(--case-deep); transform: translateZ(-70px); }
+.computer .base .front {
+  display: flex; align-items: center; gap: 32px; height: 88px; padding: 0 24px;
+  background: linear-gradient(var(--case-light), var(--case) 20%, #c0b699); box-shadow: inset 2px 2px 0 #fbf7ea, inset -2px -2px 0 var(--case-dark), inset 0 -10px 0 #b3a98d;
+}
+.computer .vents { flex: 1; height: 40px; background: repeating-linear-gradient(90deg, #4a4333 0 4px, var(--case-light) 4px 6px, transparent 6px 16px); }
+.computer .switches, .computer .floppy { display: flex; align-items: center; gap: 12px; }
+.computer .button { width: 32px; height: 32px; background: linear-gradient(var(--case-light), var(--case-dark)); border: 2px solid var(--case-deep); }
+.computer .power, .computer .busy { width: 16px; height: 8px; box-shadow: 0 0 0 2px #4a4333; background: #4a4333; }
+.computer[data-power="on"] .power { background: var(--yellow); box-shadow: 0 0 0 2px #4a4333, 0 0 14px 2px var(--yellow); }
+.computer[data-power="starting"] .power { background: linear-gradient(90deg, var(--yellow) 50%, #4a4333 50%); }
+.computer[data-power="lost"] .power { background: repeating-linear-gradient(90deg, var(--red) 0 4px, #4a4333 4px 6px); }
+.computer .floppy { width: 208px; height: 48px; padding: 0 12px; background: var(--case); border: 2px solid; border-color: var(--case-dark) #fbf7ea #fbf7ea var(--case-dark); flex-wrap: wrap; justify-content: space-between; align-content: center; gap: 8px; }
+.computer .slot { width: 100%; height: 8px; background: linear-gradient(#17150f 60%, #4a4333); }
+.computer .busy { width: 12px; height: 6px; background: var(--yellow); box-shadow: 0 0 12px 2px var(--yellow); opacity: 0; }
+.computer .eject { width: 28px; height: 10px; background: linear-gradient(var(--case-light), var(--case-dark)); box-shadow: 0 0 0 1px var(--case-deep); }
+/* The shadow is made of black dots, as DOS programs made theirs. */
+.computer .floor {
+  position: absolute; left: -24px; right: -24px; bottom: -28px; height: 56px;
+  background: conic-gradient(var(--black) 25%, transparent 0 50%, var(--black) 0 75%, transparent 0) 0 0 / 4px 4px;
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+}
+@media (max-width: 719px) {
+  .computer[data-case] { --edge: 6px; --lip: 6px; --deep: 160px; padding: 24px 0 32px; perspective-origin: calc(100% + 60px) -160px; }
+  .computer .base .front { height: 64px; padding: 0 12px; gap: 12px; }
+  .computer .floppy { width: 136px; }
+  .computer .button { width: 24px; height: 24px; }
+  .computer .floor { left: 0; right: 0; }
+}
+@media (min-width: 1200px) { .hero { grid-template-columns: minmax(0, 1fr) 704px; } .hero { align-items: center; } .hero .computer { margin-top: -32px; } }
+/* The case is as wide as its glass, and the page around it is as wide as the window. */
+.machine .computer[data-case] { overflow-x: clip; width: 100vw; margin-inline: calc(50% - 50vw); margin-top: 0; padding-top: 40px; --edge: 10px; --lip: 14px; }
+.machine .chin { height: 32px; }
+.machine .computer[data-case] .body { width: fit-content; max-width: none; }
+.computer[data-case] .machine-screen { width: 100%; margin: 0; }
+.computer[data-case] .machine-screen:focus::after { content: none; }
+.computer[data-case] .glass:has(.machine-screen:focus) { outline: 4px solid var(--yellow); outline-offset: 0; }
+
+/* The shelf: programs in boxes, standing on a board */
+.shelf { gap: calc(var(--row) * 3) 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 384px), 1fr)); }
+.shelf > li { display: flex; padding: 32px 24px 0 8px; perspective: 1400px; perspective-origin: calc(100% + 140px) -160px; border-bottom: 20px solid #aa5500; box-shadow: 0 8px 0 #552200; }
+.carton { --band: #aa00aa; --ink: var(--white); --deep: 104px; position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; transform-style: preserve-3d; transform-origin: 50% 100%; }
+.shelf > li:nth-child(4n + 2) .carton { --band: #00aaaa; --ink: var(--black); }
+.shelf > li:nth-child(4n + 3) .carton { --band: #aa5500; }
+.shelf > li:nth-child(4n) .carton { --band: var(--black); }
+.carton h2 { background: var(--band); color: var(--ink); padding: 16px 24px; min-height: 112px; display: flex; align-items: center; }
+.carton .panel { flex: 1; display: flex; flex-direction: column; margin-top: -1px; padding: 25px 24px 24px; }
+.carton .result { align-self: start; }
+.carton .panel > .row { margin-top: auto; padding-top: 16px; }
+.carton .lid { position: absolute; inset: 1px 0 auto; height: var(--deep); transform-origin: 50% 0; transform: rotateX(-90deg); background: linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .15)), var(--band); }
+.carton .spine { position: absolute; inset: 0 auto 0 calc(100% - 1px); width: var(--deep); transform-origin: 0 50%; transform: rotateY(90deg); background: linear-gradient(rgb(0 0 0 / .45), rgb(0 0 0 / .45)), linear-gradient(var(--band) 112px, var(--grey) 0); }
+@media (prefers-reduced-motion: no-preference) {
+  .carton { transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
+  .shelf > li:is(:hover, :focus-within) .carton { transform: translate3d(-4px, -28px, 32px) rotateX(2deg) rotateY(-7deg); }
+}
+
 .paper { display: none; }
 @page { margin: 12mm; }
 @media print {

@@ -97,3 +97,40 @@ test("a visitor sees the time left, and paper gets the screen and nothing else",
   await expect(page.locator(".paper pre")).toContainText("Choose:");
   await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
 });
+
+test("the case around the old computer comes and goes without a new computer or a lost keyboard", async ({ page, isMobile }) => {
+  test.skip(isMobile, "A phone never shows the case.");
+  await page.goto("/play/shop-ledger");
+  await shows(page, "Choose:");
+  const inCase = page.locator(".computer[data-case]");
+  const width = () => page.locator(".machine-screen img").evaluate((image: HTMLElement) => image.offsetWidth);
+  await expect(inCase).toHaveCount(1);
+  await expect(inCase).toHaveAttribute("data-power", "on");
+  await type(page, "1");
+  await shows(page, "Customer name:");
+  // Here the case would cost half of the picture.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(inCase).toHaveCount(0);
+  await expect.poll(width).toBe(1280);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(inCase).toHaveCount(1);
+  await expect.poll(width).toBe(1280);
+  await expect(page.getByRole("application")).toBeFocused();
+  await type(page, "case");
+  await shows(page, /Customer name:\s*case/);
+});
+
+test("the case leans to the pointer, but not under the old screen and not for a visitor who wants no motion", async ({ page, isMobile }) => {
+  test.skip(isMobile, "A phone has no pointer.");
+  const turned = () => page.locator(".computer .body").evaluate((body) => !new DOMMatrix(getComputedStyle(body).transform).is2D);
+  await page.goto("/play/shop-ledger");
+  await shows(page, "Choose:");
+  await page.locator(".computer .base").hover({ position: { x: 20, y: 20 } });
+  await expect.poll(turned).toBe(true);
+  await page.getByRole("application").hover();
+  await expect.poll(turned).toBe(false);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".computer .base").hover({ position: { x: 20, y: 20 } });
+  await page.waitForTimeout(700);
+  expect(await turned()).toBe(false);
+});
