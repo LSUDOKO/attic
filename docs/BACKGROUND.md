@@ -8,7 +8,7 @@ What we knew when we chose this project, so nobody has to research it again. Che
 
 - Build a **personal agent** that runs on a Sprite and uses at least one Sprites connector.
 - "Your project must be built during Hack-mas."
-- One entry per person. Submissions close before midnight PST on Friday, January 1. Winners are announced January 4 to 7.
+- More than one project is allowed, each with its own form (read on the event page on December 27, 2026). Submissions close before midnight PST on Friday, January 1. Winners are announced January 4 to 7.
 - Prizes: Grand $2,500, Second $1,500, Ugliest Sweater $1,000, and prizes from partners such as Box, Pinecone, WorkOS and Deepgram. Attic aims for the **Grand Prize**.
 - A new partner challenge appears each day. Take one only if removing that service would make Attic worse.
 - No judging criteria are published. We found no evidence of AI judging, but the README should still make its case in the first few lines.

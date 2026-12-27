@@ -46,8 +46,8 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 
 - [ ] **25. The owner's program.** Repair it, with no special code for it. Record everything.
 - [ ] **26. Polish.** Fix whatever the real disk showed us.
-- [ ] **27. Final README, `JUDGES.md`, architecture picture.** Real numbers only.
-- [ ] **28. Submission.** Follow [SUBMISSION.md](SUBMISSION.md).
+- [ ] **27. Final README, `JUDGES.md`, architecture picture.** Real numbers only. *A first version is merged (#28), with the numbers from one computer. Do it again after tasks 23 to 25.*
+- [ ] **28. Submission.** Follow [SUBMISSION.md](SUBMISSION.md). *The texts, the video script and the list of brackets to fill are written. The entry itself needs the deploy.*
 
 ## If something has to go
 
