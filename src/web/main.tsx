@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { call, Page, Waiting } from "./parts";
+import { RepairPage, RepairsPage } from "./pages/Repair";
 import { FamilyPage, PlayPage, ShelfPage } from "./pages/Shelf";
 import { type PublicSettings, SettingsContext } from "./settings";
 
 const PAGES: [RegExp, (part: string) => React.ReactNode][] = [
   [/^\/shelf$/, () => <ShelfPage />],
   [/^\/play\/([a-z0-9-]+)$/, (slug) => <PlayPage slug={slug} />],
+  [/^\/repairs$/, () => <RepairsPage />],
+  [/^\/repair\/([a-f0-9-]{36})$/, (id) => <RepairPage id={id} />],
   [/^\/family\/([a-z0-9-]+)$/, (name) => <FamilyPage name={name} />],
 ];
 

@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { $ } from "bun";
 import { checksumOf, FILES, isPackaging, PROGRAMS } from "./index";
 
-/** Downloads every program at its exact commit into corpus/files, which git ignores, and checks it. */
+/** Downloads every program, or only those named, at its exact commit into corpus/files, which git ignores, and checks it. */
 export async function filesIn(folder: string) {
   const all = await readdir(folder, { recursive: true, withFileTypes: true });
   const files = all.filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
@@ -12,8 +12,9 @@ export async function filesIn(folder: string) {
 }
 
 if (import.meta.main) {
+  const only = process.argv.slice(2);
   let failed = 0;
-  for (const { id, source, commit, sha256 } of PROGRAMS) {
+  for (const { id, source, commit, sha256 } of PROGRAMS.filter((program) => only.length === 0 || only.includes(program.id))) {
     const target = join(FILES, id);
     if (await stat(target).catch(() => null)) {
       const right = checksumOf(await filesIn(target)) === sha256;
