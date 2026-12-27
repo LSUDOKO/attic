@@ -63,5 +63,10 @@ export function localWorkshop(root: string, bench = "bench"): Workshop {
       });
       return { url: `/family/${name}` };
     },
+
+    async forget(name) {
+      if (!NAME.test(name)) throw new Error("Not a family name");
+      await rm(familyFolder(root, name), { recursive: true, force: true });
+    },
   };
 }

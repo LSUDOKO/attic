@@ -92,6 +92,19 @@ test("the family gets a fork that the Desk can't reach, with a secret link", asy
   expect(await Bun.file(join(root, "family", name, "recipe.json")).exists()).toBe(true);
 });
 
+test("deleting a family's computer deletes that Sprite and no other", async () => {
+  const name = `ledger-${"0123456789abcdef".repeat(2)}`;
+  const route = "DELETE /v1/sprites/attic-family-456789abcdef";
+  await workshop().forget(name);
+  expect(calls.map((call) => call.route)).toEqual([route]);
+  // Already gone is fine. Any other failure is not.
+  odd[route] = () => new Response("{}", { status: 404 });
+  await workshop().forget(name);
+  odd[route] = () => new Response("{}", { status: 500 });
+  await expect(workshop().forget(name)).rejects.toThrow("answered 500");
+  await expect(workshop().forget("")).rejects.toThrow("Not a family name");
+});
+
 test("a fork holds one family only, never the one before", async () => {
   const shop = workshop();
   const recipe = { title: "Ledger", config: { ...DEFAULT_CONFIG, command: "LEDGER.COM" }, answers: [] };

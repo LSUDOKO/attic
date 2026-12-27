@@ -1,5 +1,5 @@
 import type { Server, ServerWebSocket } from "bun";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import evaluation from "../../docs/evaluation.json";
@@ -144,7 +144,35 @@ export async function startApp(options: AppOptions): Promise<App> {
       title, story, isPublic: false, savesNothing, plan, programs, disk: (await readDisk(originals)).files,
       config: firstConfig(program), advisor: advisorFor?.(story), afterwards: (id, outcome) => handOver(id, title, story, outcome),
     });
+    store.setDisk(id, disk);
     return json({ id }, 201);
+  }
+
+  /** Families whose computer is being deleted. It must not start again half-way. */
+  const leaving = new Set<string>();
+  /** The repair itself goes last, so that when a step fails the owner can try again. */
+  async function deleteRepair(id: string): Promise<Response> {
+    const repair = store.get(id);
+    if (!repair) return problem(404, "That repair isn't here.");
+    if (repairs.running === id) return problem(409, "This repair is still running. Stop it first.");
+    if ((await shelf.list()).some(({ repairId }) => repairId === id)) return problem(409, "This repair is on the public shelf.");
+    const family = repair.familyUrl?.split("/").at(-1);
+    if (family) {
+      leaving.add(family);
+      try {
+        // An open computer saves its disk every few seconds, which would bring the folder back.
+        await live.stop(join(familyFolder(root, family), DISK_FOLDER));
+        await workshop.forget(family);
+      } finally {
+        leaving.delete(family);
+      }
+    }
+    await reportsBeingMade.get(id)?.catch(() => {});
+    await rm(reportPath(id), { force: true });
+    const from = store.diskOf(id);
+    if (from && !from.shared) await rm(join(root, "disks", from.disk), { recursive: true, force: true });
+    store.remove(id);
+    return json({ kept: !from ? "Attic doesn't know which disk it came from, so a copy of that disk may still be here." : from.shared ? "The disk copy stays, because another repair came from it." : null });
   }
 
   /** The family gets a machine as soon as it can be used. The page says how much was proved. */
@@ -167,11 +195,12 @@ export async function startApp(options: AppOptions): Promise<App> {
     return json({ text: await voice.listen(audio, type) });
   }
 
+  const reportPath = (id: string) => join(root, "reports", `${id}.mp3`);
   const reportsBeingMade = new Map<string, Promise<unknown>>();
   /** Read out once, then kept, so many listeners cost no more than one. */
   async function spokenReport(repair: RepairRow): Promise<Response> {
     if (!voice || !repair.finishedAt) return problem(404, "There is no spoken report.");
-    const path = join(root, "reports", `${repair.id}.mp3`);
+    const path = reportPath(repair.id);
     if (!(await Bun.file(path).exists())) {
       const making = reportsBeingMade.get(repair.id) ?? voice.speak(reportFor(repair, store.attempts(repair.id))).then((audio) => Bun.write(path, audio)).finally(() => reportsBeingMade.delete(repair.id));
       reportsBeingMade.set(repair.id, making);
@@ -228,7 +257,7 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   /** The long random name is the key to this machine. A wrong one says nothing about what exists. */
   async function familyMachine(name: string): Promise<{ folder: string; recipe: Recipe } | null> {
-    if (settings.ATTIC_ROLE === "desk" || !FAMILY_NAME.test(name)) return null;
+    if (settings.ATTIC_ROLE === "desk" || !FAMILY_NAME.test(name) || leaving.has(name)) return null;
     const folder = familyFolder(root, name);
     const file = Bun.file(join(folder, RECIPE_FILE));
     return (await file.exists()) ? { folder: join(folder, DISK_FOLDER), recipe: Recipe.parse(await file.json()) as Recipe } : null;
@@ -323,6 +352,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (route === "POST /api/repairs") return startRepair(request);
     if (route === "POST /api/listen") return listen(request);
     if (id && action === "stop" && request.method === "POST") return repairs.stop(id) ? json({}) : problem(409, "That repair isn't running.");
+    if (id && !action && request.method === "DELETE") return deleteRepair(id);
     return problem(404, "There is nothing here.");
   }
 

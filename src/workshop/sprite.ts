@@ -9,6 +9,7 @@ export type SpriteOptions = ApiOptions & {
 };
 
 const RUN_EXTRA_MS = 60_000;
+const familySprite = (name: string) => `attic-family-${name.slice(-12)}`;
 
 /** Repairs on another Sprite. Going back is a real restore of that Sprite, and the family gets a real fork of it. */
 export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, pollMs = 500, startMs = 120_000 }: SpriteOptions): Workshop {
@@ -62,7 +63,7 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
 
     async handOver(name, recipe) {
       const { url: path } = await ask("hand-over", { name, recipe });
-      const family = `attic-family-${name.slice(-12)}`;
+      const family = familySprite(name);
       await sprites("POST", `${bench}/fork`, { id: await checkpoint("for the family"), new_sprite_name: family });
       // A fork has the Bench's labels, so until this is done the Desk could still reach it.
       await sprites("PUT", family, { labels: ["family"] });
@@ -77,6 +78,13 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
       const sprite = await sprites("GET", family);
       if (typeof sprite.url !== "string" || !sprite.url.startsWith("https://")) throw new SpriteFailed("The family's Sprite has no address");
       return { url: new URL(path, sprite.url).href };
+    },
+
+    async forget(name) {
+      if (!/^[a-z0-9-]{20,64}$/.test(name)) throw new Error("Not a family name");
+      await sprites("DELETE", familySprite(name)).catch((error) => {
+        if (!(error instanceof SpriteFailed && error.status === 404)) throw error;
+      });
     },
   };
 }

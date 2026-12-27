@@ -19,7 +19,7 @@ export type RepairRow = {
 };
 /** One repair in the list. Its screen is fetched on its own, because pictures would make a long list heavy. */
 export type RepairSummary = Omit<RepairRow, "setup"> & { attempts: number; rolledBack: number; hasScreen: boolean };
-type Stored = Omit<RepairRow, "setup" | "isPublic"> & { setup: string | null; isPublic: number };
+type Stored = Omit<RepairRow, "setup" | "isPublic"> & { setup: string | null; isPublic: number; disk: string | null };
 
 /** The attempt log. It lives on the Desk, because a restore wipes the Bench. */
 export class RepairStore {
@@ -30,7 +30,9 @@ export class RepairStore {
     this.db.run("PRAGMA journal_mode = WAL");
     this.db.run(`CREATE TABLE IF NOT EXISTS repairs (
       id TEXT PRIMARY KEY, title TEXT NOT NULL, story TEXT NOT NULL, isPublic INTEGER NOT NULL, startedAt INTEGER NOT NULL, finishedAt INTEGER,
-      verdict TEXT, stopped TEXT, setup TEXT, familyUrl TEXT)`);
+      verdict TEXT, stopped TEXT, setup TEXT, familyUrl TEXT, disk TEXT)`);
+    // Logs from before the disk was written down.
+    if (!this.db.query("SELECT 1 FROM pragma_table_info('repairs') WHERE name = 'disk'").get()) this.db.run("ALTER TABLE repairs ADD COLUMN disk TEXT");
     this.db.run(`CREATE TABLE IF NOT EXISTS attempts (
       repairId TEXT NOT NULL REFERENCES repairs(id), number INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (repairId, number))`);
     // Whatever was running when the last process stopped can't be running now.
@@ -53,6 +55,24 @@ export class RepairStore {
 
   setFamilyUrl(id: string, url: string) {
     this.db.query("UPDATE repairs SET familyUrl = ? WHERE id = ?").run(url, id);
+  }
+
+  /** The folder of the brought disk that this repair started from. */
+  setDisk(id: string, disk: string) {
+    this.db.query("UPDATE repairs SET disk = ? WHERE id = ?").run(disk, id);
+  }
+
+  /** Null when nobody wrote it down. `shared` means another repair started from the same disk. */
+  diskOf(id: string): { disk: string; shared: boolean } | null {
+    const row = this.db.query<{ disk: string; uses: number }, [string]>("SELECT disk, (SELECT count(*) FROM repairs WHERE disk = mine.disk) AS uses FROM repairs AS mine WHERE id = ? AND disk IS NOT NULL").get(id);
+    return row && { disk: row.disk, shared: row.uses > 1 };
+  }
+
+  remove(id: string) {
+    this.db.transaction(() => {
+      this.db.query("DELETE FROM attempts WHERE repairId = ?").run(id);
+      this.db.query("DELETE FROM repairs WHERE id = ?").run(id);
+    })();
   }
 
   get(id: string): RepairRow | null {
@@ -84,4 +104,4 @@ export class RepairStore {
   }
 }
 
-const read = (row: Stored): RepairRow => ({ ...row, isPublic: row.isPublic === 1, setup: row.setup && JSON.parse(row.setup) });
+const read = ({ disk: _, ...row }: Stored): RepairRow => ({ ...row, isPublic: row.isPublic === 1, setup: row.setup && JSON.parse(row.setup) });
