@@ -32,7 +32,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 - [x] **16. Owner pages.** Clerk sign-in, upload, story. *Check:* a stranger who is signed in is refused.
 - [x] **17. Voice.** Say what you remember, and hear the report. Typing always works too. *Check:* everything works with Deepgram turned off.
 - [x] **18. Sentry.** *Check:* a test proves that screen text, file names and email addresses are removed.
-- [ ] **19. Whole-app tests.** Playwright, for owner and visitor, on desktop and phone sizes. Accessibility check on every page.
+- [x] **19. Whole-app tests.** Playwright, for owner and visitor, on desktop and phone sizes. Accessibility check on every page.
 
 ## Phase D: on Fly.io (here)
 

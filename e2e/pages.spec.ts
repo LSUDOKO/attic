@@ -1,0 +1,41 @@
+import { expect, type Page, test } from "@playwright/test";
+import { checkPage } from "./check";
+
+const openRepair = async (page: Page) => {
+  const [item] = await (await page.request.get("/api/shelf")).json();
+  return item.repairId as string;
+};
+
+for (const [name, address, heading] of [
+  ["start", () => "/", "The old program still runs"],
+  ["shelf", () => "/shelf", "Try a program"],
+  ["play", () => "/play/shop-ledger", "Shop Ledger"],
+  ["repairs", () => "/repairs", "Repairs"],
+  ["repair", (id: string) => `/repair/${id}`, "Shop Ledger"],
+  ["proof", (id: string) => `/proof/${id}`, /Shop Ledger/],
+  ["owner", () => "/owner", "Bring a disk"],
+  ["wrong address", () => "/nothing-here", "There is no page at this address"],
+] as const) {
+  test(`the ${name} page has no accessibility problem, no error and no sideways scrolling`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(address(await openRepair(page)));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.locator('[aria-busy="true"], .waiting')).toHaveCount(0);
+    await checkPage(page);
+    expect(errors.filter((each) => !(name === "wrong address" && each.includes("404")))).toEqual([]);
+  });
+}
+
+test("a visitor watches the recorded repair and reads the proof", async ({ page }) => {
+  await page.goto(`/repair/${await openRepair(page)}`);
+  await expect(page.getByText(/Recorded from a real repair on/)).toBeVisible();
+  await page.getByRole("button", { name: "Watch the repair" }).click();
+  await expect(page.getByText("Playing the recording")).toBeVisible();
+  await expect(page.locator(".tag")).toHaveCount(1);
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  await expect(page.locator(".tag")).toHaveCount(2);
+  await page.getByRole("link", { name: "See the proof" }).click();
+  await expect(page.locator(".rounds")).toHaveCount(2);
+});

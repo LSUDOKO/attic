@@ -27,6 +27,7 @@ Attic is a personal agent that gets a family's dead old DOS program running agai
 ```bash
 bun install --frozen-lockfile
 bun run check      # types and tests, must pass before every PR
+bun run e2e        # the whole app in a browser, run it when a page changes
 ```
 
 ## The check before every merge
