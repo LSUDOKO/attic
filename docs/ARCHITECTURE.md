@@ -1,0 +1,164 @@
+# Architecture
+
+`[CHECK]` marks something taken from documentation that we have not run.
+
+## Parts
+
+```mermaid
+flowchart LR
+  Owner([Owner]) --> Desk
+  Visitor([Visitor]) --> Desk
+  Desk[Desk Sprite] -->|run this| Bench[Bench Sprite]
+  Desk --> GW[Connector gateway holds keys]
+  GW --> Model[AI model]
+  GW --> Voice[Deepgram]
+  GW -->|checkpoint, restore, fork| API[Sprites API]
+  API --> Bench
+  Bench -->|fork once repaired| Family[Family Sprite]
+  FamilyUser([Family]) --> Family
+```
+
+One Bun program with three roles, chosen by `ATTIC_ROLE`.
+
+| Role | Does | Internet | Connectors | URL |
+|---|---|---|---|---|
+| `desk` | Website, repair loop, attempt log, visitor shelf | Yes | Model, Deepgram, Sprites API | Public, with owner pages behind sign-in |
+| `bench` | Runs the old computer being repaired | None | None | None, internal only |
+| `family` | Runs the repaired computer for the family | None | None | Private link |
+
+Three Sprites is the Free plan's limit. On a laptop, `ATTIC_ROLE=all` runs everything in one place and uses folder copies instead of checkpoints.
+
+The attempt log lives on the Desk because a restore wipes the Bench's disk.
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| Runtime, server, bundler, tests | Bun. `Bun.serve`, `bun:sqlite`, `bun test` |
+| Page | React, bundled by Bun. No Next.js and no CSS framework |
+| Old computer | `emulators` (DOSBox in WebAssembly), one subprocess for each machine |
+| Checking outside data | `zod` |
+| Owner sign-in | Clerk. Verify the session with Clerk's **public** key, so no secret key is needed on a Sprite |
+| Error reports | Sentry, with screen text, file names and personal details removed |
+
+Ask before adding any other dependency.
+
+## Main types
+
+```ts
+type Verdict = "dead" | "starts" | "responds" | "remembers";
+
+type MachineConfig = {
+  cycles: number;              // CPU speed
+  memoryMb: number;
+  machine: "svga_s3" | "vgaonly" | "ega" | "cga" | "tandy" | "hercules";
+  xms: boolean; ems: boolean; umb: boolean;
+  loadfix: boolean;
+  sound: "none" | "sb16";
+  env: Record<string, string>;
+  workDir: string;
+  command: string;             // which file to run
+};
+
+// The only things a repair may change. A closed list, so every change can be explained and undone.
+type Change =
+  | { kind: "set"; field: keyof MachineConfig; value: unknown }
+  | { kind: "makeFolder"; path: string }
+  | { kind: "copyFile"; from: string; to: string }
+  | { kind: "answerPrompt"; whenScreenHas: string; keys: KeyStep[] };
+
+type KeyStep = { type: "text"; text: string } | { type: "key"; key: string } | { type: "waitFor"; text: string };
+
+type Evidence = {
+  screens: ScreenShot[];       // exact text when readable, always a picture
+  filesChanged: string[];
+  exitedToPrompt: boolean;
+  hung: boolean;
+};
+
+type Attempt = {
+  number: number; reason: string; change: Change | null;
+  before: MachineConfig; evidence: Evidence; verdict: Verdict;
+  decidedBy: "known-fix" | "model" | "owner";
+};
+```
+
+## Repair loop
+
+```text
+intake -> baseline -> run -> judge --remembers--> fork for the family
+                       ^       |
+                       |       +-- otherwise --> diagnose -> choose ONE change
+                       +---- restore, apply changes, run <----+
+```
+
+1. **Intake.** List the files, find the DOS programs, guess the main one. Keep the originals read-only, with a checksum.
+2. **Baseline.** Checkpoint the clean machine.
+3. **Run.** Start with a config and gather evidence.
+4. **Judge.** Code sets the verdict. The model is not asked.
+5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches.
+6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves or the failure moves later.
+7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Then say honestly what was tried.
+
+Never repeat a change that already failed with the same config.
+
+## Proof of life
+
+1. The model suggests the keys to make a new record, with `{{TOKEN}}` where the text goes. It never sees the real value.
+2. Code creates a random token that fits the field, types the keys and saves.
+3. Code checks that a file on disk changed.
+4. Code quits, destroys the machine and starts a new one from disk.
+5. Code follows the keys that open the record and looks for the token on the screen.
+
+All five must pass. Run it twice with different tokens. A token that shows up only because it is still in a typing buffer or a file name doesn't count.
+
+## Model use
+
+- One function, `propose()`, takes evidence and returns JSON that matches the `Change` list. Reject anything else.
+- The model has **no tools**. Text from the old program's screen and files is untrusted, so mark it as data and never follow it.
+- Production goes through the Anthropic connector: `http://sprite.internal/v1/gateway/anthropic/<connection_id>/v1/messages`, with no key.
+- Tests use a scripted stand-in. Read the current Anthropic docs before choosing a model or writing the call.
+
+## Desk to Bench
+
+- The Desk calls the Bench over Fly.io's internal network, using a service grant for the service `bench`.
+- Checkpoint, restore and fork go through the Sprites API. Preferred: a custom API connector for `https://api.sprites.dev`, so the token never touches a Sprite `[CHECK]`. Fallback: a short-lived scoped token that covers only the Bench.
+- Restores are limited to 30 a minute. A restore restarts the Sprite, so wait until the service is ready again.
+- Hide this behind one interface with two versions, `local` and `sprite`:
+
+```ts
+interface Workshop {
+  checkpoint(label: string): Promise<string>;
+  restore(id: string): Promise<void>;
+  run(job: RunJob): Promise<Evidence>;
+  handOver(name: string): Promise<{ url: string }>;
+}
+```
+
+## Security
+
+| Risk | Protection |
+|---|---|
+| An old file carries a virus | It runs only in the emulator, on a Sprite whose network rules deny everything |
+| Zip bombs, `../` paths | Limits: 50 MB in total, 2,000 files, 8.3 names, no links, no path escapes |
+| A visitor reaches private data | The Desk serves visitors only shelf programs. Family data exists only on the Family Sprite |
+| A visitor runs up the bill | One machine per visitor, a 10-minute limit, a daily cap, then recorded playback |
+| Screen text runs as code in the page | Always render as text |
+| Owner pages open to anyone | Clerk session **and** a match with `ATTIC_OWNER_ID`. With no keys set, owner pages stay shut in production |
+| Private details in Sentry or logs | Send error types and ids only |
+
+## Folders
+
+```text
+src/
+  engine/     start a machine, read the screen, press keys, files
+  intake/     unpack, identify programs, checksums
+  repair/     loop, known fixes, model, proof of life
+  workshop/   local and sprite versions
+  server/     routes, sessions, limits, sign-in
+  web/        pages
+  voice/      Deepgram
+corpus/       list of freeware programs: source, licence, checksum (not the files)
+tests/        fixtures and tests
+ops/          Sprite scripts
+```
