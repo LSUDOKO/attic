@@ -169,6 +169,7 @@ interface Workshop {
   change(changes: DiskChange[]): Promise<void>;                    // folders and copied files
   run(job: RunJob): Promise<Evidence>;
   handOver(name: string, recipe: Recipe): Promise<{ url: string }>;  // the family's own copy
+  forget(name: string): Promise<void>;                             // deletes that copy
 }
 ```
 
@@ -190,6 +191,7 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/owner` | the owner | Which repair is running |
 | `DELETE /api/session` | anyone | Sign out |
 | `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
+| `DELETE /api/repairs/:id` | the owner | Delete a repair: its attempts, its spoken report, the family's computer, and the originals if no other repair came from that disk. Refused while it runs, and for a repair on the shelf |
 
 Limits: 300 requests and 20 new computers a minute for each address, 500 visits a day, 6 computers at once, one computer and 10 minutes for each visitor, 4 hours at a time for a family, 60 keys a second, 6 open update streams. A request that changes something must come from our own page. A computer saves its disk every few seconds and when everybody has left.
 

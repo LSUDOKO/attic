@@ -12,9 +12,10 @@ import { type Program, programFile } from "./programs";
 export async function startSite(env: Record<string, string> = {}, options: Partial<AppOptions> = {}) {
   const root = await mkdtemp(join(tmpdir(), "attic-site-"));
   const failures: unknown[] = [];
+  const workshop = localWorkshop(root);
   const app = await startApp({
     settings: readSettings({ PORT: "0", ATTIC_DATA: root, ...env }),
-    workshop: localWorkshop(root),
+    workshop,
     isOwner: async (request) => request.headers.get("x-owner") === "yes",
     onFailure: (error) => failures.push(error),
     ...options,
@@ -22,7 +23,7 @@ export async function startSite(env: Record<string, string> = {}, options: Parti
   const url = `http://localhost:${app.server.port}`;
   const asOwner = { "x-owner": "yes", origin: url };
   return {
-    ...app, root, url, failures, asOwner,
+    ...app, root, url, failures, asOwner, workshop,
     get: (path: string, headers: Record<string, string> = {}) => fetch(url + path, { headers }),
     post: (path: string, body: unknown, headers: Record<string, string> = asOwner) =>
       fetch(url + path, { method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body) }),

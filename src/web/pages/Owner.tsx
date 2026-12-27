@@ -1,6 +1,7 @@
-import { type DragEvent, lazy, Suspense, useEffect, useState } from "react";
+import { type DragEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { RepairSummary } from "../../repair/store";
 import { BadSteps, readSteps } from "../../repair/words";
-import { call, Page, Problem, Waiting } from "../parts";
+import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Say } from "../Say";
 import { useSettings } from "../settings";
 
@@ -21,7 +22,7 @@ export function OwnerPage() {
           <h1>Bring a disk</h1>
           <p>Choose the files from the old disk. Attic keeps the originals untouched, works on a copy, and tells you what it finds.</p>
         </header>
-        <Gate><Bring /></Gate>
+        <Gate><Bring /><YourRepairs /></Gate>
       </div>
     </Page>
   );
@@ -156,6 +157,76 @@ function Describe({ disk, startOver }: { disk: Brought; startOver(): void }) {
         </form>
       )}
     </div>
+  );
+}
+
+/** What the owner brought. Programs for the shelf were repaired by Attic's own scripts, and they are public. */
+function YourRepairs() {
+  const { data, problem } = useLoaded<RepairSummary[]>("/api/repairs");
+  const [gone, setGone] = useState<string[]>([]);
+  const [said, setSaid] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const mine = data?.filter(({ id, isPublic }) => !isPublic && !gone.includes(id));
+  const deleted = ({ id, title }: RepairSummary, kept: string | null) => {
+    setGone((before) => [...before, id]);
+    setSaid([`${title} is deleted.`, kept].filter(Boolean).join(" "));
+    heading.current?.focus();
+  };
+  return (
+    <section className="stack" aria-labelledby="your-repairs">
+      <h2 id="your-repairs" ref={heading} tabIndex={-1}>Your repairs</h2>
+      <p role="status">{said}</p>
+      {problem ? <Problem>{problem}</Problem> : !mine ? <Waiting>Looking for your repairs...</Waiting> : mine.length === 0 ? <p>{gone.length > 0 ? "You have no repairs now." : "You have not brought a disk yet."}</p> : (
+        <ul className="plain shelf">{mine.map((repair) => <Mine key={repair.id} repair={repair} onDeleted={(kept) => deleted(repair, kept)} />)}</ul>
+      )}
+    </section>
+  );
+}
+
+function Mine({ repair, onDeleted }: { repair: RepairSummary; onDeleted(kept: string | null): void }) {
+  const { id, title, verdict, finishedAt, startedAt, attempts, rolledBack, familyUrl } = repair;
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const ask = (now: boolean) => {
+    setAsking(now);
+    setAsked(true);
+    setProblem(null);
+  };
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      onDeleted((await call<{ kept: string | null }>(`/api/repairs/${id}`, { method: "DELETE" })).kept);
+    } catch (error) {
+      setProblem((error as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="panel stack">
+      <h3 className="label"><a href={`/repair/${id}`}>{title}</a></h3>
+      {verdict ? <Result verdict={verdict} /> : <span className="result" data-tone="now">{finishedAt === null ? "Working on it" : "Not finished"}</span>}
+      <p>{new Date(startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}. {attempts === 1 ? "1 attempt" : `${attempts} attempts`}, {rolledBack} rolled back.</p>
+      {asking && <p id={`gone-${id}`}>This deletes {familyUrl ? "the copy of the disk you brought, every attempt, and the family's link with everything typed into it" : "the copy of the disk you brought and every attempt"}. It can't be undone. Working copies on the repair bench stay until later repairs replace them.</p>}
+      {/* The keys give each button its own element, so a second press of Enter can't land on a new meaning. */}
+      <div className="row">
+        {asking ? (
+          <>
+            <button key="delete" type="button" className="quiet" aria-describedby={`gone-${id}`} onClick={remove}>{busy ? "Deleting..." : "Delete it for good"}</button>
+            {!busy && <button key="keep" type="button" className="quiet" autoFocus aria-describedby={`gone-${id}`} onClick={() => ask(false)}>Keep it</button>}
+          </>
+        ) : (
+          <>
+            {familyUrl && <a key="use" className="button" href={familyUrl} aria-label={`Use it: ${title}`}>Use it</a>}
+            <button key="ask" type="button" className="quiet" autoFocus={asked} aria-label={`Delete: ${title}`} onClick={() => ask(true)}>Delete</button>
+          </>
+        )}
+      </div>
+      {problem && <Problem>{problem}</Problem>}
+    </li>
   );
 }
 

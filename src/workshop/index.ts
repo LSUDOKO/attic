@@ -27,4 +27,6 @@ export interface Workshop {
   run(job: RunJob): Promise<Evidence>;
   /** Gives the family their own copy, which no later repair can touch. */
   handOver(name: string, recipe: Recipe): Promise<{ url: string }>;
+  /** Deletes the family's copy, with everything they saved. Fine when it is already gone. */
+  forget(name: string): Promise<void>;
 }

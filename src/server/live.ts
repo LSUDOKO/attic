@@ -45,6 +45,11 @@ export class LiveMachines {
     return machine;
   }
 
+  /** Saves and switches off the computer that uses this disk, if there is one. */
+  async stop(folder: string) {
+    await this.open.get(folder)?.stop();
+  }
+
   async stopAll() {
     await Promise.all([...this.open.values()].map((machine) => machine.stop()));
   }
