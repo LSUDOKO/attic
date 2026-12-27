@@ -4,6 +4,8 @@
 
 ```bash
 bun corpus/download.ts     # into corpus/files, about 41 MB, needs git and gitlab.com
+bun corpus/evaluate.ts     # runs them all and writes docs/EVALUATION.md
+bun corpus/evaluate.ts eliza mined   # tries only these, and writes nothing
 ```
 
 ## How they were chosen
