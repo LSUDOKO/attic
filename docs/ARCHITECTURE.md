@@ -169,6 +169,7 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 |---|---|---|
 | `GET /api/health` | anyone | Is it up, and what is it doing |
 | `GET /api/settings`, `/api/shelf` | anyone | Public settings and programs |
+| `GET /api/results` | anyone | The measured results in `docs/evaluation.json`, as they were written down |
 | `GET /api/repairs`, `/api/repairs/:id` | anyone, public repairs only | The attempts, with screens |
 | `GET /api/repairs/:id/events` | same | New attempts as they happen (server-sent events) |
 | `GET /api/repairs/:id/report` | same, with voice set up | The report as speech, made once |

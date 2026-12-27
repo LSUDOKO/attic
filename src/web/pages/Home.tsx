@@ -1,9 +1,11 @@
+import type { Evaluation } from "../../../corpus/evaluate";
 import type { Attempt } from "../../repair/loop";
 import type { RepairRow } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
 import { asPicture } from "../attempts";
 import { Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
+import { tally } from "./Results";
 
 export function HomePage() {
   const { data, problem } = useLoaded<ShelfItem[]>("/api/shelf");
@@ -31,6 +33,7 @@ export function HomePage() {
           </div>
         </div>
         {item?.repairId && <Evidence id={item.repairId} title={item.title} />}
+        <Steps />
         <section className="stack">
           <h2>What Attic can say about a program</h2>
           <ul className="plain verdicts">
@@ -40,8 +43,56 @@ export function HomePage() {
             <li><Result verdict="remembers" /><p>A random word was still there after a full restart. Only then does Attic say it works.</p></li>
           </ul>
         </section>
+        <Totals />
+        <section className="stack">
+          <h2>Bring your own disk</h2>
+          <p>This part is for the owner of this Attic, and it needs sign-in. The owner brings the files from an old disk, says what they remember about the program, and watches the repair.</p>
+          <p><a href="/owner">Go to the owner's page</a></p>
+        </section>
       </div>
     </Page>
+  );
+}
+
+const STEPS = [
+  ["Run it", "Attic starts the program on a copy of the disk. The files that arrived are never changed."],
+  ["Judge it", "Fixed rules in code look at the screen and the disk, and say how far the program got. A model is never asked."],
+  ["Roll back", "If it fell short, the disk goes back to how it was before that attempt."],
+  ["Change one thing", "A known fix comes first. After that a model may suggest something, if one is set up, or Attic guesses and says so. A change is kept only if the program gets further."],
+  ["Ask for proof of life", "Attic saves a random word in the program, throws that computer away, and looks for the word on a new one. It does this twice."],
+] as const;
+
+function Steps() {
+  return (
+    <section className="stack">
+      <h2>How Attic repairs a program</h2>
+      <ol className="plain steps">
+        {STEPS.map(([name, words]) => <li key={name}><h3>{name}</h3><p>{words}</p></li>)}
+      </ol>
+      <p>It goes round until the program passes, or until it has nothing left to try. The limit is 12 attempts or 10 minutes. Every attempt is written down, with the ones that failed.</p>
+    </section>
+  );
+}
+
+function Totals() {
+  const { data, problem } = useLoaded<Evaluation>("/api/results");
+  const { counts = [] } = data ? tally(data.rows) : {};
+  const total = data?.rows.length;
+  return (
+    <section className="stack">
+      <h2>Measured on free programs</h2>
+      {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Reading the results...</Waiting> : (
+        <>
+          <p>Attic was run on {total} free DOS programs, first with ordinary settings and then with its known fixes. {data.model ? "" : "No model has been measured yet."}</p>
+          <ul className="plain verdicts">
+            {counts.filter(([verdict]) => verdict === "dead" || verdict === "remembers").toReversed().map(([verdict, before, after]) => (
+              <li key={verdict}><Result verdict={verdict} /><p>{before} of {total} with ordinary settings.<br />{after} of {total} with known fixes.</p></li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p><a href="/results">See every result, with the ones that fell short</a></p>
+    </section>
   );
 }
 
