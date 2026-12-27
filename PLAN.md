@@ -79,7 +79,7 @@ Only `remembers` may be called "fixed". A program with nothing to save, such as 
 
 ## How we work
 
-- One pull request for each task in [docs/TASKS.md](docs/TASKS.md). Merge only when CI passes.
+- One pull request for each task in [docs/TASKS.md](docs/TASKS.md). Merge only when the check in [AGENTS.md](AGENTS.md) passes.
 - Real numbers only. If something was not measured, say so.
 - Everything here is built between December 26 and January 1. Never change commit dates.
 - Aim to submit by **December 31**. The page says submissions close "before midnight PST" on Friday, January 1.

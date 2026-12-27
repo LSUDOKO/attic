@@ -6,7 +6,7 @@
 2. From this folder, run:
 
 ```bash
-claude --cloud "Read AGENTS.md, PLAN.md, docs/ARCHITECTURE.md and docs/ENGINE-NOTES.md. Then do every open cloud task in docs/TASKS.md in order, from task 2 to task 19. One pull request per task: tests first, wait for CI, squash-merge, delete the branch, continue. Skip anything that needs a login, a key, a Sprite or the real disk. Stop after task 19, or if a rule in AGENTS.md would be broken, and list what is done, what is not and what you need from me."
+claude --cloud "Read AGENTS.md, PLAN.md, docs/ARCHITECTURE.md and docs/ENGINE-NOTES.md. Then do every open cloud task in docs/TASKS.md in order, from task 2 to task 19. One pull request per task: tests first, pass the merge check in AGENTS.md, squash-merge, delete the branch, continue. Skip anything that needs a login, a key, a Sprite or the real disk. Stop after task 19, or if a rule in AGENTS.md would be broken, and list what is done, what is not and what you need from me."
 ```
 
 You can also open https://claude.ai/code, pick this repo and paste the text in quotes.
