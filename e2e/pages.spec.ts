@@ -58,3 +58,17 @@ test("the keyboard alone can pause the recording and step through the attempts",
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Watch the repair" })).toBeFocused();
 });
+
+test("the repairs are cards that can be read", async ({ page }) => {
+  await page.goto("/repairs");
+  const card = page.locator("main li").first();
+  const [whole, picture] = [(await card.boundingBox())!, (await card.locator("img").boundingBox())!];
+  expect(picture.width).toBeGreaterThan(whole.width * 0.8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the start page's link plays the repair", async ({ page }) => {
+  await page.goto(`/repair/${await openRepair(page)}#watch`);
+  await expect(page.getByText("Playing the recording")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport();
+});

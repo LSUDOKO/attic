@@ -52,6 +52,7 @@ function Measurements({ ranAt, engine, computer, model, rows }: Evaluation) {
           ]}
         />
         <p>{nothingToSave} of the programs are games or tools with nothing to save, so “Answers the keyboard” is as far as they can get. The other {rows.length - nothingToSave} can only pass by remembering.</p>
+        <p>You can <a href="/shelf">try some of these programs</a>, or <a href="/repairs">see how they were repaired</a>.</p>
       </section>
 
       <section className="stack">

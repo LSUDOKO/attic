@@ -14,7 +14,7 @@ export function ProofPage({ id }: { id: string }) {
   const attempt = data?.attempts.findLast((attempt) => attempt.proof);
   return (
     <Page title={data ? `Proof for ${data.repair.title}` : "Proof"}>
-      {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Opening the proof...</Waiting> : (
+      {problem ? <div className="stack"><h1>This proof can't be shown</h1><Problem>{problem}</Problem><p><a className="go" href="/repairs">See every repair</a></p></div> : !data ? <Waiting>Opening the proof...</Waiting> : (
         <div className="stack-wide">
           <header className="stack">
             <h1>Proof for {data.repair.title}</h1>
@@ -39,20 +39,20 @@ function Round({ number, round, plan }: { number: number; round: ProofRound; pla
       <h2 id={`round-${number}`}>Round {number}: {round.token}</h2>
       {round.failed ? <Problem>{round.failed}</Problem> : <p><span className="result" data-tone="proved"><span aria-hidden="true">{"\u221a"}</span>Found again after the restart</span></p>}
       <div className="rounds">
-        <Side title="Before the restart" evidence={round.save} steps={typed} word={round.token} files />
-        {round.open && <Side title="After the restart, on a new computer" evidence={round.open} steps={plan.open} word={round.token} />}
+        <Side round={number} title="Before the restart" evidence={round.save} steps={typed} word={round.token} files />
+        {round.open && <Side round={number} title="After the restart, on a new computer" evidence={round.open} steps={plan.open} word={round.token} />}
       </div>
     </section>
   );
 }
 
-function Side({ title, evidence, steps, word, files }: { title: string; evidence: Evidence; steps: KeyStep[]; word: string; files?: boolean }) {
+function Side({ round, title, evidence, steps, word, files }: { round: number; title: string; evidence: Evidence; steps: KeyStep[]; word: string; files?: boolean }) {
   return (
     <div className="stack">
       <h3>{title}</h3>
       <Screen name={title} picture={asPicture(evidence.screens.at(-1) ?? null)} mark={word} wait="No picture was taken." />
       <details>
-        <summary className="label">The exact keys</summary>
+        <summary className="label">The exact keys<span className="hidden"> in round {round}, {title.toLowerCase()}</span></summary>
         <ol>{steps.map((step, i) => <li key={i}>{capital(stepInWords(step))}{i >= evidence.stepsDone ? " (never got this far)" : ""}</li>)}</ol>
       </details>
       {files && <p>Files that changed on the disk: {evidence.filesChanged.join(", ") || "none"}.</p>}

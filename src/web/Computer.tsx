@@ -18,8 +18,8 @@ export function glassWidth(size: Size, room: number, tallest: number, density?: 
   return widths.every(([inside, bare]) => inside === bare) ? Math.ceil(Math.max(...widths.map(([inside]) => inside))) : null;
 }
 
-/** The same for the window as it is now. */
-export function useGlassWidth(size: Size | null): number | null {
+/** The same for the window as it is now, with some of its height kept for other things. */
+export function useGlassWidth(size: Size | null, spare: number): number | null {
   const read = () => [document.documentElement.clientWidth, window.innerHeight] as const;
   const [[room, tallest], setWindow] = useState(read);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function useGlassWidth(size: Size | null): number | null {
     window.addEventListener("resize", resized);
     return () => window.removeEventListener("resize", resized);
   }, []);
-  return glassWidth(size ?? USUAL, room, tallest);
+  return glassWidth(size ?? USUAL, room, tallest - spare);
 }
 
 /** A box with depth. Its front is flat on the page, so whatever is on it stays sharp, and the rest goes back from there. */

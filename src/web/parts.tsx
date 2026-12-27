@@ -5,11 +5,14 @@ import type { Verdict } from "../types";
 
 const PAGES = [["/", "Attic"], ["/shelf", "Try a program"], ["/repairs", "Repairs"], ["/results", "Results"], ["/owner", "Bring a disk"]] as const;
 
+const SECTIONS: Record<string, string> = { play: "/shelf", repair: "/repairs", proof: "/repairs" };
+
 export function Page({ title, children, menu = true }: { title: string; children: ReactNode; menu?: boolean }) {
   useEffect(() => {
     document.title = title === "Attic" ? title : `${title} | Attic`;
   }, [title]);
   const here = location.pathname;
+  const section = SECTIONS[here.split("/")[1]!];
   return (
     <>
       <a className="skip" href="#content">Skip to the page</a>
@@ -17,7 +20,7 @@ export function Page({ title, children, menu = true }: { title: string; children
         <nav aria-label="Main">
           <ul>
             {PAGES.map(([href, name]) => (
-              <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{name}</a></li>
+              <li key={href}><a href={href} aria-current={here === href ? "page" : section === href ? "true" : undefined}>{name}</a></li>
             ))}
           </ul>
         </nav>
@@ -27,7 +30,7 @@ export function Page({ title, children, menu = true }: { title: string; children
         <p>Attic's licence is GPL-2.0, because it is built on the <code>emulators</code> package from js-dos.</p>
         {/* A family's own disk is not on the shelf, and it is not free to share. */}
         {menu && <p>Every program on the shelf is free to share, and its licence is shown there.</p>}
-        <p><a href="/about">What Attic keeps, and its limits</a></p>
+        <p><a className="go" href="/about">What Attic keeps, and its limits</a></p>
       </footer>
     </>
   );

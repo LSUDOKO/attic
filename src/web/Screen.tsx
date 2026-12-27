@@ -6,14 +6,14 @@ type Size = { width: number; height: number };
  * An old computer's picture, enlarged by whole steps so that every pixel stays square and sharp.
  * The exact text of the screen is there for screen readers.
  */
-export function Screen({ picture, wait, shape = { width: 640, height: 400 }, mark, full, children, name, quiet }: {
+export function Screen({ picture, wait, shape = { width: 640, height: 400 }, mark, tallest, children, name, quiet }: {
   picture: (Size & { src: string; text: string | null }) | null;
   wait?: ReactNode;
   shape?: Size;
   /** A word to point at, when it is on the screen. */
   mark?: string;
-  /** Alone on the page, so it may be as big as the window. */
-  full?: boolean;
+  /** How high the picture may get. */
+  tallest?: number;
   children?: ReactNode;
   name: string;
   /** True when the text changes all the time and should be read on request only. */
@@ -27,7 +27,7 @@ export function Screen({ picture, wait, shape = { width: 640, height: 400 }, mar
     return () => measure.disconnect();
   }, []);
   const size = picture ?? shape;
-  const width = fit(size, room, full ? window.innerHeight : undefined);
+  const width = fit(size, room, tallest);
   const height = (width / size.width) * size.height;
   return (
     <div className="screen" ref={box} style={{ minHeight: height || undefined }}>

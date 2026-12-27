@@ -27,17 +27,27 @@ const TOUCH_KEYS: [string, (typeof KEY_NAMES)[number]][] = [
 ];
 const KEY_WORDS: Record<string, string> = { "\u2190": "Left", "\u2191": "Up", "\u2193": "Down", "\u2192": "Right" };
 
+/** What must fit in the window above and below the old screen: the line that says how to leave it, and the edge of the case. */
+const SPARE = 96;
+
 /** A running computer: its screen, and every way to type on it. */
 export function Machine({ query, name, instead }: { query: string; name: string; instead?: ReactNode }) {
-  const { state, picture, ending, savedAt, endsAt, send, restart } = useLive(query);
+  const { state, picture, ending, savedAt, endsAt, send: sendKeys, restart } = useLive(query);
   const whole = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const typing = useRef<HTMLTextAreaElement>(null);
   const down = useRef(new Set<number>());
   const [focused, setFocused] = useState(false);
+  // After Shift+Esc the Tab key goes past the old computer, which would keep it.
+  const [left, setLeft] = useState(false);
+  const [typedAt, setTypedAt] = useState<Date | null>(null);
   const live = state === "running" || state === "reconnecting";
   const minutes = useMinutesLeft(live ? endsAt : null);
 
+  const send: typeof sendKeys = (keys) => {
+    if (!typedAt) setTypedAt(new Date());
+    sendKeys(keys);
+  };
   const letGo = () => {
     for (const key of down.current) send({ type: "hold", key, down: false });
     down.current.clear();
@@ -50,11 +60,13 @@ export function Machine({ query, name, instead }: { query: string; name: string;
   const started = state === "running";
   // Before the screen is painted, so that the first key a visitor presses isn't lost.
   useLayoutEffect(() => {
-    if (started) area.current?.focus({ preventScroll: true });
+    if (!started) return;
+    area.current?.focus({ preventScroll: true });
+    if (area.current!.getBoundingClientRect().bottom > window.innerHeight) whole.current?.scrollIntoView();
   }, [started]);
 
   const { filled, escapes, fill, leave } = useFullWindow(whole, () => area.current?.focus({ preventScroll: true }));
-  const glass = useGlassWidth(picture);
+  const glass = useGlassWidth(picture, SPARE);
   // What to do next is written on the page, not on the old computer's screen.
   useEffect(() => {
     if (!live) leave();
@@ -65,6 +77,8 @@ export function Machine({ query, name, instead }: { query: string; name: string;
       if (isDown) {
         letGo();
         leave();
+        flushSync(() => setLeft(true));
+        area.current?.blur();
         document.getElementById("after-machine")?.focus();
       }
       event.preventDefault();
@@ -99,13 +113,16 @@ export function Machine({ query, name, instead }: { query: string; name: string;
 
   return (
     <div className="machine stack" ref={whole}>
+      <p id="keys-help">
+        {live ? (focused ? `Your keyboard types on the old computer. Shift+Esc gives it back to this page.${filled && escapes ? " Esc alone leaves the full window." : ""}` : "Select the screen to type on it.") : "\u00a0"}
+      </p>
       <Computer bare={filled || glass === null} glass={glass ?? undefined} power={POWER[state]} savedAt={savedAt} faces>
         <div
-          ref={area} className="machine-screen" role="application" tabIndex={live ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
-          onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => setFocused(true)} onBlur={() => (setFocused(false), letGo())}
+          ref={area} className="machine-screen" role="application" tabIndex={live && !left ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
+          onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => (setFocused(true), setLeft(false))} onBlur={() => (setFocused(false), letGo())}
           onPointerDown={() => area.current?.focus()}
         >
-          <Screen name={`What ${name} shows`} quiet full picture={state === "over" || state === "refused" ? null : picture} wait={
+          <Screen name={`What ${name} shows`} quiet tallest={window.innerHeight - (filled ? 0 : SPARE)} picture={state === "over" || state === "refused" ? null : picture} wait={
             state === "over" ? ENDINGS[ending ?? ""] ?? "The computer is off."
             : state === "refused" ? "No computer is free, or the connection failed."
             : "Switching the computer on..."
@@ -113,14 +130,11 @@ export function Machine({ query, name, instead }: { query: string; name: string;
         </div>
       </Computer>
       <div className="row machine-status">
-        <p id="keys-help">
-          {live ? (focused ? `Your keyboard types on the old computer. Shift+Esc gives it back to this page.${filled && escapes ? " Esc alone leaves the full window." : ""}` : "Select the screen to type on it.") : "\u00a0"}
-        </p>
         {live && minutes !== null && <p>About {minutes === 1 ? "1 minute" : `${minutes} minutes`} left.</p>}
         {/* The line above changes all the time. Only the last minute is worth an interruption. */}
         <p role="status" className="hidden">{live && minutes === 1 ? "This computer switches off in about a minute." : ""}</p>
         <p role="status" className="saved">
-          {state === "reconnecting" ? "The connection was lost. Trying again..." : savedAt ? `Your work is saved. ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
+          {state === "reconnecting" ? "The connection was lost. Trying again..." : live && savedAt && typedAt && savedAt > typedAt ? `Your work is saved. ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
         </p>
       </div>
       {(state === "over" || state === "refused") && (
@@ -130,18 +144,18 @@ export function Machine({ query, name, instead }: { query: string; name: string;
         </div>
       )}
       <div className="touch" hidden={!live}>
-        {/* The help above changes when the screen loses focus. That would move this button away from the finger. */}
-        <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => typing.current?.focus()}>Show my keyboard</button>
-        <textarea ref={typing} className="typing" aria-label={`Type on ${name}`} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} />
         <div className="touch-keys" role="group" aria-label="Keys that a phone doesn't have">
           {TOUCH_KEYS.map(([label, key]) => (
             <button type="button" className="quiet" key={key} aria-label={KEY_WORDS[label]} onPointerDown={(event) => event.preventDefault()} onClick={() => send({ type: "key", key })}>{label}</button>
           ))}
         </div>
+        {/* The help above changes when the screen loses focus. That would move this button away from the finger. */}
+        <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => typing.current?.focus()}>Show my keyboard</button>
+        <textarea ref={typing} className="typing" aria-label={`Type on ${name}`} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} />
       </div>
-      <span id="after-machine" tabIndex={-1} />
       {/* A mouse leaves the keyboard on the old computer. */}
       <div className="row machine-tools" onMouseDown={(event) => event.preventDefault()}>
+        {live && <button type="button" className="quiet" id="after-machine" onClick={() => area.current?.focus()}>Type on the old computer</button>}
         {document.fullscreenEnabled && <button type="button" className="quiet" disabled={!live} onClick={filled ? leave : fill}>{filled ? "Leave the full window" : "Fill the window"}</button>}
         <button type="button" className="quiet" disabled={!live || !picture} onClick={() => window.print()} aria-describedby="print-help">Print this screen</button>
         <p id="print-help">Prints what the screen shows now. It is not the old program's own printing.</p>

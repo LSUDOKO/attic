@@ -27,7 +27,7 @@ export function HomePage() {
             )}
             <p className="row">
               {item && <a className="button" href={`/play/${item.slug}`}>Use it</a>}
-              {item?.repairId && <a href={`/repair/${item.repairId}`}>Watch the repair</a>}
+              {item?.repairId && <a href={`/repair/${item.repairId}#watch`}>Watch the repair</a>}
             </p>
           </div>
           <div className="stack">
@@ -54,7 +54,7 @@ export function HomePage() {
         <Part>
           <h2>Bring your own disk</h2>
           <p>This part is for the owner of this Attic, and it needs sign-in. The owner brings the files from an old disk, says what they remember about the program, and watches the repair.</p>
-          <p><a href="/owner">Go to the owner's page</a></p>
+          <p><a className="go" href="/owner">Go to the owner's page</a></p>
         </Part>
       </div>
     </Page>
@@ -105,7 +105,7 @@ function Totals() {
           </ul>
         </>
       )}
-      <p><a href="/results">See every result, with the ones that fell short</a></p>
+      <p><a className="go" href="/results">See every result, with the ones that fell short</a></p>
     </Part>
   );
 }
@@ -123,7 +123,7 @@ function Evidence({ id, title }: { id: string; title: string }) {
         <div className="stack"><Screen name="Before the restart" picture={asPicture(round.save.screens.at(-1) ?? null)} mark={round.token} /><p className="caption">Before the restart</p></div>
         <div className="stack"><Screen name="After the restart" picture={asPicture(round.open.screens.at(-1) ?? null)} mark={round.token} /><p className="caption">After the restart, on a new computer</p></div>
       </div>
-      <p><a href={`/proof/${id}`}>See every key and both rounds</a></p>
+      <p><a className="go" href={`/proof/${id}`}>See every key and both rounds</a></p>
     </Part>
   );
 }

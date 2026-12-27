@@ -72,6 +72,11 @@ test("the keyboard can leave the old computer", async ({ page, isMobile }) => {
   await page.keyboard.press("Shift+Escape");
   await expect(page.getByRole("application")).not.toBeFocused();
   await expect(page.getByText("Select the screen to type on it.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Type on the old computer" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("application")).not.toBeFocused();
+  await page.getByRole("button", { name: "Type on the old computer" }).press("Enter");
+  await expect(page.getByRole("application")).toBeFocused();
 });
 
 test("the old computer fills the window, still gets the keys, and gives the page back", async ({ page, isMobile }) => {
@@ -109,7 +114,7 @@ test("the case around the old computer comes and goes without a new computer or 
   await type(page, "1");
   await shows(page, "Customer name:");
   // Here the case would cost half of the picture.
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(inCase).toHaveCount(0);
   await expect.poll(width).toBe(1280);
   await page.setViewportSize({ width: 1440, height: 900 });
