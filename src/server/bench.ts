@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { z } from "zod";
 import { Refused } from "../intake";
 import { Change, type DiskFile, KeyStep, MachineConfig, type RunJob } from "../types";
@@ -20,7 +22,9 @@ const BOOT = crypto.randomUUID();
 // Fly.io gives up when an answer doesn't begin within 100 seconds. A run can take longer.
 const BEAT_MS = 10_000;
 
-export async function benchApi(request: Request, path: string, workshop: Workshop): Promise<Response | null> {
+export async function benchApi(request: Request, path: string, workshop: Workshop, root: string): Promise<Response | null> {
+  // A fork copies the whole disk of this Sprite. An earlier family's copy must not be on it.
+  const forget = () => rm(join(root, "family"), { recursive: true, force: true });
   switch (`${request.method} ${path}`) {
     case "GET /bench/boot":
       return Response.json({ boot: BOOT });
@@ -28,6 +32,7 @@ export async function benchApi(request: Request, path: string, workshop: Worksho
       const files: DiskFile[] = [];
       for (const [name, file] of (await request.formData()).entries() as Iterable<[string, unknown]>) if (file instanceof File) files.push({ path: name, contents: await file.bytes() });
       if (files.length === 0) throw new Refused("No files arrived.");
+      await forget();
       await workshop.load(files);
       return Response.json({});
     }
@@ -40,6 +45,7 @@ export async function benchApi(request: Request, path: string, workshop: Worksho
     }
     case "POST /bench/hand-over": {
       const { name, recipe } = HandOver.parse(await request.json());
+      await forget();
       return Response.json(await workshop.handOver(name, recipe as Recipe));
     }
   }

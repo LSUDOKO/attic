@@ -84,7 +84,12 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   await make(BENCH, "bench");
 
   // The Bench needs the internet to install, and never again.
-  await sprites("DELETE", `${BENCH}/policy/network`);
+  const unless404 = (error: unknown) => {
+    if (!(error instanceof SpriteFailed && error.status === 404)) throw error;
+  };
+  // An old program must not be running while the door is open.
+  await sprites("POST", `${BENCH}/services/bench/stop`).catch(unless404);
+  await sprites("DELETE", `${BENCH}/policy/network`).catch(unless404);
   await install(BENCH);
   await sprites("POST", `${BENCH}/policy/network`, { rules: [{ domain: "*", action: "deny" }] });
   await serve(BENCH, "bench", { ATTIC_ROLE: "bench" });

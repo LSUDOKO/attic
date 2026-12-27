@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repair } from "../src/repair/loop";
@@ -90,6 +90,19 @@ test("the family gets a fork that the Desk can't reach, with a secret link", asy
   expect(calls[2]!.body).toEqual({ labels: ["family"] });
   expect(calls[5]!.body.process).toMatchObject({ argv: ["bun", "src/main.ts"], env: { ATTIC_ROLE: "family", NODE_ENV: "production", ATTIC_DATA: "/data" } });
   expect(await Bun.file(join(root, "family", name, "recipe.json")).exists()).toBe(true);
+});
+
+test("a fork holds one family only, never the one before", async () => {
+  const shop = workshop();
+  const recipe = { title: "Ledger", config: { ...DEFAULT_CONFIG, command: "LEDGER.COM" }, answers: [] };
+  const [first, second] = [`first-${"a".repeat(32)}`, `second-${"b".repeat(32)}`];
+  await shop.load([await programFile("LEDGER")]);
+  await shop.handOver(first, recipe);
+  await shop.load([await programFile("LEDGER")]);
+  expect(await readdir(join(root, "family")).catch(() => [])).toEqual([]);
+  await shop.handOver(first, recipe);
+  await shop.handOver(second, recipe);
+  expect(await readdir(join(root, "family"))).toEqual([second]);
 });
 
 test("a full minute is waited for, and a failure after a good start still counts", async () => {

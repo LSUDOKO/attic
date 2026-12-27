@@ -328,7 +328,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       if (settings.ATTIC_ROLE === "bench") {
         // The Bench has no pages, no visitors and no owner. It does only what the Desk asks.
         try {
-          return (await benchApi(request, url.pathname, workshop)) ?? problem(404, "There is nothing here.");
+          return (await benchApi(request, url.pathname, workshop, root)) ?? problem(404, "There is nothing here.");
         } catch (error) {
           onFailure(error);
           return problem(error instanceof z.ZodError || error instanceof Refused ? 400 : 500, "The Bench could not do that.");

@@ -54,6 +54,7 @@ test("the Bench loses the internet before it runs anything", async () => {
   const cloud = fly();
   await cloud.start();
   expect(cloud.find(`POST /v1/sprites/${BENCH}/policy/network`).body).toEqual({ rules: [{ domain: "*", action: "deny" }] });
+  expect(cloud.at(`POST /v1/sprites/${BENCH}/services/bench/stop`)).toBeLessThan(cloud.at(`DELETE /v1/sprites/${BENCH}/policy/network`));
   expect(cloud.at(`POST /v1/sprites/${BENCH}/policy/network`)).toBeLessThan(cloud.at(`PUT /v1/sprites/${BENCH}/services/bench`));
   await expect(fly({ offline: false }).start()).rejects.toThrow(BENCH);
 });
