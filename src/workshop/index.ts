@@ -10,8 +10,10 @@ export const Recipe = z.strictObject({
   title: z.string().min(1).max(80),
   config: MachineConfig,
   answers: z.array(Change.refine((change): change is Answer => change.kind === "answerPrompt")).max(10),
+  /** What the owner remembered, for the family to read above their program. */
+  story: z.string().max(2_000).optional(),
 });
-export type Recipe = { title: string; config: MachineConfig; answers: Answer[] };
+export type Recipe = { title: string; config: MachineConfig; answers: Answer[]; story?: string };
 
 /** The place where one old computer is repaired. `local` uses folders. `sprite` uses Fly.io checkpoints. */
 export interface Workshop {

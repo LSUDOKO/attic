@@ -142,15 +142,15 @@ export async function startApp(options: AppOptions): Promise<App> {
     if ((await changedOriginals(originals, stored.sums)).length > 0) return problem(409, "The originals have changed since they arrived. Bring the disk again.");
     const id = repairs.start({
       title, story, isPublic: false, savesNothing, plan, programs, disk: (await readDisk(originals)).files,
-      config: firstConfig(program), advisor: advisorFor?.(story), afterwards: (id, outcome) => handOver(id, title, outcome),
+      config: firstConfig(program), advisor: advisorFor?.(story), afterwards: (id, outcome) => handOver(id, title, story, outcome),
     });
     return json({ id }, 201);
   }
 
   /** The family gets a machine as soon as it can be used. The page says how much was proved. */
-  async function handOver(id: string, title: string, outcome: Outcome) {
+  async function handOver(id: string, title: string, story: string, outcome: Outcome) {
     if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
-    const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup) });
+    const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup), ...(story && { story }) });
     store.setFamilyUrl(id, url);
   }
 
@@ -286,7 +286,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
       const machine = await familyMachine(url.searchParams.get("name") ?? "");
       if (!machine) return problem(404, "There is no machine at this link.");
-      if (path === "/api/family") return json({ title: machine.recipe.title });
+      if (path === "/api/family") return json({ title: machine.recipe.title, story: machine.recipe.story ?? null });
       const { files } = await readDisk(machine.folder);
       if (path.endsWith("files")) return json(files.map(({ path, contents }) => ({ path, size: contents.length, table: /\.dbf$/i.test(path) })));
       // Looked up in the list of what is on the disk, so no path can lead anywhere else.
