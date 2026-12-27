@@ -14,7 +14,7 @@ Attic is a personal agent that gets a family's dead old DOS program running agai
 
 ## How to work
 
-- One task, one branch, one pull request. Squash-merge when CI is green, then delete the branch and start the next one.
+- One task, one branch, one pull request. Squash-merge when the check below passes, then delete the branch and start the next one.
 - Follow `.claude/skills/poteto-mode/SKILL.md`. It is hidden from the Skill tool, so read the file. Open the matching file in its `playbooks/` folder.
 - Write the failing test first for the engine, intake, judge, repair loop and limits.
 - Use the simplest thing that works. Bun and the browser come first. Ask before adding a dependency.
@@ -28,6 +28,20 @@ Attic is a personal agent that gets a family's dead old DOS program running agai
 bun install --frozen-lockfile
 bun run check      # types and tests, must pass before every PR
 ```
+
+## The check before every merge
+
+GitHub Actions can't start on this private repo until the owner fixes a billing problem on the account. The job then shows as failed after a few seconds, with the note "The job was not started because recent account payments have failed".
+
+- **If CI ran:** it must be green.
+- **If it shows that billing note:** check a fresh copy instead, and paste the output in the PR. Merge only if it passes.
+
+```bash
+rm -rf /tmp/attic-check && git clone -q --branch "$(git branch --show-current)" . /tmp/attic-check
+cd /tmp/attic-check && bun install --frozen-lockfile && bun run check
+```
+
+Any other failure is real. Fix it. Read review comments from CodeRabbit too, and judge each one on its merits.
 
 ## Pull requests
 

@@ -1,6 +1,6 @@
 # Tasks
 
-One task is one pull request. Work from the top. Each needs green CI before merging, and its checks must be shown in the PR.
+One task is one pull request. Work from the top. Each must pass the check in [AGENTS.md](../AGENTS.md) before merging, and its output must be in the PR.
 
 Mark a task done by changing `[ ]` to `[x]` in the same PR.
 
