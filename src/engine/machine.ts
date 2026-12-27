@@ -2,6 +2,7 @@ import { type Answer, type DiskFile, type KeyStep, MachineConfig, type ScreenSho
 import type { Calls, DiskChanges, Frame, Phase, Reply, Request } from "./child";
 import { dosboxConf } from "./config";
 import { strokesFor } from "./keys";
+import { combined } from "./screen";
 
 export type { DiskChanges, Frame, Phase } from "./child";
 /** Why a machine is gone: we stopped it, its time ran out, it stopped answering, or it crashed. */
@@ -22,7 +23,10 @@ const SETTLED_MS = 600;
 // Some programs work for a while before they draw anything.
 const BLANK_MS = 5_000;
 const LAST_WORDS_MS = 1_000;
-const PROMPT = /^[A-Z]:\\[^<>|"\n]*>/m;
+// Longer than a cursor stays on.
+const BLINK_MS = 500;
+// A real prompt waits below everything else. File managers draw one too, with a line of keys under it.
+const PROMPT = /^[A-Z]:\\[^<>|"\n]*>[^\n]*\s*(?![^])/m;
 
 export class MachineGone extends Error {
   constructor(readonly reason: StopReason) {
@@ -97,10 +101,14 @@ export class Machine {
     return { phase, frame: this.lastFrame! };
   }
 
-  /** The screen in a form that can be stored. */
-  async shot(): Promise<ScreenShot> {
-    const { frame } = await this.look();
-    const { text, width, height, png } = frame;
+  /** The screen in a form that can be stored. A letter under the cursor is read when the cursor blinks off, which `everyLetter` always waits for. */
+  async shot(everyLetter = false): Promise<ScreenShot> {
+    let { text, width, height, png } = (await this.look()).frame;
+    await this.until(BLINK_MS, ({ frame }) => {
+      const both = text === null || frame.text === null ? null : combined(text, frame.text, everyLetter ? 1 : 0);
+      text = both ?? text;
+      return both === null || (!everyLetter && !both.includes("\ufffd"));
+    });
     return { text, width, height, png: Buffer.from(png).toString("base64"), at: Math.round(performance.now() - this.startedAt) };
   }
 
@@ -126,13 +134,15 @@ export class Machine {
   /** Waits until the screen has stopped changing, or the time is up. */
   async settle(timeoutMs = 5_000, quietMs = SETTLED_MS): Promise<{ phase: Phase; frame: Frame; settled: boolean }> {
     // Text is compared rather than pixels, so a blinking cursor doesn't count as a change.
-    const seen = (frame: Frame) => frame.text?.replaceAll("\ufffd", " ") ?? frame.hash;
-    let last = "";
+    let last: string | null = null;
     let since = performance.now();
     let settled = false;
     const end = await this.until(timeoutMs, ({ frame }) => {
       const now = performance.now();
-      if (seen(frame) !== last) [last, since] = [seen(frame), now];
+      const seen = frame.text ?? frame.hash;
+      const same = last === null ? null : combined(last, seen);
+      last = same ?? seen;
+      if (same === null) since = now;
       return (settled = now - since >= quietMs);
     });
     return { ...end, settled };
@@ -143,7 +153,7 @@ export class Machine {
     if (step.type === "waitFor") return this.waitForText(step.text);
     this.shellsBeforeKeys ??= this.shells;
     const strokes = strokesFor(step);
-    await this.call("press", { strokes }, CALL_LIMIT_MS + strokes.length * 100);
+    await this.call("press", { strokes }, CALL_LIMIT_MS + strokes.length * 150);
     return true;
   }
 

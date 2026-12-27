@@ -60,11 +60,13 @@ export class Proof {
   /**
    * `run` must start a new computer each time from the disk the last run left behind.
    * The records it makes stay on that disk, so the caller restores a checkpoint afterwards.
+   * `cleanDisk` does the same between the rounds, because a program may ask before it writes over the first record.
    */
-  static async attempt(run: (job: RunJob) => Promise<Evidence>, config: MachineConfig, answers: Answer[], untrusted: ProofPlan): Promise<Proof> {
+  static async attempt(run: (job: RunJob) => Promise<Evidence>, config: MachineConfig, answers: Answer[], untrusted: ProofPlan, cleanDisk?: () => Promise<void>): Promise<Proof> {
     const plan = ProofPlan.parse(untrusted);
     const rounds: ProofRound[] = [];
     while (rounds.length < ROUNDS && !rounds.at(-1)?.failed) {
+      if (rounds.length > 0) await cleanDisk?.();
       rounds.push(await playRound(run, { config, answers, probe: false }, plan));
     }
     return new Proof(structuredClone(config), structuredClone(answers), plan, rounds);

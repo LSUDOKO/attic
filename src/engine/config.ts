@@ -10,6 +10,7 @@ export const SHELLS = "SHELLS";
 
 // sti / hlt / jmp back. Runs once the program has ended, so nobody ever gets a DOS prompt.
 export const WATCH_PROGRAM = await Bun.file(new URL("./watch.com", import.meta.url)).bytes();
+export const DPMI_PROGRAM = await Bun.file(new URL("./cwsdpmi/CWSDPMI.EXE", import.meta.url)).bytes();
 export const HALT_PROGRAM = new Uint8Array([0xfb, 0xf4, 0xeb, 0xfc]);
 
 const onOff = (value: boolean) => (value ? "true" : "false");
@@ -24,6 +25,7 @@ export function dosboxConf(config: MachineConfig, folders: string[] = []): strin
     "[sblaster]", `sbtype=${config.sound}`,
     "[autoexec]", "@echo off", `mount c ${USER_FOLDER}`, `mount y ${HELPER_FOLDER}`,
     ...folders.map((folder) => `mkdir C:\\${dos(folder)}`),
+    ...(config.dpmi ? ["set PATH=Z:\\;Y:\\"] : []),
     ...Object.entries(config.env).map(([name, value]) => `set ${name}=${value}`),
     "Y:\\WATCH.COM", "c:", ...(config.workDir ? [`cd \\${dos(config.workDir)}`] : []),
     ...(config.loadfix ? ["loadfix"] : []),

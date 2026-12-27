@@ -19,6 +19,15 @@ On December 27, 2026, **before Attic had run any of them**:
 
 ## The way to save
 
-8 programs have a `plan`: the keys that write something and find it again. They were written from each program's documentation, menus or well-known keys, also before the first run, so some may be wrong. A wrong plan counts against Attic. Plans aren't corrected after a run without saying so here.
+11 programs have a `plan`: the keys that write something and find it again. They were written from each program's documentation, menus or well-known keys, also before the first run, so some may be wrong. A wrong plan counts against Attic. Plans aren't corrected after a run without saying so here.
+
+**Corrected after the first run, on December 27, 2026.** The first run is in the history of `docs/EVALUATION.md` (1 program reached `remembers`). From the second run on, the numbers are no longer blind, because we had seen how these programs behave:
+
+- `edit-freedos`: opens a new window first. The old keys typed into nothing.
+- `msedit`: picks Save As by its letter. The old keys counted menu lines.
+- `setedit`: closes its two welcome windows first.
+- `ospedit`, `e3` and `tde`: new plans. They had none.
+
+The engine and the known fixes were also changed after the first run, because of what it showed. The pull request that changed this file lists how.
 
 `savesNothing` marks games and a calculator that have nothing for a person to save. They can reach `responds` at most.

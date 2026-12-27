@@ -6,6 +6,7 @@
 ;   EMS       looks for the expanded memory driver and stops when there is none
 ;   LOWMEM    can't run in the first 64 KB, like programs packed with EXEPACK
 ;   ASK       asks a question before the menu
+;   ASLEEP    shows a running clock and ignores every key
 ;   FREEZE    turns interrupts off and loops for ever, before drawing anything
 ;
 ;   NOSAVE    says "saved" but keeps the record in memory only
@@ -21,6 +22,9 @@
 ;   LATE      shows nothing for the first 3 seconds
 ;   HEADER    has a path at the top of its menu and an arrow further down, which together look like a DOS prompt
 ;   ONQUIT    saves only when it quits. With SLOW, a little at a time
+;   CURSOR    leaves a block cursor on the first letter of the last record in the list
+;   CLOCK     shows a running clock
+;   PANEL     draws a DOS prompt of its own with a line of keys under it, like a file manager
 ;   KEEPOPEN  never closes its data file, and only asks DOS to commit it
 
         org 100h
@@ -315,6 +319,18 @@ list:   mov dx,m_list
 %endif
 .end:   mov dx,m_any
         call print
+%ifdef CURSOR
+        mov ah,1
+        mov cx,000Fh
+        int 10h
+        mov ah,3
+        xor bh,bh
+        int 10h
+        sub dh,2
+        xor dl,dl
+        mov ah,2
+        int 10h
+%endif
         call key
         jmp menu
 
@@ -370,14 +386,46 @@ close:  mov ah,3Eh
         ret
 
 key:
+%ifdef CLOCK
+.tick:  call clock
+        mov ah,1
+        int 16h
+        jz .tick
+%endif
         xor ax,ax
         int 16h
+%ifdef ASLEEP
+        jmp .tick
+%endif
         cmp al,'A'
         jb .out
         cmp al,'Z'
         ja .out
         or al,20h
 .out:   ret
+
+%ifdef CLOCK
+clock:  push es                 ; seconds since midnight, straight into the top right corner
+        mov ax,40h
+        mov es,ax
+        mov ax,[es:6Ch]
+        mov dx,0B800h
+        mov es,dx
+        mov cx,18
+        xor dx,dx
+        div cx
+        mov cx,10
+        mov di,150
+.digit: xor dx,dx
+        div cx
+        add dl,'0'
+        mov [es:di],dl
+        sub di,2
+        cmp di,142
+        ja .digit
+        pop es
+        ret
+%endif
 
 putc:   mov dl,al
         mov ah,2
@@ -476,7 +524,11 @@ m_menu  db 'SHOP LEDGER 1.2'
 %ifdef HEADER
         db '--> '
 %endif
-        db 'Choose: $'
+        db 'Choose: '
+%ifdef PANEL
+        db 13,10,'C:\SHOP>',13,10,'F1 Help  F10 Exit'
+%endif
+        db '$'
 m_name  db 13,10,13,10,'Customer name: $'
 m_saved db 13,10,'Record saved. Press a key.$'
 m_full  db 13,10,'Cannot write the data file.',13,10,'$'

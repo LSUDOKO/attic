@@ -54,6 +54,7 @@ type MachineConfig = {
   machine: "svga_s3" | "vgaonly" | "ega" | "cga" | "tandy" | "hercules";
   xms: boolean; ems: boolean; umb: boolean;
   loadfix: boolean;
+  dpmi: boolean;               // lends the memory helper CWSDPMI, from drive Y
   sound: "none" | "sb16";
   env: Record<string, string>;
   workDir: string;
@@ -103,7 +104,7 @@ intake -> baseline -> run -> judge --remembers--> fork for the family
 1. **Intake.** List the files, find the DOS programs, guess the main one. Keep the originals read-only, with a checksum.
 2. **Baseline.** Checkpoint the clean machine.
 3. **Run.** Start with a config and gather evidence.
-4. **Judge.** Code sets the verdict. The model is not asked.
+4. **Judge.** Code sets the verdict. The model is not asked. A screen that moves on its own, like a clock, is watched first. Only a change somewhere else after a key counts as an answer.
 5. **Diagnose.** Try the table of known failures first. Examples: `Runtime error 200` means the CPU is too fast. `Packed file is corrupt` means `loadfix`. Ask the model only if nothing matches. When the model has no idea either, try a few settings that often help, and call them guesses.
 6. **Change.** Exactly one `Change`. Restore, apply the kept changes plus the new one, and run again. Keep it only if the verdict improves or the failure moves later.
 7. **Stop** at `remembers`, or at the limit: 12 attempts or 10 minutes by default. Then say honestly what was tried. The disk always ends clean, with only the kept changes on it.
@@ -115,10 +116,10 @@ Never repeat a change that already failed with the same config.
 1. The model suggests the keys to make a new record, with `{{TOKEN}}` where the text goes. It never sees the real value.
 2. Code creates a random token that fits the field, types the keys and saves.
 3. Code checks that a file on disk changed.
-4. Code quits, destroys the machine and starts a new one from disk.
+4. Code destroys the machine and starts a new one from disk.
 5. Code follows the keys that open the record and looks for the token on the screen.
 
-All five must pass. Run it twice with different tokens. A token that shows up only because it is still in a typing buffer or in the name of a file or folder doesn't count.
+All five must pass. Run it twice with different tokens, each time from the same clean disk. A token that shows up only because it is still in a typing buffer or in the name of a file or folder doesn't count.
 
 An independent review attacked this on December 27, 2026. It got two false `remembers` in the emulator, and `tests/proof.test.ts` now covers each one:
 
@@ -126,6 +127,8 @@ An independent review attacked this on December 27, 2026. It got two false `reme
 - **Only a folder had the name.** Folder names now count like file names.
 - Only the last screen is searched, so paging through many screens of digits can't match by luck.
 - A proof belongs to one machine. Another config or other start-up answers make it worthless.
+
+A block cursor can hide the letter under it, so the last screen is looked at for one whole blink. A program that draws a prompt line of its own, with something under it, isn't taken for DOS. A real prompt is the last thing on the screen.
 
 Known limits: a word that a program keeps as "last search" looks the same as a record. A program that opens DOS while saving can't be proved, even if it is honest.
 
