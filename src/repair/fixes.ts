@@ -29,6 +29,10 @@ const KNOWN: KnownFailure[] = [
     fixes: (_, now) => slower(now, "The program timed the computer and the answer was too big, which happens on a fast CPU."),
   },
   {
+    message: /\bDPMI\b|csdpmi/i,
+    fixes: (_, { config }) => (config.dpmi ? [] : [{ change: set("dpmi", true), reason: "It was built to share memory through a small helper, CWSDPMI, which isn't on the disk. Lend it one." }]),
+  },
+  {
     message: /Packed file is corrupt/i,
     fixes: () => [{ change: set("loadfix", true), reason: "A packed program fails like this when it is loaded into the first 64 KB of memory. Load it higher." }],
   },

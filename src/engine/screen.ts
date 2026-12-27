@@ -12,7 +12,29 @@ const CP437 =
   " ☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼ !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~⌂" +
   "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
 const UNREADABLE = "\ufffd";
+
 const MAX_UNREADABLE = 0.1;
+
+/**
+ * Two looks at a text screen as one, where each shows what the other hides. Null when they differ in any other way.
+ * A cursor as tall as the letter reads as an empty cell, so one such cell may be `empty` in one of them.
+ */
+export function combined(a: string, b: string, empty: 0 | 1 = 0): string | null {
+  const [first, second] = [a.split("\n"), b.split("\n")];
+  if (first.length !== second.length) return null;
+  let left = empty;
+  const rows = first.map((row, i) => {
+    let both = "";
+    for (let column = 0; column < Math.max(row.length, second[i]!.length); column++) {
+      const [was = " ", is = " "] = [row[column], second[i]![column]];
+      if (was !== is && was !== UNREADABLE && is !== UNREADABLE && ((was !== " " && is !== " ") || left-- <= 0)) return null;
+      both += was === UNREADABLE || (was === " " && is !== UNREADABLE) ? is : was;
+    }
+    return both;
+  });
+  return rows.includes(null) ? null : rows.join("\n");
+}
+
 // The cursor can cover up to this many rows at the bottom of a cell.
 const CURSOR_ROWS = 3;
 const TEXT_ROWS = new Set([25, 28, 30, 34, 43, 50, 60]);

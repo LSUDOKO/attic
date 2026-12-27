@@ -119,6 +119,7 @@ describe("what the table knows", () => {
     ["Not enough memory to run", {}, { loadfix: true }, { kind: "set", field: "loadfix", value: false }],
     ["Divide overflow", {}, {}, { kind: "set", field: "cycles", value: 6_000 }],
     ["Please type SET SHOP=C:\\SHOP first", {}, {}, { kind: "set", field: "env", value: { SHOP: "C:\\SHOP" } }],
+    ["Load error: no DPMI - Get csdpmi*b.zip", {}, {}, { kind: "set", field: "dpmi", value: true }],
     ["No HIMEM found", {}, { xms: false }, { kind: "set", field: "xms", value: true }],
   ])("%s", (text, evidence, config, change) => {
     expect(knownFixes(seen(text, evidence, config))[0]?.change).toEqual(change);

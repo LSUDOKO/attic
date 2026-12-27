@@ -121,7 +121,7 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
     if (nextPlan && judge(evidence) !== "dead") {
       // The probe pressed keys, so the proof starts from a clean disk again.
       await prepare(nextSetup);
-      proof = await Proof.attempt(run, nextSetup.config, answers, nextPlan);
+      proof = await Proof.attempt(run, nextSetup.config, answers, nextPlan, () => prepare(nextSetup));
     }
 
     const verdict = judge(evidence, proof);

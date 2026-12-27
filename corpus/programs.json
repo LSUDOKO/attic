@@ -18,8 +18,8 @@
     "plan": {
       "save": [
         {
-          "type": "text",
-          "text": "{{TOKEN}}"
+          "type": "key",
+          "key": "escape"
         },
         {
           "type": "key",
@@ -27,7 +27,15 @@
         },
         {
           "type": "key",
-          "key": "a"
+          "key": "n"
+        },
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+s"
         },
         {
           "type": "text",
@@ -41,11 +49,7 @@
       "open": [
         {
           "type": "key",
-          "key": "alt+f"
-        },
-        {
-          "type": "key",
-          "key": "o"
+          "key": "ctrl+o"
         },
         {
           "type": "text",
@@ -90,19 +94,7 @@
         },
         {
           "type": "key",
-          "key": "down"
-        },
-        {
-          "type": "key",
-          "key": "down"
-        },
-        {
-          "type": "key",
-          "key": "down"
-        },
-        {
-          "type": "key",
-          "key": "enter"
+          "key": "a"
         },
         {
           "type": "text",
@@ -120,11 +112,7 @@
         },
         {
           "type": "key",
-          "key": "down"
-        },
-        {
-          "type": "key",
-          "key": "enter"
+          "key": "o"
         },
         {
           "type": "text",
@@ -173,7 +161,41 @@
     "bytes": 663441,
     "sha256": "c4cceb00c174982036030804fbf88ab92b3317e535b162deedd4120146b2604c",
     "program": "BIN/TDER.EXE",
-    "savesNothing": false
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "f2"
+        }
+      ],
+      "open": [
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
   },
   {
     "id": "e3",
@@ -190,7 +212,45 @@
     "bytes": 36086,
     "sha256": "e79d7027a42a5fa15fd73777370bc521df6734c00d21edf333ffa7200c99400d",
     "program": "EDIT/E3/E3-16.COM",
-    "savesNothing": false
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "ctrl+k"
+        },
+        {
+          "type": "key",
+          "key": "s"
+        }
+      ],
+      "open": [
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
   },
   {
     "id": "pico",
@@ -393,7 +453,53 @@
     "bytes": 992264,
     "sha256": "f3234b670f5fafd5e9823c042ae85559725470b5c0d6de1404df152921e55f8d",
     "program": "EDIT/OSPEDIT/DOS/OSPEDIT.EXE",
-    "savesNothing": false
+    "savesNothing": false,
+    "plan": {
+      "save": [
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "n"
+        },
+        {
+          "type": "text",
+          "text": "{{TOKEN}}"
+        },
+        {
+          "type": "key",
+          "key": "f2"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "open": [
+        {
+          "type": "key",
+          "key": "f3"
+        },
+        {
+          "type": "text",
+          "text": "NOTE.TXT"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        }
+      ],
+      "token": {
+        "letters": "letters",
+        "length": 8
+      }
+    }
   },
   {
     "id": "setedit",
@@ -414,6 +520,30 @@
     "plan": {
       "save": [
         {
+          "type": "waitFor",
+          "text": "About"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "waitFor",
+          "text": "Tip of the day"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "key",
+          "key": "alt+f"
+        },
+        {
+          "type": "key",
+          "key": "n"
+        },
+        {
           "type": "text",
           "text": "{{TOKEN}}"
         },
@@ -431,6 +561,22 @@
         }
       ],
       "open": [
+        {
+          "type": "waitFor",
+          "text": "About"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
+        {
+          "type": "waitFor",
+          "text": "Tip of the day"
+        },
+        {
+          "type": "key",
+          "key": "enter"
+        },
         {
           "type": "key",
           "key": "f3"

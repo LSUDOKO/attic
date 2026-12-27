@@ -2,7 +2,7 @@
 import "emulators";
 import type { CommandInterface, Emulators } from "emulators";
 import { dirname } from "node:path";
-import { ENDED, HALT_PROGRAM, HELPER_FOLDER, SHELLS, STARTED, USER_FOLDER, WATCH_PROGRAM } from "./config";
+import { DPMI_PROGRAM, ENDED, HALT_PROGRAM, HELPER_FOLDER, SHELLS, STARTED, USER_FOLDER, WATCH_PROGRAM } from "./config";
 import type { DiskFile } from "../types";
 import type { Stroke } from "./keys";
 import { encodePng } from "./png";
@@ -31,12 +31,16 @@ globals.ImageData ??= BunImageData;
 // Must be a file path. The library reads its .wasm files from disk, and a URL fails with ENOENT.
 globals.emulators.pathPrefix = `${dirname(Bun.resolveSync("emulators", import.meta.dir))}/`;
 
-const KEY_DOWN_MS = 20;
-const KEY_GAP_MS = 25;
+// Programs that look at the keyboard now and then miss anything shorter.
+const KEY_DOWN_MS = 40;
+const KEY_GAP_MS = 40;
 
 let ci: CommandInterface;
 let atStart = new Map<string, string>();
 let atLast = new Map<string, string>();
+
+/** CWSDPMI keeps memory here while a program runs. It is nothing that the program saved. */
+const SWAP_FILE = "CWSDPMI.SWP";
 
 const digest = (data: Uint8Array) => Bun.hash(data).toString(36);
 const exists = async (name: string) => (await readFile(`${HELPER_FOLDER}/${name}`)) !== null;
@@ -57,9 +61,10 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
       { dosboxConf: conf, jsdosConf: { version: "8" } },
       { path: `${HELPER_FOLDER}/HALT.COM`, contents: HALT_PROGRAM },
       { path: `${HELPER_FOLDER}/WATCH.COM`, contents: WATCH_PROGRAM },
+      { path: `${HELPER_FOLDER}/CWSDPMI.EXE`, contents: DPMI_PROGRAM },
       ...files.map((file) => ({ path: `${USER_FOLDER}/${file.path}`, contents: file.contents })),
     ]);
-    atStart = new Map(files.map((file) => [file.path, digest(file.contents)]));
+    atStart = new Map(files.filter((file) => file.path !== SWAP_FILE).map((file) => [file.path, digest(file.contents)]));
     atLast = new Map(atStart);
     // `screenshot()` throws until the first frame is drawn. The parent's boot limit ends this wait if none comes.
     while (!(await ci.screenshot().catch(() => null))) await Bun.sleep(10);
@@ -97,6 +102,7 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
     const visit = async (nodes: Node[], parent: string) => {
       for (const node of nodes) {
         const path = parent + node.name;
+        if (path === SWAP_FILE) continue;
         if (node.nodes) {
           folders.push(path);
           await visit(node.nodes, `${path}/`);

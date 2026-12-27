@@ -24,6 +24,8 @@ export const MachineConfig = z.strictObject({
   ems: z.boolean(),
   umb: z.boolean(),
   loadfix: z.boolean(),
+  /** Has the memory helper that DJGPP programs look for. See engine/cwsdpmi. */
+  dpmi: z.boolean(),
   sound: z.enum(["none", "sb16"]),
   // These become SET lines in a batch file, so both sides are limited to harmless characters.
   // The two that decide how DOS itself looks and starts would let a DOS prompt hide.
@@ -41,6 +43,7 @@ export const DEFAULT_CONFIG: Omit<MachineConfig, "command"> = {
   ems: true,
   umb: true,
   loadfix: false,
+  dpmi: false,
   sound: "sb16",
   env: {},
   workDir: "",
@@ -68,7 +71,7 @@ const setField = <K extends keyof typeof MachineConfig.shape>(field: K) =>
 /** The only things a repair may do. A closed list, so every change can be explained and undone. */
 export const Change = z.union([
   setField("cycles"), setField("memoryMb"), setField("machine"), setField("xms"), setField("ems"), setField("umb"),
-  setField("loadfix"), setField("sound"), setField("env"), setField("workDir"), setField("command"),
+  setField("loadfix"), setField("dpmi"), setField("sound"), setField("env"), setField("workDir"), setField("command"),
   z.strictObject({ kind: z.literal("makeFolder"), path: DosPath }),
   z.strictObject({ kind: z.literal("copyFile"), from: DosPath, to: DosPath }),
   z.strictObject({
@@ -130,6 +133,6 @@ export type Evidence = {
   stayed: boolean;
   /** How many steps worked. Fewer than were asked means a `waitFor` never came true or the program ended. */
   stepsDone: number;
-  /** The probe key that changed a still screen, if any. */
+  /** The probe key that changed something which did not change on its own, if any. */
   answeredTo: string | null;
 };

@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG, type DiskFile, type KeyStep, type MachineConfig } from 
 export type Program =
   | "LEDGER" | "TOOFAST" | "FOLDER" | "EMS" | "LOWMEM" | "ASK" | "FREEZE"
   | "NOSAVE" | "BLANKS" | "HIDDEN" | "FILENAME" | "QUITS" | "SHELL" | "DIRNAME"
-  | "LATE" | "HEADER" | "ONQUIT" | "SLOWQUIT" | "KEEPOPEN";
+  | "LATE" | "HEADER" | "ONQUIT" | "SLOWQUIT" | "KEEPOPEN" | "CLOCK" | "ASLEEP" | "PANEL" | "CURSOR";
 
 export async function programFile(program: Program): Promise<DiskFile> {
   const contents = new Uint8Array(await Bun.file(new URL(`./programs/${program}.COM`, import.meta.url)).arrayBuffer());
