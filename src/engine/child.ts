@@ -39,7 +39,17 @@ let atStart = new Map<string, string>();
 let atLast = new Map<string, string>();
 
 const digest = (data: Uint8Array) => Bun.hash(data).toString(36);
-const exists = (name: string) => ci.fsReadFile(`${HELPER_FOLDER}/${name}`).then(() => true, () => false);
+const exists = async (name: string) => (await readFile(`${HELPER_FOLDER}/${name}`)) !== null;
+
+/** Null when the file isn't there. After a failed read, `emulators` would refuse that path for ever, so forget the attempt. */
+async function readFile(path: string): Promise<Uint8Array | null> {
+  try {
+    return await ci.fsReadFile(path);
+  } catch {
+    delete (ci as unknown as { fsGetFilePromise: Record<string, unknown> }).fsGetFilePromise[path];
+    return null;
+  }
+}
 
 const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<ReturnType<Calls[K]>> } = {
   async start({ conf, files }) {
@@ -90,7 +100,8 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
           await visit(node.nodes, `${path}/`);
           continue;
         }
-        const contents = await ci.fsReadFile(`${USER_FOLDER}/${path}`);
+        const contents = await readFile(`${USER_FOLDER}/${path}`);
+        if (!contents) continue;
         now.set(path, digest(contents));
         if (before.get(path) !== now.get(path)) files.push({ path, contents });
       }
@@ -102,10 +113,18 @@ const calls: { [K in keyof Calls]: (input: Parameters<Calls[K]>[0]) => Promise<R
   },
 };
 
+// `emulators` can't read one file twice at the same time, so anything that reads the disk waits its turn.
+let diskTurn: Promise<unknown> = Promise.resolve();
+function run(request: Request): Promise<unknown> {
+  const work = (): Promise<unknown> => calls[request.call](request.input as never);
+  if (request.call === "press" || request.call === "hold") return work();
+  return (diskTurn = diskTurn.then(work, work));
+}
+
 process.on("message", async (request: Request) => {
   let reply: Reply;
   try {
-    reply = { id: request.id, result: await calls[request.call](request.input as never) };
+    reply = { id: request.id, result: await run(request) };
   } catch (error) {
     reply = { id: request.id, error: error instanceof Error ? error.message : JSON.stringify(error) };
   }
