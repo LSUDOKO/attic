@@ -89,3 +89,35 @@ export type ScreenShot = {
 
 /** A file on drive C. The path is a `DosPath`. */
 export type DiskFile = { path: string; contents: Uint8Array };
+
+/** One run of the program. Plain JSON, so it can also travel from the Desk to the Bench. */
+export const RunJob = z.strictObject({
+  config: MachineConfig,
+  answers: z.array(z.strictObject({ kind: z.literal("answerPrompt"), whenScreenHas: z.string().min(3).max(80), keys: z.array(KeyStep).min(1).max(20) })).max(10),
+  steps: z.array(KeyStep).max(60),
+  /** Presses harmless keys at the end, to see whether the program answers. */
+  probe: z.boolean(),
+  limitMs: z.int().min(1_000).max(120_000),
+});
+export type RunJob = z.infer<typeof RunJob>;
+
+/** What code saw during one run. No opinions in here. */
+export type Evidence = {
+  /** The first screen is the one after start-up. Then there is one for each step or probe key. */
+  screens: (ScreenShot & { after: string })[];
+  /** Every file on the disk when the run ended. */
+  files: string[];
+  filesChanged: string[];
+  /** The program ended, or a DOS prompt could be seen. */
+  exitedToPrompt: boolean;
+  /** A DOS prompt could be seen at any moment. Keys typed there prove nothing about the program. */
+  promptSeen: boolean;
+  /** It never drew anything, or it had to be killed. */
+  hung: boolean;
+  /** The first screen was still being used by the program at the end of a quiet wait. */
+  stayed: boolean;
+  /** How many steps worked. Fewer than were asked means a `waitFor` never came true or the program ended. */
+  stepsDone: number;
+  /** The probe key that changed a still screen, if any. */
+  answeredTo: string | null;
+};
