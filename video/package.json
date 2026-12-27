@@ -1,0 +1,23 @@
+{
+  "name": "attic-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.cjs",
+    "render": "remotion render src/index.ts attic-demo out/attic-demo.mp4",
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@remotion/fonts": "4.0.551",
+    "playwright": "1.63.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "7.1.2"
+  }
+}
