@@ -24,7 +24,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 
 ## Phase C: what people see (cloud)
 
-- [ ] **11. Server.** Routes, live updates for a repair, health check, limits. *Check:* limits hold under many requests.
+- [x] **11. Server.** Routes, live updates for a repair, health check, limits. *Check:* limits hold under many requests.
 - [ ] **12. Design base.** Fonts, colours, grid and components from [DESIGN.md](DESIGN.md). *Check:* contrast and keyboard use.
 - [ ] **13. Live machine.** Screen over WebSocket, keyboard on desktop and phone, reconnect. *Check:* type a record, reload the page, and it is still there.
 - [ ] **14. Repair page.** Attempts arrive live, and a rollback rewinds the screen. *Check:* works from a recorded real run.
