@@ -78,6 +78,14 @@ describe("the disk", () => {
 });
 
 describe("a program that stops", () => {
+  test("is noticed even after we have looked many times", async () => {
+    const machine = await start("GO.BAT", [file("GO.BAT", "@pause\n")]);
+    expect((await machine.launch([])).phase).toBe("running");
+    await Promise.all([machine.look(), machine.look(), machine.changes("last")]);
+    await machine.press({ type: "key", key: "enter" });
+    expect((await machine.settle()).phase).toBe("ended");
+  }, 20_000);
+
   test("leaves no DOS prompt behind", async () => {
     const machine = await start("GO.BAT", [file("GO.BAT", "@echo bye\n")]);
     expect((await machine.launch([])).phase).toBe("ended");

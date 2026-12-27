@@ -43,6 +43,7 @@ Tested on December 27, 2026 with Bun 1.4.5 on Linux, using `emulators` 8.5.3 (DO
 | `getRunningProgram()` | Returns `null`. Don't rely on it |
 | An empty folder passed as a file | The emulator never starts. Use `mkdir` in the start-up script |
 | `persist(true)` | Meant to return only changes, but returned every file. We compare `fsTree()` and `fsReadFile()` ourselves |
+| `fsReadFile()` of a missing file | Every later read of that path fails too, even once the file exists. Two reads of one file at once also fail. `child.ts` handles both |
 | Keys | Letters use uppercase ASCII codes. The rest are in `src/engine/keys.ts` |
 
 ## Not tested yet

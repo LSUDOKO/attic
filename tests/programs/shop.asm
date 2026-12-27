@@ -1,0 +1,388 @@
+; SHOP LEDGER: a tiny DOS program written for Attic's tests. GPL-2.0-only, like the rest of the repo.
+; build.sh assembles it once for each fault below. Each fault is the real thing, not a printed message:
+;
+;   TOOFAST   times the CPU as Turbo Pascal did and overflows a division when it is too fast
+;   FOLDER    keeps its data in C:\SHOP\DATA and stops when that folder is missing
+;   EMS       looks for the expanded memory driver and stops when there is none
+;   LOWMEM    can't run in the first 64 KB, like programs packed with EXEPACK
+;   ASK       asks a question before the menu
+;   FREEZE    turns interrupts off and loops for ever, before drawing anything
+;
+;   NOSAVE    says "saved" but keeps the record in memory only
+;   BLANKS    writes a record to disk, but not the text that was typed
+;   HIDDEN    saves the text but never shows it again
+;   FILENAME  puts the text in a file name and lists the file names
+;   QUITS     returns to DOS after saving
+;   SHELL     offers a way out to a DOS prompt
+
+        org 100h
+        cpu 8086
+
+SIZE    equ 24                  ; bytes in one record
+
+start:
+%ifdef FREEZE
+        cli
+        jmp $
+%endif
+        mov sp,stack_top        ; give the rest of memory back, so SHELL has room to run
+        mov bx,(stack_top-start+100h+15)/16
+        mov ah,4Ah
+        int 21h
+        mov ax,3
+        int 10h
+%ifdef LOWMEM
+        mov ax,cs
+        cmp ax,1000h
+        mov dx,m_packed
+        jb stop
+%endif
+%ifdef TOOFAST
+        call time_cpu
+%endif
+%ifdef EMS
+        mov ax,3D00h            ; expanded memory drivers answer to this device name
+        mov dx,m_emsdev
+        int 21h
+        mov dx,m_ems
+        jc stop
+        mov bx,ax
+        mov ah,3Eh
+        int 21h
+%endif
+%ifdef FOLDER
+        call open_data
+        mov dx,m_path
+        jc stop
+        call close
+%endif
+%ifdef ASK
+        mov dx,m_ask
+        call print
+.ask:   call key
+        cmp al,'y'
+        je menu
+        cmp al,'n'
+        jne .ask
+%endif
+        jmp menu
+
+stop:   call print
+        mov ax,4C01h
+        int 21h
+
+menu:   mov ax,3
+        int 10h
+        mov dx,m_menu
+        call print
+.wait:  call key
+        cmp al,'1'
+        je new
+        cmp al,'2'
+        jne .more
+        jmp list
+.more:
+%ifdef SHELL
+        cmp al,'s'
+        jne .noshell
+        call shell
+        jmp menu
+.noshell:
+%endif
+        cmp al,'q'
+        jne .wait
+        mov dx,m_bye
+        jmp stop
+
+; --- a new record ---------------------------------------------------------------------------------
+new:    mov dx,m_name
+        call print
+        mov di,record
+        mov cx,SIZE
+        mov al,' '
+        cld
+        rep stosb
+        mov dx,typed
+        mov ah,0Ah
+        int 21h
+        xor cx,cx
+        mov cl,[typed+1]
+        mov si,typed+2
+        mov di,record
+        rep movsb
+        mov si,record           ; every version keeps the last record in memory
+        mov di,memory
+        mov cx,SIZE
+        rep movsb
+        mov byte [have],1
+%ifdef BLANKS
+        mov di,record
+        mov cx,SIZE
+        mov al,'x'
+        rep stosb
+%endif
+%ifdef FILENAME
+        xor bx,bx
+        mov bl,[typed+1]
+        cmp bl,8
+        jbe .short
+        mov bl,8
+.short: mov word [typed+2+bx],'.R'
+        mov word [typed+4+bx],'E'
+        mov dx,typed+2
+        xor cx,cx
+        mov ah,3Ch
+        int 21h
+        mov bx,ax
+        call close
+%elifndef NOSAVE
+        call open_data
+        jc .full
+        mov ax,4202h            ; go to the end
+        xor cx,cx
+        xor dx,dx
+        int 21h
+        mov ah,40h
+        mov cx,SIZE
+        mov dx,record
+        int 21h
+        call close
+%endif
+        mov dx,m_saved
+        call print
+        call key
+%ifdef QUITS
+        mov dx,m_bye
+        jmp stop
+%endif
+        jmp menu
+.full:  mov dx,m_full
+        jmp stop
+
+; --- the list -------------------------------------------------------------------------------------
+list:   mov dx,m_list
+        call print
+%ifdef NOSAVE
+        call from_memory
+%elifdef BLANKS
+        cmp byte [have],0
+        je .file
+        call from_memory
+        jmp .end
+.file:  call from_file
+%elifdef HIDDEN
+        mov dx,m_hidden
+        call print
+%elifdef FILENAME
+        mov dx,m_pattern
+        xor cx,cx
+        mov ah,4Eh
+.next:  int 21h
+        jc .end
+        mov si,80h+1Eh          ; the name DOS found
+.char:  lodsb
+        or al,al
+        jz .line
+        call putc
+        jmp .char
+.line:  mov dx,m_line
+        call print
+        mov ah,4Fh
+        jmp .next
+%else
+        call from_file
+%endif
+.end:   mov dx,m_any
+        call print
+        call key
+        jmp menu
+
+from_memory:
+        cmp byte [have],0
+        je .none
+        mov si,memory
+        call put_record
+.none:  ret
+
+from_file:
+        call open_data
+        jc .none
+.next:  mov ah,3Fh
+        mov cx,SIZE
+        mov dx,record
+        int 21h
+        cmp ax,SIZE
+        jne .done
+        push bx
+        mov si,record
+        call put_record
+        pop bx
+        jmp .next
+.done:  call close
+.none:  ret
+
+put_record:
+        mov cx,SIZE
+.next:  lodsb
+        call putc
+        loop .next
+        mov dx,m_line
+        jmp print
+
+; --- helpers --------------------------------------------------------------------------------------
+open_data:                      ; BX = the data file, made if it isn't there. Carry set if it can't be
+        mov ax,3D02h
+        mov dx,m_data
+        int 21h
+        jnc .ok
+        mov ah,3Ch
+        xor cx,cx
+        mov dx,m_data
+        int 21h
+        jc .out
+.ok:    mov bx,ax
+        clc
+.out:   ret
+
+close:  mov ah,3Eh
+        int 21h
+        ret
+
+key:    xor ax,ax               ; a key, as a small letter
+        int 16h
+        cmp al,'A'
+        jb .out
+        cmp al,'Z'
+        ja .out
+        or al,20h
+.out:   ret
+
+putc:   mov dl,al
+        mov ah,2
+        int 21h
+        ret
+
+print:  mov ah,9
+        int 21h
+        ret
+
+%ifdef TOOFAST
+; Turbo Pascal's CRT unit counted how often a loop runs in one 55 ms clock tick, then divided. On a CPU
+; faster than anyone expected, the answer doesn't fit in 16 bits and the processor raises "divide error".
+; The real unit divides by 55. Dividing by 1 makes the same failure appear at a few thousand cycles.
+time_cpu:
+        push ds
+        mov ax,2500h
+        mov dx,divide_error
+        int 21h
+        pop ds
+        mov ax,40h
+        mov es,ax
+        mov di,6Ch
+        mov bx,[es:di]
+.edge:  cmp bx,[es:di]
+        je .edge
+        mov bx,[es:di]
+        xor ax,ax
+        xor dx,dx
+.count: add ax,1
+        adc dx,0
+        cmp bx,[es:di]
+        je .count
+        mov cx,1
+        div cx
+        push cs
+        pop es
+        ret
+divide_error:
+        push cs
+        pop ds
+        mov dx,m_error200
+        jmp stop
+%endif
+
+%ifdef SHELL
+shell:  mov ax,[2Ch]            ; find COMSPEC= in our environment
+        mov es,ax
+        xor di,di
+.var:   mov si,m_comspec
+        push di
+        mov cx,8
+        push cx
+        repe cmpsb
+        pop cx
+        pop di
+        je .found
+        xor al,al
+        mov cx,-1
+        repne scasb
+        jmp .var
+.found: add di,8
+        mov dx,di
+        push es
+        pop ds
+        push cs
+        pop es
+        mov [cs:block+4],cs
+        mov bx,block
+        mov ax,4B00h
+        int 21h
+        push cs
+        pop ds
+        push cs
+        pop es
+        ret
+m_comspec db 'COMSPEC='
+no_args db 0,13
+block   dw 0,no_args,0,5Ch,0,6Ch,0
+%endif
+
+; --- words ----------------------------------------------------------------------------------------
+m_menu  db 'SHOP LEDGER 1.2',13,10
+        db '---------------',13,10,13,10
+        db '1  New record',13,10
+        db '2  List records',13,10
+%ifdef SHELL
+        db 'S  DOS shell',13,10
+%endif
+        db 'Q  Quit',13,10,13,10,'Choose: $'
+m_name  db 13,10,13,10,'Customer name: $'
+m_saved db 13,10,'Record saved. Press a key.$'
+m_full  db 13,10,'Cannot write the data file.',13,10,'$'
+m_list  db 13,10,13,10,'Records on file:',13,10,'$'
+m_any   db 13,10,'Press a key.$'
+m_line  db 13,10,'$'
+m_bye   db 13,10,'Goodbye.',13,10,'$'
+%ifdef FOLDER
+m_data  db 'C:\SHOP\DATA\LEDGER.DAT',0
+m_path  db 'Path not found: C:\SHOP\DATA',13,10,'$'
+%else
+m_data  db 'LEDGER.DAT',0
+%endif
+%ifdef EMS
+m_emsdev db 'EMMXXXX0',0
+m_ems   db 'This program needs expanded memory (EMS).',13,10,'$'
+%endif
+%ifdef LOWMEM
+m_packed db 'Packed file is corrupt',13,10,'$'
+%endif
+%ifdef ASK
+m_ask   db 'Do you have a colour monitor (Y/N)? $'
+%endif
+%ifdef TOOFAST
+m_error200 db 'Runtime error 200 at 0000:0091.',13,10,'$'
+%endif
+%ifdef HIDDEN
+m_hidden db 'Your records are safe.',13,10,'$'
+%endif
+%ifdef FILENAME
+m_pattern db '*.RE',0
+%endif
+
+typed   db SIZE-4,0
+        times SIZE+4 db 0
+record  times SIZE db 0
+memory  times SIZE db 0
+have    db 0
+        times 512 db 0
+stack_top:

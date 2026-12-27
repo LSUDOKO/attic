@@ -10,7 +10,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 
 - [x] **1. Repo, CI and engine test.** DOS boots in Bun, and the screen can be read.
 - [x] **2. Engine.** `src/engine`: start, stop, read screen, press keys, wait for text, files. One subprocess per machine. *Check:* a hung program is killed within its time limit, and two machines run at once without mixing.
-- [ ] **3. Test programs.** Small DOS programs written by us, with source, that fail in known ways: runs too fast, needs a folder, needs expanded memory, asks a question at start, saves a record, only pretends to save. *Check:* each fails and recovers as designed.
+- [x] **3. Test programs.** Small DOS programs written by us, with source, that fail in known ways: runs too fast, needs a folder, needs expanded memory, asks a question at start, saves a record, only pretends to save. *Check:* each fails and recovers as designed.
 - [ ] **4. Intake.** Folders, `.zip`, and `.img` floppy images. Tell DOS, Windows 16-bit and Windows 32-bit programs apart. *Check:* unsafe archives are refused.
 - [ ] **5. Judge and proof of life.** All four verdicts. *Check:* the program that only pretends to save never reaches `remembers`. This is the most important test in the project.
 
