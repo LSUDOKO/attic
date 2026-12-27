@@ -1,6 +1,5 @@
-import type { DiskFile } from "../src/engine/machine";
 import { Machine } from "../src/engine/machine";
-import { DEFAULT_CONFIG, type KeyStep, type MachineConfig } from "../src/types";
+import { DEFAULT_CONFIG, type DiskFile, type KeyStep, type MachineConfig } from "../src/types";
 
 /** Each version of tests/programs/shop.asm. The names are explained at the top of that file. */
 export type Program =
