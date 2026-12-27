@@ -154,8 +154,8 @@ test("many visitors at once: the limits hold, and nothing leaks", async () => {
       await page.until("a screen or an end", () => page.seen.pictures > 0 || page.seen.over !== null || page.socket.readyState === WebSocket.CLOSED);
       return page.seen.pictures > 0 ? "running" : (page.seen.over ?? "refused");
     }));
-    // Four a day were let in, and two of those found a free computer.
-    expect(results.toSorted()).toEqual(["full", "full", "refused", "refused", "refused", "refused", "running", "running"]);
+    // Four a day were let in, and two of those found a free computer. The other four are told why.
+    expect(results.toSorted()).toEqual(["full", "full", "limit", "limit", "limit", "limit", "running", "running"]);
     expect(site.live.running).toBe(2);
     await Promise.all(upgraded.map((page) => page.close()));
 

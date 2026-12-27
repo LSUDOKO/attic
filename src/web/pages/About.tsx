@@ -39,7 +39,7 @@ export function AboutPage() {
             <dt>At once</dt><dd>{count(limits.machines, "old computer")}, for everybody together</dd>
           </dl>
           <p>When your time is up, the page says “The time for this visit is up. Your work is saved.” You can switch the computer on again, and that counts as a new visit.</p>
-          <p>When every computer is taken, it says “All computers are in use.” When the day's visits are used up, it says “No computer is free, or the connection failed.” The day starts again at midnight UTC.</p>
+          <p>When every computer is taken, it says “All computers are in use.” When the day's visits are used up, it says “Too many computers were started today.” The day starts again at midnight UTC.</p>
           <p>You can have one computer at a time. Opening a second program switches the first one off, after saving its disk.</p>
         </Part>
 
