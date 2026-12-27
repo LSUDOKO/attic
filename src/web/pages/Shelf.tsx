@@ -22,7 +22,7 @@ export function ShelfPage() {
                 <Result verdict={item.verdict} />
                 <p>{item.what}</p>
                 <p>{item.author}{item.year && `, ${item.year}`}. {item.licence}.</p>
-                <p className="row"><a className="button" href={`/play/${item.slug}`} aria-label={`Use it: ${item.title}`}>Use it</a>{item.repairId && <a href={`/repair/${item.repairId}`} aria-label={`How it was repaired: ${item.title}`}>How it was repaired</a>}</p>
+                <p className="row"><a className="button" href={`/play/${item.slug}`} aria-label={`Use it: ${item.title}`}>Use it</a>{item.repairId && <a href={`/repair/${item.repairId}`} aria-label={`See what Attic did: ${item.title}`}>See what Attic did</a>}</p>
               </li>
             ))}
           </ul>

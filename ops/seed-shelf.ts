@@ -32,7 +32,7 @@ const ledger = (fault: string) => ({
     token: { letters: "any", length: 8 },
   } satisfies ProofPlan,
 });
-const ENTRIES: Entry[] = [
+const OWN: Entry[] = [
   {
     ...ledger("FOLDER"), slug: "shop-ledger", title: "Shop Ledger",
     what: "A tiny list of customers. We wrote it to test Attic, and gave it a real old fault: it won't start without its data folder.",
@@ -44,15 +44,17 @@ const ENTRIES: Entry[] = [
 ];
 
 /** Free programs from the corpus. Their author, licence and source come from the list there. */
-const FREE: Record<string, { title?: string; what: string; hint: string }> = {
-  tde: { what: "A text editor that its authors gave away for everybody to use.", hint: "Type NOTE.TXT and press Enter. Write something, then press F2 to save it." },
+const FREE: Record<string, { title?: string; author?: string; what: string; hint: string }> = {
   mined: { what: "A text editor. It needs a small memory helper that was missing, so it would not start.", hint: "Type something, press F2, type NOTE.TXT and press Enter." },
+  tde: { author: "Frank Davis and Jason Hood", what: "A text editor that its authors gave away for everybody to use.", hint: "Type NOTE.TXT and press Enter. Write something, then press F2 to save it." },
   bwbasic: { what: "A BASIC, like the one that came with many home computers.", hint: '10 PRINT "HELLO" and Enter, then RUN and Enter. SAVE "MINE.BAS" keeps it.' },
   eliza: { what: "One of the first programs that you could talk to.", hint: "Type a sentence about how you feel and press Enter." },
   foxcalc: { what: "A calculator with buttons on the screen. It needs a small memory helper that was missing, so it would not start.", hint: "Type 12+30 and press Enter." },
   sudoku86: { what: "Sudoku, made to run on the very first PCs.", hint: "Use the arrow keys to move, and the digits to fill a square." },
   vitetris: { title: "Vitetris", what: "The game of falling blocks.", hint: "Press Enter to start. The arrow keys move and turn the blocks." },
 };
+// The first one is also on the start page.
+const ENTRIES: Entry[] = [];
 for (const [id, about] of Object.entries(FREE)) {
   const program = PROGRAMS.find((each) => each.id === id)!;
   if (!(await stat(join(FILES, id)).catch(() => null))) {
@@ -65,6 +67,8 @@ for (const [id, about] of Object.entries(FREE)) {
     files: async () => intake(await filesIn(join(FILES, id))).files,
   });
 }
+
+ENTRIES.push(...OWN);
 
 const only = process.argv.slice(2);
 const root = resolve(readSettings(process.env).ATTIC_DATA);
