@@ -1,0 +1,70 @@
+import { type ReactNode, useEffect, useState } from "react";
+import type { Verdict } from "../types";
+
+/** The pieces that every page is made of. */
+
+const PAGES = [["/", "Attic"], ["/shelf", "Try a program"], ["/repairs", "Repairs"], ["/owner", "Bring a disk"]] as const;
+
+export function Page({ title, children, menu = true }: { title: string; children: ReactNode; menu?: boolean }) {
+  useEffect(() => {
+    document.title = title === "Attic" ? title : `${title} | Attic`;
+  }, [title]);
+  const here = location.pathname;
+  return (
+    <>
+      <a className="skip" href="#content">Skip to the page</a>
+      {menu && (
+        <nav aria-label="Main">
+          <ul>
+            {PAGES.map(([href, name]) => (
+              <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{name}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <main id="content" tabIndex={-1}>{children}</main>
+    </>
+  );
+}
+
+const RESULTS: Record<Verdict, { mark: string; words: string; tone: string }> = {
+  dead: { mark: "x", words: "Did not start", tone: "failed" },
+  starts: { mark: "-", words: "Started", tone: "now" },
+  responds: { mark: "\u00bb", words: "Answers the keyboard", tone: "now" },
+  remembers: { mark: "\u221a", words: "Remembers", tone: "proved" },
+};
+
+/** Never colour alone: every result has a mark and words too. */
+export function Result({ verdict }: { verdict: Verdict }) {
+  const { mark, words, tone } = RESULTS[verdict];
+  return <span className="result" data-tone={tone}><span aria-hidden="true">{mark}</span>{words}</span>;
+}
+
+export const Problem = ({ children }: { children: ReactNode }) => <p className="error" role="alert">{children}</p>;
+export const Waiting = ({ children }: { children: ReactNode }) => <p role="status">{children}</p>;
+
+/** What the server said, or the plain words for why it couldn't. */
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init).catch(() => {
+    throw new Error("Attic can't be reached. Check the connection and try again.");
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error ?? "Something broke on our side.");
+  return body as T;
+}
+
+export type Loaded<T> = { data: T | null; problem: string | null };
+
+export function useLoaded<T>(path: string): Loaded<T> {
+  const [state, setState] = useState<Loaded<T>>({ data: null, problem: null });
+  useEffect(() => {
+    let current = true;
+    setState({ data: null, problem: null });
+    call<T>(path).then(
+      (data) => current && setState({ data, problem: null }),
+      (error: Error) => current && setState({ data: null, problem: error.message }),
+    );
+    return () => void (current = false);
+  }, [path]);
+  return state;
+}

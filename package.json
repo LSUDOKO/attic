@@ -5,16 +5,21 @@
   "type": "module",
   "license": "GPL-2.0-only",
   "scripts": {
+    "start": "bun src/main.ts",
     "test": "bun test --parallel tests",
     "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run test"
   },
   "dependencies": {
     "emulators": "8.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "typescript": "7.1.2"
   }
 }

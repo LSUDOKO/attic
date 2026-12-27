@@ -1,0 +1,24 @@
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { call, Page, Waiting } from "./parts";
+import { type PublicSettings, SettingsContext } from "./settings";
+
+const PAGES: [RegExp, (part: string) => React.ReactNode][] = [
+];
+
+function App() {
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    call<PublicSettings>("/api/settings").then(setSettings, (error: Error) => setProblem(error.message));
+  }, []);
+  if (problem) return <Page title="Attic"><div className="stack"><h1>Attic can't open</h1><p role="alert">{problem}</p><p><a href="">Try again</a></p></div></Page>;
+  if (!settings) return <main><Waiting>Opening the attic...</Waiting></main>;
+  for (const [address, page] of PAGES) {
+    const found = location.pathname.match(address);
+    if (found) return <SettingsContext value={settings}>{page(found[1] ?? "")}</SettingsContext>;
+  }
+  return <Page title="Nothing here"><div className="stack"><h1>There is no page at this address</h1><p><a href="/">Go to the start</a></p></div></Page>;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);
