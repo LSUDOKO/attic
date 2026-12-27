@@ -29,6 +29,9 @@ test("the owner brings a disk, watches the repair, and gets a private computer t
   await use.click();
   await expect(page).toHaveURL(/\/family\/[a-z0-9-]{20,}$/);
   await expect(page.locator(".machine-screen pre")).toContainText("Choose:");
+  await page.getByText("Take your files home").click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "FOLDER.COM" }).click()]);
+  expect(file.suggestedFilename()).toBe("FOLDER.COM");
   await checkPage(page);
 
   // Nobody else can find it.

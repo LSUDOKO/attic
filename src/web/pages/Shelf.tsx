@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { ShelfItem } from "../../server/shelf";
 import { asPicture } from "../attempts";
-import { Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
 import { Machine } from "./Machine";
 
@@ -59,9 +60,44 @@ export function FamilyPage({ name }: { name: string }) {
         <div className="stack">
           <h1>{data.title}</h1>
           <Machine query={`family=${encodeURIComponent(name)}`} name={data.title} />
+          <Files name={name} />
           <p>Anyone with this link can open this computer. Keep it in the family.</p>
         </div>
       )}
     </Page>
+  );
+}
+
+type OldFile = { path: string; size: number; table: boolean };
+
+/** Everything on the old disk. The family owns it, so they can always take it with them. */
+function Files({ name }: { name: string }) {
+  const [files, setFiles] = useState<OldFile[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const query = `name=${encodeURIComponent(name)}`;
+  const read = () => {
+    setProblem(null);
+    call<OldFile[]>(`/api/family/files?${query}`).then(setFiles, (error) => setProblem(error.message));
+  };
+  const link = ({ path }: OldFile, as = "") => `/api/family/file?${query}&path=${encodeURIComponent(path)}${as}`;
+  return (
+    // Read again each time it opens, because the program may have saved something since.
+    <details onToggle={(event) => event.currentTarget.open && read()}>
+      <summary>Take your files home</summary>
+      <div className="stack">
+        <p>These are the files on the old disk, with everything you saved. A table also opens in Excel or another spreadsheet.</p>
+        {problem && <Problem>{problem}</Problem>}
+        {files && (
+          <ul className="plain stack">
+            {files.map((file) => (
+              <li key={file.path}>
+                <a href={link(file)} download>{file.path.replaceAll("/", "\\")}</a> {file.size.toLocaleString("en")} bytes
+                {file.table && <> <a href={link(file, "&as=csv")} download>{file.path.split("/").at(-1)} as a spreadsheet</a></>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }
