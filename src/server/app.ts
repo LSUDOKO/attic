@@ -74,7 +74,7 @@ const LiveMessage = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("key"), key: z.enum(KEY_NAMES) }),
 ]);
 
-type Seat = { folder: string; recipe: Recipe; limitMs: number; who: string; machine?: LiveMachine; watcher?: Watcher; behind?: boolean; keys: RateLimit };
+type Seat = { folder: string; recipe: Recipe; limitMs: number; who: string; machine?: LiveMachine; watcher?: Watcher; behind?: boolean; keys: RateLimit; overLimit?: boolean };
 type StoredDisk = { programs: Disk["programs"]; main: string | null; leftOut: string[]; sums: Checksums };
 
 const HEADERS = {
@@ -313,8 +313,9 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (!visitor || !(await shelf.about(slug))) return problem(404, "That program isn't on the shelf.");
     const { folder, recipe } = (await shelf.visit(slug, visitor)) ?? {};
     if (!folder || !recipe) return problem(404, "That program isn't on the shelf.");
-    if (!live.has(folder) && (!starts.take(who) || !visitsToday.take())) return problem(429, "Too many computers were started today. You can still watch the recorded repair.");
-    return { folder, recipe, limitMs: VISIT_LIMIT_MS, who: visitor, keys };
+    // A browser can't read why a live connection was turned down, so this one is opened and then told.
+    const overLimit = !live.has(folder) && (!starts.take(who) || !visitsToday.take());
+    return { folder, recipe, limitMs: VISIT_LIMIT_MS, who: visitor, keys, overLimit };
   }
 
   const sameSite = (request: Request, url: URL) => {
@@ -333,7 +334,8 @@ export async function startApp(options: AppOptions): Promise<App> {
       if (!sameSite(request, url)) return problem(403, "This page may not use the computers here.");
       const seat = await seatFor(url, request, who);
       if (seat instanceof Response) return seat;
-      return server.upgrade(request, { data: seat }) ? undefined : problem(426, "A live connection is needed.");
+      if (server.upgrade(request, { data: seat })) return undefined;
+      return seat.overLimit ? problem(429, "Too many computers were started today. You can still watch the recorded repair.") : problem(426, "A live connection is needed.");
     }
     if (request.method !== "GET" && !sameSite(request, url)) return problem(403, "This page may not do that.");
 
@@ -436,6 +438,10 @@ export async function startApp(options: AppOptions): Promise<App> {
       backpressureLimit: 1024 * 1024,
       open(socket) {
         const { folder, recipe, limitMs, who } = socket.data;
+        if (socket.data.overLimit) {
+          socket.send(JSON.stringify({ type: "over", reason: "limit" }));
+          return socket.close(1013, "limit");
+        }
         // One computer for each visitor, so opening another program closes the first. A family may use several screens at once.
         if (!folder.startsWith(join(root, "family"))) {
           const before = seats.get(who);

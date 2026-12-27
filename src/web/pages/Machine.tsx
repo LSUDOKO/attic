@@ -16,6 +16,7 @@ const ENDINGS: Record<string, string> = {
   "not answering": "The old program stopped answering. What it saved before that is still there.",
   crashed: "The computer crashed. What the program saved before that is still there.",
   "could not start": "The computer did not start.",
+  limit: "Too many computers were started today. You can still watch the recorded repair.",
   "could not save": "Attic could not write to the disk, so it switched the computer off. The last changes may be missing.",
   full: "All computers are in use.",
 };
@@ -124,7 +125,7 @@ export function Machine({ query, name, instead }: { query: string; name: string;
       </div>
       {(state === "over" || state === "refused") && (
         <div className="row">
-          <button type="button" onClick={restart}>{state === "over" && ending !== "full" ? "Switch it on again" : "Try again"}</button>
+          <button type="button" onClick={restart}>{state === "over" && ending !== "full" && ending !== "limit" ? "Switch it on again" : "Try again"}</button>
           {instead}
         </div>
       )}
