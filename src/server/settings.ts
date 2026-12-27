@@ -19,6 +19,8 @@ const Env = z.object({
   CLERK_PUBLISHABLE_KEY: text,
   CLERK_JWT_PUBLIC_KEY: text,
   ATTIC_OWNER_ID: text,
+  /** Where error reports go. Without it none are sent. */
+  SENTRY_DSN: text,
   ATTIC_BENCH_URL: text,
   ATTIC_BENCH_SPRITE: text,
   ATTIC_SPRITES_API: text,
