@@ -4,8 +4,10 @@ import type { RepairRow } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
 import { changeInWords, STOPPED } from "../../repair/words";
 import { asPicture, DECIDED, firstScreen, lastScreen, type Moment, momentsFor, NOTHING_YET, type RepairEvent, type Trying, whatHappened, withEvent } from "../attempts";
+import { Hear } from "../Say";
 import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
+import { useSettings } from "../settings";
 
 type Told = { repair: RepairRow; attempts: Attempt[] };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,6 +25,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
   const [state, add] = useReducer(withEvent, NOTHING_YET, () => ({ attempts: told.attempts, trying: null, finished: told.repair.finishedAt ? told.repair : null }));
   const [problem, setProblem] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
+  const { voice } = useSettings();
   const wasFinished = told.repair.finishedAt !== null;
 
   useEffect(() => {
@@ -63,6 +66,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
           {!settled && <button type="button" className="quiet" onClick={player.skip}>Skip to the end</button>}
           {!state.finished && <Stop id={id} onProblem={setProblem} />}
         </div>
+        {voice && settled && state.finished && <Hear address={`/api/repairs/${id}/report`} />}
         {lost && !state.finished && <Waiting>The connection was lost. Trying again...</Waiting>}
         {problem && <Problem>{problem}</Problem>}
       </header>

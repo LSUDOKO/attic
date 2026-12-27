@@ -1,6 +1,7 @@
 import { type DragEvent, lazy, Suspense, useEffect, useState } from "react";
 import { BadSteps, readSteps } from "../../repair/words";
 import { call, Page, Problem, Waiting } from "../parts";
+import { Say } from "../Say";
 import { useSettings } from "../settings";
 
 const ClerkGate = lazy(() => import("../Clerk"));
@@ -89,9 +90,10 @@ function Bring() {
 function Describe({ disk, startOver }: { disk: Brought; startOver(): void }) {
   const programs = disk.programs.filter(({ kind }) => kind === "dos");
   const others = disk.programs.filter(({ kind }) => kind in KINDS);
-  const { model } = useSettings();
+  const { model, voice } = useSettings();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [story, setStory] = useState("");
 
   const start = async (form: FormData) => {
     setBusy(true);
@@ -104,7 +106,7 @@ function Describe({ disk, startOver }: { disk: Brought; startOver(): void }) {
       };
       const { id } = await call<{ id: string }>("/api/repairs", {
         method: "POST",
-        body: JSON.stringify({ disk: disk.id, program: form.get("program"), title: form.get("title"), story: form.get("story"), savesNothing: form.get("saves") === "no", ...(plan && { plan }) }),
+        body: JSON.stringify({ disk: disk.id, program: form.get("program"), title: form.get("title"), story, savesNothing: form.get("saves") === "no", ...(plan && { plan }) }),
       });
       location.href = `/repair/${id}`;
     } catch (error) {
@@ -130,7 +132,8 @@ function Describe({ disk, startOver }: { disk: Brought; startOver(): void }) {
           <label><span className="label">What did you call it?</span><input type="text" name="title" required maxLength={80} autoComplete="off" /></label>
           <div className="field">
             <label htmlFor="story"><span className="label">What do you remember about it?</span></label>
-            <textarea id="story" maxLength={2000} name="story" aria-describedby="story-help" />
+            <textarea id="story" maxLength={2000} value={story} onChange={(event) => setStory(event.target.value)} aria-describedby="story-help" />
+            {voice && <Say onWords={(words) => setStory((before) => [before.trim(), words].filter(Boolean).join(" ").slice(0, 2000))} />}
             <p id="story-help">Whose it was, what it did, what you had to type to start it. {model ? "The AI model reads this when it looks for ideas." : "It is shown with the repair."}</p>
           </div>
           <fieldset className="field">

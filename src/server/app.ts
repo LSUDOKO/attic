@@ -15,8 +15,10 @@ import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
 import { Busy, type RepairEvent, Repairs } from "./repairs";
 import type { Settings } from "./settings";
 import { Shelf } from "./shelf";
-import { RepairStore } from "../repair/store";
+import { type RepairRow, RepairStore } from "../repair/store";
 import { readDisk } from "../engine/disk";
+import { MAX_RECORDING, type Voice, VoiceFailed } from "../voice/deepgram";
+import { reportFor } from "../voice/report";
 
 export type AppOptions = {
   settings: Settings;
@@ -24,6 +26,8 @@ export type AppOptions = {
   /** Checks who is signed in. It is asked once, and then the owner has a session here. */
   isOwner(request: Request, address: string | undefined): Promise<boolean>;
   advisorFor?(story: string): RepairOptions["advisor"];
+  /** Speech in and out. Everything works without it. */
+  voice?: Voice | null;
   /** The built page: every path that isn't an API call gets one of these files. */
   page?: Map<string, Response>;
   onFailure?(error: unknown): void;
@@ -71,7 +75,7 @@ export type App = { server: Server<Seat>; repairs: Repairs; shelf: Shelf; live: 
 
 /** The website and its API. One process serves everything that a role needs. */
 export async function startApp(options: AppOptions): Promise<App> {
-  const { settings, workshop, isOwner: signedIn, advisorFor, page, onFailure = () => {}, publicSettings = {} } = options;
+  const { settings, workshop, isOwner: signedIn, advisorFor, voice, page, onFailure = () => {}, publicSettings = {} } = options;
   const root = settings.ATTIC_DATA;
   await mkdir(root, { recursive: true });
   const store = new RepairStore(join(root, "attic.sqlite"));
@@ -145,6 +149,33 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
     const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup) });
     store.setFamilyUrl(id, url);
+  }
+
+  // ---- Voice ----
+
+  async function listen(request: Request): Promise<Response> {
+    if (!voice) return problem(404, "Voice isn't set up here. Type it instead.");
+    const type = request.headers.get("content-type") ?? "";
+    if (!/^audio\/[\w.+-]+(;\s*codecs="?[\w.,-]+"?)?$/.test(type)) return problem(400, "That isn't a recording.");
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_RECORDING) return problem(413, "That recording is too long.");
+    const audio = await request.bytes();
+    if (audio.length === 0) return problem(400, "The recording is empty.");
+    if (audio.length > MAX_RECORDING) return problem(413, "That recording is too long.");
+    return json({ text: await voice.listen(audio, type) });
+  }
+
+  const reportsBeingMade = new Map<string, Promise<unknown>>();
+  /** Read out once, then kept, so many listeners cost no more than one. */
+  async function spokenReport(repair: RepairRow): Promise<Response> {
+    if (!voice || !repair.finishedAt) return problem(404, "There is no spoken report.");
+    const path = join(root, "reports", `${repair.id}.mp3`);
+    if (!(await Bun.file(path).exists())) {
+      const making = reportsBeingMade.get(repair.id) ?? voice.speak(reportFor(repair, store.attempts(repair.id))).then((audio) => Bun.write(path, audio)).finally(() => reportsBeingMade.delete(repair.id));
+      reportsBeingMade.set(repair.id, making);
+      await making;
+    }
+    // A new Bun.file, because the one above remembers that there was nothing.
+    return new Response(Bun.file(path), { headers: { ...HEADERS, "content-type": "audio/mpeg", "cache-control": repair.isPublic ? "public, max-age=3600" : "no-store" } });
   }
 
   // ---- Live updates ----
@@ -227,7 +258,7 @@ export async function startApp(options: AppOptions): Promise<App> {
 
     if (route === "GET /api/settings") {
       const headers: Record<string, string> = cookieOf(request, VISITOR_COOKIE) ? {} : { "set-cookie": newCookie(VISITOR_COOKIE, crypto.randomUUID(), DAY_S) };
-      return json({ ...publicSettings, role: settings.ATTIC_ROLE }, 200, headers);
+      return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE }, 200, headers);
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
     if (route === "GET /api/family") {
@@ -236,10 +267,11 @@ export async function startApp(options: AppOptions): Promise<App> {
       return settings.ATTIC_ROLE !== "desk" && (await file.exists()) ? json({ title: Recipe.parse(await file.json()).title }) : problem(404, "There is no machine at this link.");
     }
 
-    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop))?$/) ?? [];
+    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report))?$/) ?? [];
     if (id && request.method === "GET" && action !== "stop") {
       const repair = await mayRead(id, request);
       if (!repair) return problem(404, "That repair isn't here.");
+      if (action === "report") return spokenReport(repair);
       return action === "events" ? follow(id, request, who) : json({ repair, attempts: store.attempts(id) });
     }
 
@@ -261,6 +293,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (route === "GET /api/owner") return json({ running: repairs.running });
     if (route === "POST /api/disks") return bringDisk(request);
     if (route === "POST /api/repairs") return startRepair(request);
+    if (route === "POST /api/listen") return listen(request);
     if (id && action === "stop" && request.method === "POST") return repairs.stop(id) ? json({}) : problem(409, "That repair isn't running.");
     return problem(404, "There is nothing here.");
   }
@@ -280,6 +313,10 @@ export async function startApp(options: AppOptions): Promise<App> {
         } catch (error) {
           if (error instanceof Refused) return problem(422, error.message);
           if (error instanceof Busy) return problem(409, error.message);
+          if (error instanceof VoiceFailed) {
+            onFailure(error);
+            return problem(502, "The voice service didn't answer. Typing always works.");
+          }
           onFailure(error);
           return problem(500, "Something broke on our side. It has been written down.");
         }
