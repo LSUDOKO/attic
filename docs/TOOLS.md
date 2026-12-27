@@ -16,6 +16,10 @@ Claude Code on the web loads skills from a repo's `.claude/skills` folder, but n
 | `security-and-hardening` | Tasks 4, 8, 11, 16 and 21 |
 | `frontend-design`, `design-taste-frontend` | Tasks 12 to 16. `docs/DESIGN.md` wins if they disagree |
 | `accessibility-engineering`, `webapp-testing` | Task 19 |
+| `clerk-backend-api`, `clerk-react-patterns`, `clerk-testing` | Task 16 |
+| `sentry-get-started`, `sentry-instrument` | Task 18 |
+| `codebase-design`, `ponytail` | Keeping modules small and simple |
+| `code-review` | Your own review before each merge |
 | `benchmark-checklist` | Tasks 10 and 24 |
 | `graphify` | Finding code cheaply once the repo is large |
 
@@ -30,6 +34,10 @@ Claude Code on the web loads skills from a repo's `.claude/skills` folder, but n
 | Sentry | Error reports | Code in task 18, real project in phase D |
 | GitHub Actions, Dependabot | Checks and updates | From the start |
 | Context7 or official docs | Current library facts | Always, before using a library |
+
+## MCP servers
+
+MCP servers set up on the owner's computer don't reach the cloud, and tasks 2 to 19 need none. Connectors turned on in the owner's claude.ai account may appear, but don't depend on them. Use official docs for library facts.
 
 ## Considered and left out
 
