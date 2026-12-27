@@ -26,7 +26,7 @@ Mark a task done by changing `[ ]` to `[x]` in the same PR.
 
 - [x] **11. Server.** Routes, live updates for a repair, health check, limits. *Check:* limits hold under many requests.
 - [x] **12. Design base.** Fonts, colours, grid and components from [DESIGN.md](DESIGN.md). *Check:* contrast and keyboard use.
-- [ ] **13. Live machine.** Screen over WebSocket, keyboard on desktop and phone, reconnect. *Check:* type a record, reload the page, and it is still there.
+- [x] **13. Live machine.** Screen over WebSocket, keyboard on desktop and phone, reconnect. *Check:* type a record, reload the page, and it is still there.
 - [ ] **14. Repair page.** Attempts arrive live, and a rollback rewinds the screen. *Check:* works from a recorded real run.
 - [ ] **15. Home, shelf and proof pages.** *Check:* a visitor with no sign-in opens a program in under a minute.
 - [ ] **16. Owner pages.** Clerk sign-in, upload, story. *Check:* a stranger who is signed in is refused.

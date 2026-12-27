@@ -1,0 +1,125 @@
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { KEY_NAMES } from "../../types";
+import { keyNumber } from "../keys";
+import { useLive } from "../live";
+import { Screen } from "../Screen";
+
+const ENDINGS: Record<string, string> = {
+  "program ended": "The program has ended, as if you had left it for the day. Your work is saved.",
+  "time limit": "The time for this visit is up. Your work is saved.",
+  stopped: "The computer was switched off. Your work is saved.",
+  "opened elsewhere": "You opened another program, so this one was switched off. Your work is saved.",
+  "not answering": "The old program stopped answering. What it saved before that is still there.",
+  crashed: "The computer crashed. What the program saved before that is still there.",
+  "could not start": "The computer did not start.",
+  "could not save": "Attic could not write to the disk, so it switched the computer off. The last changes may be missing.",
+  full: "All computers are in use.",
+};
+
+const TOUCH_KEYS: [string, (typeof KEY_NAMES)[number]][] = [
+  ["Esc", "escape"], ["Tab", "tab"], ["\u2190", "left"], ["\u2191", "up"], ["\u2193", "down"], ["\u2192", "right"], ["Enter", "enter"],
+  ["F1", "f1"], ["F2", "f2"], ["F3", "f3"], ["F4", "f4"], ["F5", "f5"], ["F6", "f6"], ["F7", "f7"], ["F8", "f8"], ["F9", "f9"], ["F10", "f10"],
+];
+const KEY_WORDS: Record<string, string> = { "\u2190": "Left", "\u2191": "Up", "\u2193": "Down", "\u2192": "Right" };
+
+/** A running computer: its screen, and every way to type on it. */
+export function Machine({ query, name, instead }: { query: string; name: string; instead?: ReactNode }) {
+  const { state, picture, ending, savedAt, send, restart } = useLive(query);
+  const area = useRef<HTMLDivElement>(null);
+  const typing = useRef<HTMLTextAreaElement>(null);
+  const down = useRef(new Set<number>());
+  const [focused, setFocused] = useState(false);
+  const live = state === "running" || state === "reconnecting";
+
+  const letGo = () => {
+    for (const key of down.current) send({ type: "hold", key, down: false });
+    down.current.clear();
+  };
+  // A key let go in another window never tells us.
+  useEffect(() => {
+    window.addEventListener("blur", letGo);
+    return () => window.removeEventListener("blur", letGo);
+  });
+  const started = state === "running";
+  // Before the screen is painted, so that the first key a visitor presses isn't lost.
+  useLayoutEffect(() => {
+    if (started) area.current?.focus({ preventScroll: true });
+  }, [started]);
+
+  const onKey = (event: KeyboardEvent, isDown: boolean) => {
+    if (event.code === "Escape" && event.shiftKey) {
+      if (isDown) {
+        letGo();
+        document.getElementById("after-machine")?.focus();
+      }
+      event.preventDefault();
+      return;
+    }
+    const key = keyNumber(event.code);
+    // The Windows and Command keys belong to the visitor's own computer.
+    if (key === null || event.metaKey) return;
+    event.preventDefault();
+    if (isDown && event.repeat) return;
+    if (isDown) down.current.add(key);
+    else down.current.delete(key);
+    send({ type: "hold", key, down: isDown });
+  };
+
+  // Phone keyboards don't say which key was pressed, only what was typed.
+  const onTyped = (event: InputEvent) => {
+    event.preventDefault();
+    if (event.inputType === "deleteContentBackward") send({ type: "key", key: "backspace" });
+    else if (event.inputType === "insertLineBreak") send({ type: "key", key: "enter" });
+    else for (const [i, line] of (event.data ?? "").split("\n").entries()) {
+      if (i > 0) send({ type: "key", key: "enter" });
+      const plain = line.replaceAll("\u2019", "'").replaceAll(/[\u201c\u201d]/g, '"').replace(/[^ -~]/g, "").slice(0, 200);
+      if (plain) send({ type: "text", text: plain });
+    }
+  };
+  useEffect(() => {
+    const box = typing.current!;
+    box.addEventListener("beforeinput", onTyped);
+    return () => box.removeEventListener("beforeinput", onTyped);
+  });
+
+  return (
+    <div className="machine stack">
+      <div
+        ref={area} className="machine-screen" role="application" tabIndex={live ? 0 : -1} aria-label={`${name}, running`} aria-describedby="keys-help"
+        onKeyDown={(event) => onKey(event, true)} onKeyUp={(event) => onKey(event, false)} onFocus={() => setFocused(true)} onBlur={() => (setFocused(false), letGo())}
+        onPointerDown={() => area.current?.focus()}
+      >
+        <Screen name={`What ${name} shows`} quiet full picture={state === "over" || state === "refused" ? null : picture} wait={
+          state === "over" ? ENDINGS[ending ?? ""] ?? "The computer is off."
+          : state === "refused" ? "No computer is free, or the connection failed."
+          : "Switching the computer on..."
+        } />
+      </div>
+      <div className="row machine-status">
+        <p id="keys-help">
+          {live ? (focused ? "Your keyboard types on the old computer. Shift+Esc gives it back to this page." : "Select the screen to type on it.") : "\u00a0"}
+        </p>
+        <p role="status" className="saved">
+          {state === "reconnecting" ? "The connection was lost. Trying again..." : savedAt ? `Your work is saved. ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
+        </p>
+      </div>
+      {(state === "over" || state === "refused") && (
+        <div className="row">
+          <button type="button" onClick={restart}>{state === "over" && ending !== "full" ? "Switch it on again" : "Try again"}</button>
+          {instead}
+        </div>
+      )}
+      <div className="touch" hidden={!live}>
+        {/* The help above changes when the screen loses focus. That would move this button away from the finger. */}
+        <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => typing.current?.focus()}>Show my keyboard</button>
+        <textarea ref={typing} className="typing" aria-label={`Type on ${name}`} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} />
+        <div className="touch-keys" role="group" aria-label="Keys that a phone doesn't have">
+          {TOUCH_KEYS.map(([label, key]) => (
+            <button type="button" className="quiet" key={key} aria-label={KEY_WORDS[label]} onPointerDown={(event) => event.preventDefault()} onClick={() => send({ type: "key", key })}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <span id="after-machine" tabIndex={-1} />
+    </div>
+  );
+}
