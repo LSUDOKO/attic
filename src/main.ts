@@ -1,6 +1,6 @@
-import { join } from "node:path";
 import { modelAdvisor, modelFromEnv } from "./repair/model";
 import { startApp } from "./server/app";
+import { clerkFrom, clerkHost, clerkOwner } from "./server/clerk";
 import { localOwner } from "./server/owner";
 import { buildPage } from "./server/page";
 import { readSettings } from "./server/settings";
@@ -8,18 +8,21 @@ import { localWorkshop } from "./workshop/local";
 
 const settings = readSettings(process.env);
 const model = modelFromEnv(process.env);
+const { keys, missing } = clerkFrom(settings);
 const onFailure = (error: unknown) => console.error("failure:", error instanceof Error ? error.name : typeof error);
 
 const app = await startApp({
   settings,
   workshop: localWorkshop(settings.ATTIC_DATA),
-  isOwner: localOwner(settings),
+  isOwner: keys ? clerkOwner(keys) : localOwner(settings),
   advisorFor: model ? (story) => modelAdvisor({ ...model, story, onProblem: onFailure }) : undefined,
-  page: await buildPage(),
+  page: await buildPage({ signIn: keys ? clerkHost(keys.publishableKey) : undefined }),
   onFailure,
-  publicSettings: { model: model !== null },
+  publicSettings: { model: model !== null, clerkKey: keys?.publishableKey ?? null },
 });
-console.log(`Attic (${settings.ATTIC_ROLE}) is open on port ${app.server.port}. Data is in ${join(settings.ATTIC_DATA)}.`);
+console.log(`Attic (${settings.ATTIC_ROLE}) is open on port ${app.server.port}. Data is in ${settings.ATTIC_DATA}.`);
+if (!keys) console.log(`Sign-in is not set up, so the owner's pages are ${settings.ATTIC_LOCAL_OWNER === "1" && !settings.production ? "open on this computer only" : "shut"}. Missing: ${missing.join(", ")}.`);
+console.log(`Model: ${model ? "on" : "off, known fixes only"}.`);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {

@@ -5,12 +5,13 @@
   "type": "module",
   "license": "GPL-2.0-only",
   "scripts": {
-    "start": "bun src/main.ts",
     "test": "bun test --parallel tests",
     "typecheck": "tsc --noEmit",
     "check": "bun run typecheck && bun run test"
   },
   "dependencies": {
+    "@clerk/backend": "3.41.0",
+    "@clerk/react": "6.22.4",
     "emulators": "8.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { call, Page, Waiting } from "./parts";
 import { HomePage } from "./pages/Home";
+import { OwnerPage } from "./pages/Owner";
 import { ProofPage } from "./pages/Proof";
 import { RepairPage, RepairsPage } from "./pages/Repair";
 import { FamilyPage, PlayPage, ShelfPage } from "./pages/Shelf";
@@ -15,6 +16,7 @@ const PAGES: [RegExp, (part: string) => React.ReactNode][] = [
   [/^\/repair\/([a-f0-9-]{36})$/, (id) => <RepairPage id={id} />],
   [/^\/proof\/([a-f0-9-]{36})$/, (id) => <ProofPage id={id} />],
   [/^\/family\/([a-z0-9-]+)$/, (name) => <FamilyPage name={name} />],
+  [/^\/owner$/, () => <OwnerPage />],
 ];
 
 function App() {
