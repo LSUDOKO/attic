@@ -6,7 +6,19 @@ Give Attic the files from an old disk and tell it what you remember. It works ou
 
 Built for [Fly.io Hack-mas](https://fly.io/hackmas/), December 26, 2026 to January 1, 2027.
 
-> **Status:** early. The plan is in [PLAN.md](PLAN.md), and the build steps are in [docs/TASKS.md](docs/TASKS.md). This page describes the goal, not finished features. It is rewritten in the last step with real results only.
+> **Status:** the whole app runs on one computer. It hasn't run on Fly.io, with a real model or on a real family's disk yet. What is done is ticked in [docs/TASKS.md](docs/TASKS.md). This page is rewritten in the last step with real results only.
+
+## Try it
+
+You need [Bun](https://bun.sh) 1.4.4 or later.
+
+```bash
+bun install --frozen-lockfile
+bun ops/seed-shelf.ts                  # repairs our own two test programs for the shelf
+ATTIC_LOCAL_OWNER=1 bun src/main.ts    # then open http://localhost:8080
+```
+
+For the free old programs on the shelf too, first run `bun corpus/download.ts mined tde bwbasic eliza foxcalc sudoku86 vitetris`. Without a model, Attic uses its known fixes only. All settings are in [.env.example](.env.example), and [docs/SPRITES.md](docs/SPRITES.md) says how to put it on Fly.io.
 
 ## Documents
 

@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { repair } from "../src/repair/loop";
+import { startApp } from "../src/server/app";
+import { readSettings } from "../src/server/settings";
+import { DEFAULT_CONFIG } from "../src/types";
+import { localWorkshop } from "../src/workshop/local";
+import { spriteWorkshop } from "../src/workshop/sprite";
+import { API_VERSION } from "../src/workshop/sprites-api";
+import { LEDGER_PLAN } from "./judging";
+import { programFile } from "./programs";
+
+/** A Bench that really runs, and a stand-in for the Sprites API that answers in the shapes of its published description. */
+let root: string;
+let bench: Awaited<ReturnType<typeof startApp>>;
+let calls: { route: string; body: any; headers: Record<string, string> }[];
+let odd: Record<string, () => Response>;
+let boots: number;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "attic-sprite-"));
+  bench = await startApp({ settings: readSettings({ ATTIC_ROLE: "bench", PORT: "0", ATTIC_DATA: root }), workshop: localWorkshop(root), isOwner: async () => false });
+  [calls, odd, boots] = [[], {}, 0];
+});
+afterEach(async () => {
+  await bench.stop();
+  await rm(root, { recursive: true, force: true });
+});
+
+const events = (...lines: object[]) => new Response(lines.map((line) => JSON.stringify(line)).join("\n") + "\n", { headers: { "content-type": "application/x-ndjson" } });
+/** What a real restore does to the disk, done with a copy. */
+const disks = () => localWorkshop(root);
+const saved = new Map<string, string>();
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  if (url.startsWith("http://bench--attic-bench.sprite.internal/bench/boot")) return Response.json({ boot: `boot-${boots}` });
+  if (url.startsWith("http://bench--attic-bench.sprite.internal")) return fetch(url.replace("http://bench--attic-bench.sprite.internal", `http://localhost:${bench.server.port}`), init);
+  const route = `${init.method} ${new URL(url).pathname.replace("/v1/gateway/custom/c1", "")}`;
+  const body = init.body ? JSON.parse(init.body as string) : null;
+  calls.push({ route, body, headers: init.headers as Record<string, string> });
+  const once = odd[route];
+  if (once) {
+    delete odd[route];
+    return once();
+  }
+  if (route.endsWith("attic-bench/checkpoint")) {
+    saved.set(body.id, await disks().checkpoint(body.id));
+    return events({ type: "info", data: "Creating checkpoint" }, { type: "info", data: `  ID: ${body.id}` });
+  }
+  if (route.endsWith("attic-bench/restore")) {
+    await disks().restore(saved.get(body.id)!);
+    boots++;
+    return events({ type: "info", data: "Restoring" }, { type: "complete" });
+  }
+  if (route.endsWith("/fork")) return events({ type: "fork", sprite_name: body.new_sprite_name });
+  if (route === "GET /v1/sprites/attic-bench/services/bench") return Response.json({ data: { process: { argv: ["bun", "src/main.ts"], cwd: "/home/sprite/attic", env: { ATTIC_ROLE: "bench", ATTIC_DATA: "/data" } } } }, { headers: { "content-type": "application/json" } });
+  if (init.method === "DELETE") return new Response(null, { status: 204 });
+  if (init.method === "GET") return Response.json({ name: "x", url: "https://attic-family-ab12.sprites.app" });
+  return Response.json({});
+}
+const workshop = (more = {}) => spriteWorkshop({ api: "http://sprite.internal/v1/gateway/custom/c1/", benchUrl: "http://bench--attic-bench.sprite.internal/", bench: "attic-bench", send, pollMs: 5, startMs: 2_000, ...more });
+
+test("a whole repair works across two Sprites, with real restores in between", async () => {
+  const shop = workshop();
+  await shop.load([await programFile("FOLDER")]);
+  const { verdict, attempts, stopped } = await repair({ workshop: shop, config: { ...DEFAULT_CONFIG, command: "FOLDER.COM" }, programs: ["FOLDER.COM"], files: ["FOLDER.COM"], plan: LEDGER_PLAN });
+  expect(stopped).toBe("remembers");
+  expect(verdict).toBe("remembers");
+  expect(attempts).toHaveLength(2);
+  expect(calls.filter(({ route }) => route.endsWith("/restore")).length).toBeGreaterThanOrEqual(4);
+  for (const { headers } of calls) {
+    expect(headers["sprites-api-version"]).toBe(API_VERSION);
+    expect(headers.authorization).toBeUndefined();
+  }
+}, 60_000);
+
+test("the family gets a fork that the Desk can't reach, with a secret link", async () => {
+  const shop = workshop();
+  await shop.load([await programFile("LEDGER")]);
+  const name = `ledger-${crypto.randomUUID().replaceAll("-", "")}`;
+  const { url } = await shop.handOver(name, { title: "Ledger", config: { ...DEFAULT_CONFIG, command: "LEDGER.COM" }, answers: [] });
+  expect(url).toBe(`https://attic-family-ab12.sprites.app/family/${name}`);
+  const routes = calls.map(({ route }) => route.replace(/attic-family-\w+/, "FAMILY"));
+  expect(routes).toEqual([
+    "POST /v1/sprites/attic-bench/checkpoint", "POST /v1/sprites/attic-bench/fork", "PUT /v1/sprites/FAMILY", "GET /v1/sprites/attic-bench/services/bench",
+    "DELETE /v1/sprites/FAMILY/services/bench", "PUT /v1/sprites/FAMILY/services/http", "PUT /v1/sprites/FAMILY", "GET /v1/sprites/FAMILY",
+  ]);
+  expect(calls[2]!.body).toEqual({ labels: ["family"] });
+  expect(calls[5]!.body.process).toMatchObject({ argv: ["bun", "src/main.ts"], env: { ATTIC_ROLE: "family", NODE_ENV: "production", ATTIC_DATA: "/data" } });
+  expect(await Bun.file(join(root, "family", name, "recipe.json")).exists()).toBe(true);
+});
+
+test("a full minute is waited for, and a failure after a good start still counts", async () => {
+  odd["POST /v1/sprites/attic-bench/checkpoint"] = () => new Response("{}", { status: 429, headers: { "retry-after": "0" } });
+  await workshop().load([await programFile("LEDGER")]);
+  await workshop().checkpoint("clean");
+  expect(calls).toHaveLength(2);
+  odd["POST /v1/sprites/attic-bench/checkpoint"] = () => events({ type: "info", data: "x" }, { type: "error", code: "storage_failed", error: "LEDGER.DAT could not be read" });
+  expect(workshop().checkpoint("clean")).rejects.toThrow(/failed: storage_failed$/);
+});
+
+test("a Bench that never comes back stops the repair instead of testing the old disk", async () => {
+  const shop = workshop({ startMs: 60 });
+  await shop.load([await programFile("LEDGER")]);
+  odd["POST /v1/sprites/attic-bench/restore"] = () => events({ type: "complete" });
+  expect(shop.restore("v1")).rejects.toThrow("did not come back");
+});
+
+test("the Bench has no pages and no owner, and refuses what it can't read", async () => {
+  const at = `http://localhost:${bench.server.port}`;
+  for (const path of ["/", "/api/settings", "/api/shelf", "/api/repairs", "/api/live?shelf=x"]) expect((await fetch(at + path)).status, path).toBe(404);
+  expect((await fetch(`${at}/bench/run`, { method: "POST", body: "{}" })).status).toBe(400);
+  expect((await fetch(`${at}/bench/change`, { method: "POST", body: JSON.stringify([{ kind: "makeFolder", path: "../X" }]) })).status).toBe(400);
+  const desk = await startApp({ settings: readSettings({ PORT: "0", ATTIC_DATA: join(root, "other") }), workshop: localWorkshop(join(root, "other")), isOwner: async () => true });
+  expect((await fetch(`http://localhost:${desk.server.port}/bench/boot`)).status).toBe(404);
+  await desk.stop();
+});

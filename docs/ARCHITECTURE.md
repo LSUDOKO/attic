@@ -143,8 +143,11 @@ Known limits: a word that a program keeps as "last search" looks the same as a r
 ## Desk to Bench
 
 - The Desk calls the Bench over Fly.io's internal network, using a service grant for the service `bench`.
-- Checkpoint, restore and fork go through the Sprites API. Preferred: a custom API connector for `https://api.sprites.dev`, so the token never touches a Sprite `[CHECK]`. Fallback: a short-lived scoped token that covers only the Bench.
+- Checkpoint, restore and fork go through the Sprites API. A custom API connector for `https://api.sprites.dev` holds the token, so it never touches a Sprite `[CHECK on a real account]`.
 - Restores are limited to 30 a minute. A restore restarts the Sprite, so wait until the service is ready again.
+- `src/server/bench.ts` is all that the Bench answers: `GET /bench/boot`, and `POST /bench/load`, `/change`, `/run` and `/hand-over`. It has no pages. `boot` changes at every start, which is how the Desk sees that a restore is over.
+- The family gets a fork of the Bench with another label, so the Desk can't reach it any more.
+- The `sprite` version is written from Fly.io's published API description and tested against a stand-in. It hasn't run on a Sprite yet.
 - Hide this behind one interface with two versions, `local` and `sprite`:
 
 ```ts
@@ -168,8 +171,9 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/settings`, `/api/shelf` | anyone | Public settings and programs |
 | `GET /api/repairs`, `/api/repairs/:id` | anyone, public repairs only | The attempts, with screens |
 | `GET /api/repairs/:id/events` | same | New attempts as they happen (server-sent events) |
+| `GET /api/repairs/:id/report` | same, with voice set up | The report as speech, made once |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
-| `POST /api/session`, `/api/disks`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, start or stop a repair |
+| `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
 
 Limits: 300 requests and 20 new computers a minute for each address, 500 visits a day, 6 computers at once, one computer and 10 minutes for each visitor, 60 keys a second, 6 open update streams. A request that changes something must come from our own page. A computer saves its disk every few seconds and when everybody has left.
 
@@ -179,7 +183,7 @@ Limits: 300 requests and 20 new computers a minute for each address, 500 visits 
 |---|---|
 | An old file carries a virus | It runs only in the emulator, on a Sprite whose network rules deny everything |
 | Zip bombs, `../` paths | Limits: 50 MB in total, 2,000 files, 8.3 names, no links, no path escapes |
-| A visitor reaches private data | The Desk serves visitors only shelf programs. Family data exists only on the Family Sprite |
+| A visitor reaches private data | The Desk serves visitors only shelf programs. The repaired disk is on the Family Sprite. The attempts of a private repair stay on the Desk, for the owner only |
 | A visitor runs up the bill | One machine per visitor, a 10-minute limit, a daily cap, then recorded playback |
 | Screen text runs as code in the page | Always render as text |
 | Owner pages open to anyone | Clerk session **and** a match with `ATTIC_OWNER_ID`. With no keys set, owner pages stay shut in production |
