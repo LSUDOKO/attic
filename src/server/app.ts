@@ -6,10 +6,11 @@ import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { changedOriginals, type Checksums, keepOriginals } from "../intake/originals";
 import { ProofPlan } from "../repair/proof";
 import { answersOf, type Outcome, type RepairOptions } from "../repair/loop";
-import { firstConfig, KEY_NAMES } from "../types";
+import { type DiskFile, firstConfig, KEY_NAMES } from "../types";
 import type { Workshop } from "../workshop";
 import { Recipe } from "../workshop";
 import { DISK_FOLDER, familyFolder, RECIPE_FILE } from "../workshop/local";
+import { dbfToCsv } from "../export/dbf";
 import { benchApi } from "./bench";
 import { DailyCap, RateLimit } from "./limits";
 import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
@@ -217,16 +218,27 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   // ---- The live machine ----
 
+  /** The long random name is the key to this machine. A wrong one says nothing about what exists. */
+  async function familyMachine(name: string): Promise<{ folder: string; recipe: Recipe } | null> {
+    if (settings.ATTIC_ROLE === "desk" || !FAMILY_NAME.test(name)) return null;
+    const folder = familyFolder(root, name);
+    const file = Bun.file(join(folder, RECIPE_FILE));
+    return (await file.exists()) ? { folder: join(folder, DISK_FOLDER), recipe: Recipe.parse(await file.json()) as Recipe } : null;
+  }
+
+  function takeHome({ path, contents }: DiskFile, asCsv: boolean): Response {
+    const name = path.split("/").at(-1)!.replace(/[^\w.$~!#%&()@^{}-]/g, "_");
+    return new Response(asCsv ? dbfToCsv(contents) : (contents as BodyInit), {
+      headers: { ...HEADERS, "cache-control": "no-store", "content-type": asCsv ? "text/csv; charset=utf-8" : "application/octet-stream", "content-disposition": `attachment; filename="${asCsv ? name.replace(/\.\w+$/, ".csv") : name}"` },
+    });
+  }
+
   async function seatFor(url: URL, request: Request, who: string): Promise<Seat | Response> {
     const keys = new RateLimit(MAX_KEYS_PER_SECOND, 1_000);
     const family = url.searchParams.get("family");
     if (family !== null) {
-      // The long random name is the key to this machine. A wrong one says nothing about what exists.
-      if (settings.ATTIC_ROLE === "desk" || !FAMILY_NAME.test(family)) return problem(404, "There is no machine at this link.");
-      const folder = familyFolder(root, family);
-      const file = Bun.file(join(folder, RECIPE_FILE));
-      if (!(await file.exists())) return problem(404, "There is no machine at this link.");
-      return { folder: join(folder, DISK_FOLDER), recipe: Recipe.parse(await file.json()) as Recipe, limitMs: FAMILY_LIMIT_MS, who: family, keys };
+      const machine = await familyMachine(family);
+      return machine ? { ...machine, limitMs: FAMILY_LIMIT_MS, who: family, keys } : problem(404, "There is no machine at this link.");
     }
     const visitor = cookieOf(request, VISITOR_COOKIE);
     const slug = url.searchParams.get("shelf") ?? "";
@@ -262,10 +274,15 @@ export async function startApp(options: AppOptions): Promise<App> {
       return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE }, 200, headers);
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
-    if (route === "GET /api/family") {
-      const name = url.searchParams.get("name") ?? "";
-      const file = Bun.file(join(familyFolder(root, FAMILY_NAME.test(name) ? name : "-"), RECIPE_FILE));
-      return settings.ATTIC_ROLE !== "desk" && (await file.exists()) ? json({ title: Recipe.parse(await file.json()).title }) : problem(404, "There is no machine at this link.");
+    if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
+      const machine = await familyMachine(url.searchParams.get("name") ?? "");
+      if (!machine) return problem(404, "There is no machine at this link.");
+      if (path === "/api/family") return json({ title: machine.recipe.title });
+      const { files } = await readDisk(machine.folder);
+      if (path.endsWith("files")) return json(files.map(({ path, contents }) => ({ path, size: contents.length, table: /\.dbf$/i.test(path) })));
+      // Looked up in the list of what is on the disk, so no path can lead anywhere else.
+      const file = files.find((each) => each.path === url.searchParams.get("path"));
+      return file ? takeHome(file, url.searchParams.get("as") === "csv") : problem(404, "That file isn't on this disk.");
     }
 
     const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report))?$/) ?? [];
