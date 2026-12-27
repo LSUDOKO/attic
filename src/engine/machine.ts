@@ -19,6 +19,10 @@ const CALL_LIMIT_MS = 10_000;
 const BOOT_LIMIT_MS = 20_000;
 const POLL_MS = 50;
 const SETTLED_MS = 600;
+// Some programs work for a while before they draw anything.
+const BLANK_MS = 5_000;
+const LAST_WORDS_MS = 1_000;
+const PROMPT = /^[A-Z]:\\[^<>|"\n]*>/m;
 
 export class MachineGone extends Error {
   constructor(readonly reason: StopReason) {
@@ -35,6 +39,10 @@ export class Machine {
   private lastId = 0;
   private lastFrame: Frame | null = null;
   private reason: StopReason | null = null;
+  private shells = 0;
+  private shellsBeforeKeys: number | null = null;
+  /** A DOS prompt was on the screen at any moment that we looked. */
+  promptSeen = false;
   readonly gone: Promise<StopReason>;
 
   private constructor(timeLimitMs: number) {
@@ -80,8 +88,12 @@ export class Machine {
   }
 
   async look(): Promise<{ phase: Phase; frame: Frame }> {
-    const { phase, frame } = await this.call("look", { unlessHash: this.lastFrame?.hash });
-    if (frame) this.lastFrame = frame;
+    const { phase, shells, frame } = await this.call("look", { unlessHash: this.lastFrame?.hash });
+    this.shells = shells;
+    if (frame) {
+      this.lastFrame = frame;
+      this.promptSeen ||= PROMPT.test(frame.text ?? "");
+    }
     return { phase, frame: this.lastFrame! };
   }
 
@@ -92,6 +104,12 @@ export class Machine {
     return { text, width, height, png: Buffer.from(png).toString("base64"), at: Math.round(performance.now() - this.startedAt) };
   }
 
+  /** Whether the program started COMMAND.COM since our first key. Many programs do it once at start-up, to clear the screen. */
+  async openedDos(): Promise<boolean> {
+    await this.look();
+    return this.shellsBeforeKeys !== null && this.shells > this.shellsBeforeKeys;
+  }
+
   async text(): Promise<string | null> {
     return (await this.look()).frame.text;
   }
@@ -99,8 +117,10 @@ export class Machine {
   /** Waits until the text appears. Returns false when it doesn't, or when the program ends first. */
   async waitForText(wanted: string, timeoutMs = 5_000): Promise<boolean> {
     const has = (frame: Frame) => frame.text?.includes(wanted) ?? false;
-    const { frame } = await this.until(timeoutMs, ({ phase, frame }) => has(frame) || phase === "ended");
-    return has(frame);
+    const { phase, frame } = await this.until(timeoutMs, ({ phase, frame }) => has(frame) || phase === "ended");
+    if (phase !== "ended" || has(frame)) return has(frame);
+    // The screen is drawn a moment after the program wrote its last words.
+    return has((await this.settle(LAST_WORDS_MS)).frame);
   }
 
   /** Waits until the screen has stopped changing, or the time is up. */
@@ -121,6 +141,7 @@ export class Machine {
   /** Does one step. Returns false only when a `waitFor` never came true. */
   async press(step: KeyStep): Promise<boolean> {
     if (step.type === "waitFor") return this.waitForText(step.text);
+    this.shellsBeforeKeys ??= this.shells;
     const strokes = strokesFor(step);
     await this.call("press", { strokes }, CALL_LIMIT_MS + strokes.length * 100);
     return true;
@@ -129,9 +150,11 @@ export class Machine {
   /** Waits for the program's first steady screen, answering the questions we know on the way. */
   async launch(answers: Answer[], timeoutMs = 8_000): Promise<{ phase: Phase; settled: boolean }> {
     const open = [...answers];
-    const end = performance.now() + timeoutMs;
+    const began = performance.now();
+    const end = began + timeoutMs;
     for (;;) {
       const state = await this.settle(Math.max(0, end - performance.now()));
+      if (state.frame.text?.trim() === "" && state.phase !== "ended" && performance.now() - began < BLANK_MS) continue;
       const next = open.findIndex((answer) => state.frame.text?.includes(answer.whenScreenHas));
       if (next < 0 || state.phase === "ended") return { phase: state.phase, settled: state.settled };
       for (const key of open.splice(next, 1)[0]!.keys) await this.press(key);

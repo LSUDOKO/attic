@@ -5,8 +5,11 @@ export const USER_FOLDER = "C";
 export const HELPER_FOLDER = "SYS";
 export const STARTED = "STARTED";
 export const ENDED = "ENDED";
+/** One byte for each time a program opened DOS. See watch.asm. */
+export const SHELLS = "SHELLS";
 
 // sti / hlt / jmp back. Runs once the program has ended, so nobody ever gets a DOS prompt.
+export const WATCH_PROGRAM = await Bun.file(new URL("./watch.com", import.meta.url)).bytes();
 export const HALT_PROGRAM = new Uint8Array([0xfb, 0xf4, 0xeb, 0xfc]);
 
 const onOff = (value: boolean) => (value ? "true" : "false");
@@ -22,7 +25,7 @@ export function dosboxConf(config: MachineConfig, folders: string[] = []): strin
     "[autoexec]", "@echo off", `mount c ${USER_FOLDER}`, `mount y ${HELPER_FOLDER}`,
     ...folders.map((folder) => `mkdir C:\\${dos(folder)}`),
     ...Object.entries(config.env).map(([name, value]) => `set ${name}=${value}`),
-    "c:", ...(config.workDir ? [`cd \\${dos(config.workDir)}`] : []),
+    "Y:\\WATCH.COM", "c:", ...(config.workDir ? [`cd \\${dos(config.workDir)}`] : []),
     ...(config.loadfix ? ["loadfix"] : []),
     "cls", `echo.>Y:\\${STARTED}`,
     config.command.endsWith(".BAT") ? `call ${command}` : command,
