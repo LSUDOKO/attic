@@ -6,7 +6,7 @@ import evaluation from "../../docs/evaluation.json";
 import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { changedOriginals, type Checksums, keepOriginals } from "../intake/originals";
 import { ProofPlan } from "../repair/proof";
-import { answersOf, type Outcome, type RepairOptions } from "../repair/loop";
+import { answersOf, LIMITS, type Outcome, type RepairOptions } from "../repair/loop";
 import { type DiskFile, firstConfig, KEY_NAMES } from "../types";
 import type { Workshop } from "../workshop";
 import { Recipe } from "../workshop";
@@ -40,6 +40,11 @@ export type AppOptions = {
 
 const VISIT_LIMIT_MS = 10 * 60_000;
 const FAMILY_LIMIT_MS = 4 * 60 * 60_000;
+/** The numbers on the limits page. */
+const publicLimits = ({ ATTIC_VISITS_PER_DAY, ATTIC_MACHINES }: Settings) => ({
+  visitMinutes: VISIT_LIMIT_MS / 60_000, familyHours: FAMILY_LIMIT_MS / 3_600_000, visitsPerDay: ATTIC_VISITS_PER_DAY, machines: ATTIC_MACHINES,
+  attempts: LIMITS.attempts, repairMinutes: LIMITS.minutes,
+});
 const VISITOR_COOKIE = "attic-visitor";
 const OWNER_COOKIE = "attic-owner";
 const DAY_S = 24 * 60 * 60;
@@ -308,7 +313,7 @@ export async function startApp(options: AppOptions): Promise<App> {
 
     if (route === "GET /api/settings") {
       const headers: Record<string, string> = cookieOf(request, VISITOR_COOKIE) ? {} : { "set-cookie": newCookie(VISITOR_COOKIE, crypto.randomUUID(), DAY_S) };
-      return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE }, 200, headers);
+      return json({ ...publicSettings, voice: Boolean(voice), role: settings.ATTIC_ROLE, limits: publicLimits(settings) }, 200, headers);
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
     if (route === "GET /api/results") return json(evaluation);

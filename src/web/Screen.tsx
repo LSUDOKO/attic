@@ -38,7 +38,7 @@ export function Screen({ picture, wait, shape = { width: 640, height: 400 }, mar
         </div>
       )}
       {!picture && <div className="wait">{wait}</div>}
-      {picture?.text && <pre className="hidden" aria-label={name} tabIndex={quiet ? undefined : -1}>{readable(picture.text)}</pre>}
+      {picture?.text && <pre className="hidden" aria-label={name} tabIndex={quiet ? undefined : -1}>{readable(picture.text) || "The screen is empty."}</pre>}
       {children}
     </div>
   );

@@ -27,6 +27,7 @@ export function Page({ title, children, menu = true }: { title: string; children
         <p>Attic's licence is GPL-2.0, because it is built on the <code>emulators</code> package from js-dos.</p>
         {/* A family's own disk is not on the shelf, and it is not free to share. */}
         {menu && <p>Every program on the shelf is free to share, and its licence is shown there.</p>}
+        <p><a href="/about">What Attic keeps, and its limits</a></p>
       </footer>
     </>
   );

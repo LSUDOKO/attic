@@ -2,15 +2,14 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import type { Attempt } from "../../repair/loop";
 import type { RepairRow, RepairSummary } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
-import { changeInWords, restingScreen, STOPPED } from "../../repair/words";
-import { asPicture, DECIDED, firstScreen, lastScreen, type Moment, momentsFor, NOTHING_YET, type RepairEvent, type Trying, whatHappened, withEvent } from "../attempts";
+import { restingScreen, STOPPED } from "../../repair/words";
+import { asPicture, captionFor, DECIDED, failuresIn, firstScreen, lastScreen, momentsFor, NOTHING_YET, playedAt, positionOf, type RepairEvent, secondsToPlay, type Trying, whatHappened, whatWasTried, withEvent } from "../attempts";
 import { Hear } from "../Say";
 import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
 import { useSettings } from "../settings";
 
 type Told = { repair: RepairRow; attempts: Attempt[] };
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function RepairPage({ id }: { id: string }) {
   const { data, problem } = useLoaded<Told>(`/api/repairs/${id}`);
@@ -42,12 +41,16 @@ function Repair({ id, told }: { id: string; told: Told }) {
   }, [id, wasFinished]);
 
   const item = useLoaded<ShelfItem[]>("/api/shelf").data?.find((each) => each.repairId === id);
-  const player = usePlayer(state.attempts, wasFinished ? state.attempts.length : 0);
-  const repair = state.finished ?? told.repair;
-  const settled = player.done === state.attempts.length;
-  const current = state.attempts[Math.min(player.done, state.attempts.length - 1)];
-  const shot = !current ? null : player.moment ? (player.moment.show === "nothing" ? null : player.moment.show === "first" ? firstScreen(current) : lastScreen(current)) : restingScreen(best(state.attempts) ?? current);
-  const tagged = player.done + (player.moment?.tag ? 1 : 0);
+  const { attempts, finished } = state;
+  const player = usePlayer(attempts, wasFinished ? attempts.length : 0);
+  const repair = finished ?? told.repair;
+  const settled = player.done === attempts.length;
+  // Someone who opened a finished repair, or asked to see it again, already knows how it ends.
+  const known = settled || wasFinished || player.again;
+  const current = settled ? best(attempts) ?? attempts.at(-1) : attempts[player.done];
+  const { moment } = player;
+  const shot = !current ? null : !moment ? restingScreen(current) : moment.show === "nothing" ? null : moment.show === "first" ? firstScreen(current) : lastScreen(current);
+  const shown = attempts.slice(0, player.done + (moment?.tag ? 1 : 0));
 
   return (
     <div className="stack-wide">
@@ -55,35 +58,47 @@ function Repair({ id, told }: { id: string; told: Told }) {
         <h1>{repair.title}</h1>
         {repair.story && <blockquote className="story">{repair.story}</blockquote>}
         <div className="row">
-          {repair.verdict && settled ? <Result verdict={repair.verdict} /> : <span className="result" data-tone="now">{wasFinished ? "Playing the recording" : "Working on it"}</span>}
-          {settled && wasFinished && <p>Recorded from a real repair on {new Date(repair.startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.</p>}
+          {finished && settled && repair.verdict ? <Result verdict={repair.verdict} />
+            : finished && settled ? <span className="result" data-tone="now">Not finished</span>
+            : <span className="result" data-tone="now">{wasFinished || player.again ? "Playing the recording" : "Working on it"}</span>}
+          {finished && known && <p>Recorded from a real repair on {new Date(repair.startedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.</p>}
         </div>
-        {settled && repair.stopped && <p>{whyStopped(repair.stopped)}</p>}
+        {finished && known && repair.stopped && <p>{whyStopped(repair.stopped)}</p>}
         <div className="row">
-          {settled && (repair.familyUrl || item) && <a className="button" href={repair.familyUrl ?? `/play/${item!.slug}`}>Use it</a>}
-          {settled && state.attempts.some((attempt) => attempt.proof) && <a href={`/proof/${id}`}>See the proof</a>}
-          {settled && wasFinished && state.attempts.length > 0 && <button type="button" className="quiet" onClick={player.replay}>Watch the repair</button>}
-          {!settled && <button type="button" className="quiet" onClick={player.skip}>Skip to the end</button>}
-          {!state.finished && <Stop id={id} onProblem={setProblem} />}
+          {finished && known && (repair.familyUrl || item) && <a className="button" href={repair.familyUrl ?? `/play/${item!.slug}`}>Use it</a>}
+          {known && attempts.some((attempt) => attempt.proof) && <a href={`/proof/${id}`}>See the proof</a>}
+          {!finished && <Stop id={id} onProblem={setProblem} />}
         </div>
-        {voice && settled && state.finished && <Hear address={`/api/repairs/${id}/report`} />}
-        {lost && !state.finished && <Waiting>The connection was lost. Trying again...</Waiting>}
+        {/* Only the owner can open a private repair. */}
+        {finished && known && !repair.isPublic && <Next repair={repair} />}
+        {voice && finished && known && <Hear address={`/api/repairs/${id}/report`} />}
+        {lost && !finished && <Waiting>The connection was lost. Trying again...</Waiting>}
         {problem && <Problem>{problem}</Problem>}
       </header>
 
       <div className="repair">
         <div className="repair-screen">
-          <div className={player.moment?.show === "rewind" ? "rewinding" : undefined} style={{ animationDuration: `${player.moment?.ms ?? 0}ms` }} key={player.moment?.show === "rewind" ? `back-${player.done}` : "screen"}>
-            <Screen name={`Screen of attempt ${current?.number ?? 1}`} picture={asPicture(shot)} wait={player.moment ? "" : state.trying ? "Starting the computer..." : "No picture was taken."} />
+          <div
+            className={moment?.show === "rewind" ? "rewinding" : undefined} key={moment?.show === "rewind" ? `back-${player.done}` : "screen"}
+            style={{ animationDuration: `${moment?.ms ?? 0}ms`, animationPlayState: player.paused ? "paused" : "running" }}
+          >
+            <Screen name={`Screen of attempt ${current?.number ?? 1}`} picture={asPicture(shot)} wait={moment ? "" : state.trying ? "Starting the computer..." : "No picture was taken."} />
           </div>
-          <p className="caption">{caption(player.moment, current, settled)}</p>
+          {current && (
+            <div className="playing">
+              <p className="label" role="status">{positionOf(current, finished ? attempts.length : null)}{settled && (!finished ? ", the best so far" : attempts.length > 1 && current.verdict !== "dead" && ", the best one")}</p>
+              <p className="caption">{captionFor(current, moment?.show ?? (current.verdict === "dead" ? "last" : "first"))}</p>
+            </div>
+          )}
+          {finished && attempts.length > 0 && <Controls player={player} attempts={attempts} />}
         </div>
-        <section aria-label="Attempts">
+        <section className="stack" aria-label="Attempts">
+          {finished && attempts.length > 0 && <h2 className="label">{countOf(attempts)}{attempts.length > 1 && " Newest first."}</h2>}
           <ol className="tags plain" aria-live="polite">
             {state.trying && settled && <TryingTag trying={state.trying} />}
-            {state.attempts.slice(0, tagged).toReversed().map((attempt) => <Tag key={attempt.number} attempt={attempt} />)}
+            {shown.toReversed().map((attempt) => <Tag key={attempt.number} attempt={attempt} />)}
           </ol>
-          {state.attempts.length === 0 && !state.trying && <Waiting>{state.finished ? "No attempt was made." : "Waiting for the first attempt..."}</Waiting>}
+          {attempts.length === 0 && !state.trying && <Waiting>{finished ? "No attempt was made." : "Waiting for the first attempt..."}</Waiting>}
         </section>
       </div>
     </div>
@@ -94,50 +109,106 @@ const whyStopped = (stopped: NonNullable<RepairRow["stopped"]>) =>
   stopped === "interrupted" ? "Attic was restarted during this repair, so it never finished." : stopped === "failed" ? "Something broke on Attic's side, so this repair never finished." : STOPPED[stopped];
 const best = (attempts: Attempt[]) => attempts.findLast((attempt) => attempt.kept);
 
-function caption(moment: Moment | null, attempt: Attempt | undefined, settled: boolean) {
-  if (moment?.show === "rewind") return "Rolling back to the clean machine";
-  if (moment?.show === "nothing") return "\u00a0";
-  if (moment?.show === "first") return "Its first screen";
-  if (settled && attempt) return "The best attempt";
-  return attempt ? `Attempt ${attempt.number}` : "\u00a0";
+const triesIn = (attempts: Attempt[]) => (attempts.length === 1 ? "the attempt" : attempts.length === 2 ? "both attempts" : `all ${attempts.length} attempts`);
+function countOf(attempts: Attempt[]) {
+  const back = attempts.filter(({ kept }) => !kept).length;
+  return `${attempts.length} attempt${attempts.length === 1 ? "" : "s"}, ${back === 0 ? "none" : back} rolled back.`;
 }
+
+/** What the owner can do when a repair fell short. */
+function Next({ repair: { verdict, stopped } }: { repair: RepairRow }) {
+  if (verdict === "remembers" || stopped === "nothing to save") return null;
+  return (
+    <section className="frame stack form">
+      <h2 className="label">What you can do now</h2>
+      {stopped === "no way to check saving" ? (
+        <p>Use it, and write down which keys save a record and which keys find it again. Then bring the disk again and put them under “I know which keys save a record”.</p>
+      ) : stopped === "interrupted" || stopped === "failed" ? (
+        <p>Your original files were not changed. Bring the disk again to start a new repair.</p>
+      ) : stopped === "stopped by the owner" ? (
+        <p>Bring the disk again when you want to go on. A new repair starts from the first attempt.</p>
+      ) : (
+        <p>Read the last words on the screen of each attempt. If they name a file that is missing, look for it on your other disks. If the disk holds more than one program, bring it again and choose another one.</p>
+      )}
+      <p><a href="/owner">Bring the disk again</a></p>
+    </section>
+  );
+}
+
+type Player = ReturnType<typeof usePlayer>;
 
 /** Plays attempts one after another, live ones as they arrive. */
 function usePlayer(attempts: Attempt[], startAt: number) {
   const [done, setDone] = useState(startAt);
   const [step, setStep] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [again, setAgain] = useState(false);
   const attempt = attempts[done];
-  const failuresBefore = attempts.slice(0, done).filter(({ verdict }) => verdict === "dead").length;
-  const moments = attempt ? momentsFor(attempt, failuresBefore).filter(({ show }) => show !== "rewind" || !calm()) : [];
+  const moments = attempt ? momentsFor(attempt, failuresIn(attempts.slice(0, done))) : [];
   const moment = moments[step] ?? null;
   const ms = moment?.ms;
   const last = step === moments.length - 1;
   useEffect(() => {
-    if (ms === undefined) return;
+    if (ms === undefined || paused) return;
     const timer = setTimeout(() => {
       setStep(last ? 0 : step + 1);
       if (last) setDone(done + 1);
     }, ms);
     return () => clearTimeout(timer);
-  }, [done, step, ms, last]);
-  const jump = (to: number) => {
-    setStep(0);
+  }, [done, step, ms, last, paused]);
+  const jump = (to: number, still: boolean) => {
+    const target = attempts[to];
+    setStep(still && target ? playedAt(target) : 0);
     setDone(to);
+    setPaused(still && target !== undefined);
   };
-  return { done, moment, replay: () => jump(0), skip: () => jump(attempts.length) };
+  return {
+    done, moment, paused, again,
+    replay: () => (setAgain(true), jump(0, false)),
+    /** Shows one attempt and waits there. */
+    show: (at: number) => jump(at, true),
+    skip: () => jump(attempts.length, false),
+    pause: () => setPaused(true),
+    goOn: () => setPaused(false),
+  };
+}
+
+function Controls({ player, attempts }: { player: Player; attempts: Attempt[] }) {
+  const { done, paused } = player;
+  const playing = done < attempts.length;
+  // The same button all the time, so that the keyboard doesn't lose its place when the playing starts.
+  const main = useRef<HTMLButtonElement>(null);
+  const used = useRef(false);
+  useEffect(() => {
+    // The other buttons go away at the end, and one of them may have had the keyboard.
+    if (used.current && !playing && document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+  }, [playing]);
+  return (
+    <div className="row" role="group" aria-label="The recording" onClick={() => void (used.current = true)}>
+      <button type="button" className="quiet" ref={main} onClick={!playing ? player.replay : paused ? player.goOn : player.pause}>{!playing ? "Watch the repair" : paused ? "Play on" : "Pause"}</button>
+      {playing ? (
+        <>
+          <button type="button" className="quiet" aria-label="Previous attempt" aria-disabled={done === 0} onClick={() => done > 0 && player.show(done - 1)}>Previous</button>
+          <button type="button" className="quiet" aria-label="Next attempt" aria-disabled={done === attempts.length - 1} onClick={() => done < attempts.length - 1 && player.show(done + 1)}>Next</button>
+          <button type="button" className="quiet" onClick={player.skip}>Skip to the end</button>
+        </>
+      ) : <p className="caption">Plays {triesIn(attempts)} in about {secondsToPlay(attempts)} seconds. The waiting is left out.</p>}
+    </div>
+  );
 }
 
 function Tag({ attempt }: { attempt: Attempt }) {
+  const { kept, change, verdict, decidedBy } = attempt;
   return (
-    <li className="tag panel">
+    <li className={kept ? "tag panel" : "tag frame"}>
       <div className="tag-head">
-        <h2 className="label">Attempt {attempt.number}</h2>
-        <Result verdict={attempt.verdict} />
+        <h3>Attempt {attempt.number}</h3>
+        <Result verdict={verdict} />
       </div>
-      <p><strong>{attempt.change ? `${changeInWords(attempt.change)}.` : attempt.decidedBy === "start" ? "Started it as it is." : "Tried a new way to save a record."}</strong></p>
-      {attempt.decidedBy !== "start" && <p>{DECIDED[attempt.decidedBy]}: {attempt.reason}</p>}
+      <p><strong>{whatWasTried(attempt)}</strong></p>
+      {decidedBy !== "start" && <p>{DECIDED[decidedBy]}: {attempt.reason}</p>}
       <p>{whatHappened(attempt)}</p>
-      <p className="label">{attempt.kept ? (attempt.verdict === "dead" && attempt.change ? "Kept: it got further" : attempt.change ? "Kept" : "This is where Attic began") : "Rolled back"}, {(attempt.tookMs / 1000).toFixed(1)} s</p>
+      <p className="label">{!kept ? "\u00ab Rolled back to how it was before" : verdict === "dead" && change ? "Kept: it got further" : change ? "Kept" : decidedBy === "start" ? "This is where Attic began" : "Kept"}, {(attempt.tookMs / 1000).toFixed(1)} s</p>
     </li>
   );
 }
@@ -146,10 +217,10 @@ function TryingTag({ trying }: { trying: Trying }) {
   return (
     <li className="tag panel">
       <div className="tag-head">
-        <h2 className="label">Attempt {trying.number}</h2>
+        <h3>Attempt {trying.number}</h3>
         <span className="result" data-tone="now">Trying</span>
       </div>
-      <p><strong>{trying.change ? changeInWords(trying.change) : trying.decidedBy === "start" ? "Starting it as it is" : "Trying a new way to save a record"}</strong></p>
+      <p><strong>{whatWasTried(trying)}</strong></p>
       {trying.decidedBy !== "start" && <p>{DECIDED[trying.decidedBy]}: {trying.reason}</p>}
     </li>
   );
