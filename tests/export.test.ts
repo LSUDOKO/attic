@@ -92,6 +92,14 @@ test("whoever has the family's link can take the files home, and a table as a sp
   expect((await get(`/api/family/file?name=${NAME}&path=NOTE.TXT&as=csv`)).status).toBe(422);
 });
 
+test("the family's page shows what the owner remembered about the program", async () => {
+  const { get, root } = await family();
+  expect(await (await get(`/api/family?name=${NAME}`)).json()).toEqual({ title: "The shop", story: null });
+  const recipe = join(root, "family", NAME, "recipe.json");
+  await Bun.write(recipe, JSON.stringify({ ...(await Bun.file(recipe).json()), story: "Dad typed every bill into this." }));
+  expect(await (await get(`/api/family?name=${NAME}`)).json()).toEqual({ title: "The shop", story: "Dad typed every bill into this." });
+});
+
 test("nothing outside the family's disk can be fetched, and nothing without the link", async () => {
   const { get } = await family();
   for (const path of ["../recipe.json", "DATA/../../recipe.json", "/etc/passwd", "DATA", "", "MISSING.TXT", "%2e%2e/recipe.json"]) {

@@ -53,12 +53,13 @@ export function PlayPage({ slug }: { slug: string }) {
 }
 
 export function FamilyPage({ name }: { name: string }) {
-  const { data, problem } = useLoaded<{ title: string }>(`/api/family?name=${encodeURIComponent(name)}`);
+  const { data, problem } = useLoaded<{ title: string; story: string | null }>(`/api/family?name=${encodeURIComponent(name)}`);
   return (
     <Page title={data?.title ?? "Your computer"} menu={false}>
       {problem ? <div className="stack"><h1>No computer here</h1><Problem>{problem}</Problem></div> : !data ? <Waiting>Finding your disk...</Waiting> : (
         <div className="stack">
           <h1>{data.title}</h1>
+          {data.story && <blockquote className="story">{data.story}</blockquote>}
           <Machine query={`family=${encodeURIComponent(name)}`} name={data.title} />
           <Files name={name} />
           <p>Anyone with this link can open this computer. Keep it in the family.</p>

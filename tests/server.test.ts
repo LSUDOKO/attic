@@ -79,7 +79,7 @@ describe("the site", () => {
     expect((await follow(site, id)).filter((event) => event.type === "attempt")).toHaveLength(2);
 
     const name = repair.familyUrl.split("/").pop();
-    expect(await (await site.get(`/api/family?name=${name}`)).json()).toEqual({ title: "The shop" });
+    expect(await (await site.get(`/api/family?name=${name}`)).json()).toMatchObject({ title: "The shop" });
     const page = await connect(site, `family=${name}`, {});
     await page.shows("SHOP LEDGER");
     await page.close();
