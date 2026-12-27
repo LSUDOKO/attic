@@ -14,7 +14,7 @@ const LEDGERS = ["shop-ledger", "shop-ledger-too-fast"];
 const SHOWN = ["mined", "tde", "bwbasic", "eliza", "foxcalc", "sudoku86", "vitetris"];
 
 /** The only settings that go to a Sprite. All are public values or limits. Keys stay in connectors. */
-const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
+const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "ATTIC_MEMORY_PRIVATE", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
 const GATEWAY = "http://sprite.internal/v1/gateway";
 
 export type DeployOptions = {
@@ -112,6 +112,8 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   };
   const model = address("anthropic");
   const voice = address("deepgram");
+  const memory = address("pinecone");
+  const box = address("box");
 
   await install(DESK);
   const shelf = await run(DESK, "ls ~/attic-data/shelf 2>/dev/null || true");
@@ -119,7 +121,7 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
     say(`${DESK}: repairing the programs for the shelf. This takes some minutes.`);
     // One at a time, because one command may take ten minutes at most.
     for (const name of [...SHOWN, ...LEDGERS]) {
-      const seeded = `cd ~/attic && export ATTIC_DATA="$HOME/attic-data" && ${LEDGERS.includes(name) ? "" : `${BUN} corpus/download.ts ${name} && `}${BUN} ops/seed-shelf.ts ${name}`;
+      const seeded = `cd ~/attic && export ATTIC_DATA="$HOME/attic-data"${memory ? ` ATTIC_PINECONE_URL="${memory}"` : ""} && ${LEDGERS.includes(name) ? "" : `${BUN} corpus/download.ts ${name} && `}${BUN} ops/seed-shelf.ts ${name}`;
       // One program less is no reason to have no site.
       say(await run(DESK, seeded).then((text) => text.trim().split("\n").at(-1)!, () => `${name}: could not be added`));
     }
@@ -132,6 +134,7 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
     ATTIC_ROLE: "desk", ATTIC_URL: site,
     ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`, ATTIC_SPRITES_API: `${GATEWAY}/${connection.provider}/${connection.id}`,
     ...(model && { ATTIC_MODEL_URL: model }), ...(voice && { ATTIC_VOICE_URL: voice }),
+    ...(memory && { ATTIC_PINECONE_URL: memory }), ...(box && { ATTIC_BOX_URL: box }),
   });
   await run(DESK, `curl -fsS -m 30 http://bench--${BENCH}.sprite.internal/bench/boot`);
   say(`${DESK}: can reach the Bench`);
@@ -141,7 +144,7 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   if (!health.ok) throw new Error(`The site answered ${health.status}.`);
   say(`Open: ${url}`);
   const without = [
-    !model && "a connector for Anthropic", !env.ATTIC_MODEL?.trim() && "ATTIC_MODEL", !voice && "a connector for Deepgram", !env.CLERK_PUBLISHABLE_KEY?.trim() && "Clerk", !env.SENTRY_DSN?.trim() && "Sentry",
+    !model && "a connector for Anthropic", !env.ATTIC_MODEL?.trim() && "ATTIC_MODEL", !voice && "a connector for Deepgram", !memory && "a connector for Pinecone", !box && "a connector for Box", !env.CLERK_PUBLISHABLE_KEY?.trim() && "Clerk", !env.SENTRY_DSN?.trim() && "Sentry",
     !env.ATTIC_IP_HEADER?.trim() && "ATTIC_IP_HEADER, so all visitors share one limit",
   ].filter(Boolean);
   if (without.length > 0) say(`Still without: ${without.join("; ")}.`);

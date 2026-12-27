@@ -27,6 +27,19 @@ The script:
 5. repairs the shelf programs on the Desk, the first time only
 6. opens the Desk to the public and prints its address
 
+### Two more connectors, if you want them
+
+**Not tried yet.** The steps come from Fly.io's connector list and Pinecone's documents, read December 27, 2026. Do this before the first `ops/deploy.ts`, because the shelf is repaired only once and its repairs are what fill the memory.
+
+In the Fly.io dashboard, select the organization, then Sprites, Connectors, Add connector. For each one, open its access settings, turn "Allow all sprites" off, set the Sprite label to `desk` and save. `ops/deploy.ts` finds the connectors by itself and gives their addresses to the Desk.
+
+- **Pinecone**, the repair memory. Paste a Pinecone API key that can list, describe, read and write indexes. In Pinecone, create a document index called `attic-memory` whose schema is `{"fields": {"failure": {"type": "string", "embed": {}}}}`. The embedding can't be added to an index later. Only shelf repairs use the memory. `ATTIC_MEMORY_PRIVATE=1` in `.env` lets the disks you bring use it too, and then the last screen of a failed run, which can hold names, goes to Pinecone.
+- **Box**, "Send the files to Box". Continue with Box and approve file access. This gives read and write access to everything in that Box account, not to one folder, so use an account that has nothing else in it. One upload can be 50 MiB at most.
+
+**The Box button does not show on Fly.io yet.** Families open their page on the Family Sprite, which has the label `family`, no internet and no connector. To change that, `handOver` in `src/workshop/sprite.ts` must give it `ATTIC_BOX_URL`, and the connector must allow the label `family`. Then every family's Sprite could read that whole Box account. That is the owner's decision, so it isn't done.
+
+To check on a Sprite: `sprite-env connectors find box` and `sprite-env connectors find pinecone` print an example call. Compare the paths with the constants at the top of `src/export/box.ts` and `src/repair/memory.ts`.
+
 Run it again to put up a newer version. What is saved on the Desk stays. When a key or connector is missing, it says so at the end, and Attic works without that part.
 
 After the first time, put the printed address in Clerk as an allowed origin. If you use your own domain, set `ATTIC_URL` to it and run the script again.
@@ -78,5 +91,9 @@ The same actions over HTTP use `https://api.sprites.dev/v1` with the header `Spr
 3. How long does a restore take before the service answers again?
 4. Does a Sprite fall asleep in the middle of a long repair? The Bench has an open request from the Desk during each run, and the docs say an open connection keeps it awake. Not seen for real.
 5. Which header holds a visitor's own address on a Sprite's public link? The docs we read don't say. Until we know, `ATTIC_IP_HEADER` stays empty and all visitors share one limit. Never guess here: a header that a visitor can write themselves would switch the limits off.
+
+6. Which paths does the Box connector take? Box itself uses two addresses, one for folders and one for uploads.
+7. Does the Pinecone connector pass `/indexes/attic-memory/namespaces/repairs/documents/…` on? Its page names `/indexes/NAME/…` and document operations, but not this whole path.
+8. Can a Sprite with all outgoing traffic denied still reach the connector gateway? The docs we read don't say.
 
 Decided: relatives have no Fly.io account, so the Family Sprite is public and a long random name in the link lets them in. Our own server checks it.

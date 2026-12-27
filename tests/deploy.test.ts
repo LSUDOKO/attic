@@ -6,7 +6,7 @@ const TOKEN = "org-token-that-must-stay-home";
 const PRIVATE = { ANTHROPIC_API_KEY: "model-key", DEEPGRAM_API_KEY: "voice-key", ATTIC_SPRITES_TOKEN: TOKEN, ATTIC_LOCAL_OWNER: "1" };
 
 /** A stand-in for Fly.io that answers in the shapes of its published description. */
-function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "", offline = true } = {}) {
+function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "", offline = true, providers = ["anthropic"] } = {}) {
   const calls: { route: string; body: any; text: string }[] = [];
   const send = async (url: string, init: RequestInit): Promise<Response> => {
     const { pathname } = new URL(url);
@@ -18,7 +18,7 @@ function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "",
     if (route === "POST /v1/sprites") return (sprites[body.name] = { labels: body.labels }, Response.json({}, { status: 201 }));
     if (route === `GET /v1/sprites/${name}`) return sprites[name] ? Response.json({ name, ...sprites[name], url: `https://${name}-b35zb.sprites.app/` }) : Response.json({ code: "not_found" }, { status: 404 });
     if (route.startsWith("GET /v1/sprites/")) return Response.json({ data: { runtime: { ready: true } } });
-    if (route === "GET /v1/oauth/connections") return Response.json({ connections: [{ id: "c-model", provider: "anthropic" }] });
+    if (route === "GET /v1/oauth/connections") return Response.json({ connections: providers.map((provider) => ({ id: provider === "anthropic" ? "c-model" : `c-${provider}`, provider })) });
     if (route.endsWith("custom_api")) return Response.json({ connection: { id: "c-sprites", provider: "custom_api" } }, { status: 201 });
     if (route.endsWith("/exec")) {
       const failed = body.command.includes("! curl") && !offline;
@@ -48,6 +48,25 @@ test("only the Desk is public, and only the Desk can reach the Bench", async () 
     ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`,
     ATTIC_SPRITES_API: "http://sprite.internal/v1/gateway/custom_api/c-sprites", ATTIC_MODEL_URL: "http://sprite.internal/v1/gateway/anthropic/c-model",
   });
+});
+
+test("each connector's address goes to the Desk only, and the shelf is repaired with the memory", async () => {
+  const cloud = fly({ providers: ["deepgram", "pinecone", "box"] });
+  await cloud.start({ ATTIC_MEMORY_PRIVATE: "1" });
+  const gateway = "http://sprite.internal/v1/gateway";
+  expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env).toMatchObject({
+    ATTIC_VOICE_URL: `${gateway}/deepgram/c-deepgram`, ATTIC_PINECONE_URL: `${gateway}/pinecone/c-pinecone`, ATTIC_BOX_URL: `${gateway}/box/c-box`, ATTIC_MEMORY_PRIVATE: "1",
+  });
+  const bench = cloud.calls.filter(({ route }) => route.includes(BENCH));
+  expect(bench.some(({ text }) => /PINECONE|ATTIC_BOX/.test(text))).toBe(false);
+  const seeds = cloud.calls.filter(({ text }) => text.includes("seed-shelf"));
+  expect(seeds.length).toBeGreaterThan(0);
+  expect(seeds.every(({ body }) => body.command.includes(`ATTIC_PINECONE_URL="${gateway}/pinecone/c-pinecone"`))).toBe(true);
+  expect(cloud.said.at(-1)).not.toMatch(/Pinecone|Box/);
+  const without = fly();
+  await without.start();
+  expect(without.said.at(-1)).toContain("a connector for Pinecone; a connector for Box");
+  expect(without.calls.some(({ text }) => /PINECONE|ATTIC_BOX/.test(text))).toBe(false);
 });
 
 test("the Bench loses the internet before it runs anything", async () => {

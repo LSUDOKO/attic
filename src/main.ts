@@ -1,3 +1,5 @@
+import { boxFromEnv } from "./export/box";
+import { memoryFromEnv } from "./repair/memory";
 import { modelAdvisor, modelFromEnv } from "./repair/model";
 import { startApp } from "./server/app";
 import { clerkFrom, clerkHost, clerkOwner } from "./server/clerk";
@@ -19,6 +21,9 @@ const onFailure = (error: unknown) => {
   report(error);
 };
 
+const box = boxFromEnv(process.env);
+const memory = memoryFromEnv(process.env, fetch, onFailure);
+
 const { ATTIC_BENCH_URL: benchUrl, ATTIC_BENCH_SPRITE: bench, ATTIC_SPRITES_API: api, ATTIC_SPRITES_TOKEN: token } = settings;
 if (settings.ATTIC_ROLE === "desk" && !(benchUrl && bench && api)) throw new Error("A desk needs ATTIC_BENCH_URL, ATTIC_BENCH_SPRITE and ATTIC_SPRITES_API.");
 
@@ -28,13 +33,15 @@ const app = await startApp({
   isOwner: keys ? clerkOwner(keys) : localOwner(settings),
   advisorFor: model ? (story) => modelAdvisor({ ...model, story, onProblem: onFailure }) : undefined,
   voice,
+  memory,
+  box,
   page: await buildPage({ signIn: keys ? clerkHost(keys.publishableKey) : undefined, errors: settings.SENTRY_DSN && new URL(settings.SENTRY_DSN).host }),
   onFailure,
   publicSettings: { model: model !== null, clerkKey: keys?.publishableKey ?? null, sentryDsn: settings.SENTRY_DSN ?? null },
 });
 console.log(`Attic (${settings.ATTIC_ROLE}) is open on port ${app.server.port}. Data is in ${settings.ATTIC_DATA}.`);
 if (!keys) console.log(`Sign-in is not set up, so the owner's pages are ${settings.ATTIC_LOCAL_OWNER === "1" && !settings.production ? "open on this computer only" : "shut"}. Missing: ${missing.join(", ")}.`);
-console.log(`Model: ${model ? "on" : "off, known fixes only"}. Voice: ${voice ? "on" : "off"}. Error reports: ${settings.SENTRY_DSN ? "on" : "off"}.`);
+console.log(`Model: ${model ? "on" : "off, known fixes only"}. Voice: ${voice ? "on" : "off"}. Repair memory: ${memory ? "on" : "off"}. Box: ${box ? "on" : "off"}. Error reports: ${settings.SENTRY_DSN ? "on" : "off"}.`);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {

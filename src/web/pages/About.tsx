@@ -72,6 +72,11 @@ export function AboutPage() {
           <p>An error in the page is reported straight from your browser to Sentry.</p>
         </Part>
 
+        <Part title="Memory and Box">
+          <p>The owner can connect two more services. Both are off until they do.</p>
+          <p>With a memory, Attic writes down the last words on a failed screen and the change that got past it, and looks up similar failures in later repairs. This goes to Pinecone. Unless the owner allows more, only repairs of the public shelf programs are sent, and nothing from a disk the owner brought.</p>
+          <p>With Box, the family's page has a button that sends the files on their disk to the owner's Box account. Nothing goes until someone presses it.</p>
+        </Part>
         <Part title="What Attic can't do">
           <ul className="stack">
             <li>It runs DOS programs only. It recognises Windows programs, and says that it can't run them yet.</li>

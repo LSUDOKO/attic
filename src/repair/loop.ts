@@ -2,13 +2,14 @@ import { type Change, type Evidence, isBetter, type MachineConfig, type RunJob, 
 import { type Answer, isDiskChange, type Workshop } from "../workshop";
 import { type Fix, guesses, knownFixes, type Situation } from "./fixes";
 import { judge } from "./judge";
+import { failureIn, lessonsFrom, type Memory } from "./memory";
 import { Proof, type ProofPlan, type ProofRound } from "./proof";
 
 export const LIMITS = { attempts: 12, minutes: 10 };
 const PROBE_RUN_MS = 45_000;
 const LEAST_USEFUL_MS = 3_000;
 
-export type DecidedBy = "start" | "known-fix" | "guess" | "model" | "owner";
+export type DecidedBy = "start" | "known-fix" | "memory" | "guess" | "model" | "owner";
 
 export type Attempt = {
   number: number;
@@ -46,6 +47,8 @@ export type RepairOptions = {
   /** The owner says it never saved anything, as with many games. Then `responds` is as good as it gets. */
   savesNothing?: boolean;
   advisor?: Advisor;
+  /** What earlier repairs learned. Pass it through `memoryFor`, because it sends the old screen away. */
+  memory?: Memory;
   /** Turned off only to measure what a program does with the default settings. */
   useKnownFixes?: boolean;
   limits?: { attempts: number; minutes: number };
@@ -82,7 +85,7 @@ function fingerprint(setup: Setup, plan: ProofPlan | null): string {
 
 /** Try, judge, roll back or keep, and try again, until the program remembers or a limit is reached. */
 export async function repair(options: RepairOptions): Promise<Outcome> {
-  const { workshop, programs, files, advisor, signal, useKnownFixes = true, limits = LIMITS } = options;
+  const { workshop, programs, files, advisor, memory, signal, useKnownFixes = true, limits = LIMITS } = options;
   const deadline = performance.now() + limits.minutes * 60_000;
   const timeLeft = () => deadline - performance.now();
   const clean = await workshop.checkpoint("clean machine");
@@ -93,9 +96,13 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
   const attempts: Attempt[] = [];
   const tried = new Set<string>();
   const failures = new Set<string>();
+  const remembered = new Map<string, Change[]>();
+  let memoryWorks = true;
   // Runs leave their own keys and words in the program's data, so the disk always ends up clean, with only the kept changes.
   const finish = async (stopped: StopReason): Promise<Outcome> => {
     await prepare(setup);
+    // Not waited for. What was learned is worth nothing to this repair.
+    if (memory && best && best.verdict !== "dead") void memory.learn(lessonsFrom(attempts, files));
     return { verdict: best?.verdict ?? "dead", setup, attempts, stopped };
   };
 
@@ -159,8 +166,10 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
       const known = knownFixes(situation).find(isNew);
       if (known) return { ...known, decidedBy: "known-fix", plan: null };
     }
+    const stop = AbortSignal.any([AbortSignal.timeout(Math.max(1, Math.round(timeLeft()))), ...(signal ? [signal] : [])]);
+    const change = (await recall(from, stop)).find((change) => isNew({ change, reason: "" }));
+    if (change) return { decidedBy: "memory", reason: "An earlier repair that ended on a screen like this one kept this change.", change, plan: null };
     if (advisor) {
-      const stop = AbortSignal.any([AbortSignal.timeout(Math.max(1, Math.round(timeLeft()))), ...(signal ? [signal] : [])]);
       const needsPlan = from.verdict !== "dead";
       // An idea that was already tried gets one more chance to be a new one.
       for (let asked = 0; asked < 2; asked++) {
@@ -176,6 +185,18 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
       if (guess) return { ...guess, decidedBy: "guess", plan: null };
     }
     return null;
+  }
+
+  /** Asked once for each failure. After one problem it is left alone, so it can't use up the time. */
+  async function recall(from: Attempt, stop: AbortSignal): Promise<Change[]> {
+    const failure = memory && memoryWorks && from.verdict === "dead" ? failureIn(from, files) : null;
+    if (!memory || !failure) return [];
+    if (!remembered.has(failure)) {
+      const found = await memory.recall(failure, stop);
+      memoryWorks = found !== null;
+      remembered.set(failure, found ?? []);
+    }
+    return remembered.get(failure)!.map((change) => (change.kind === "set" && change.field === "env" ? { ...change, value: { ...setup.config.env, ...change.value } } : change));
   }
 }
 
