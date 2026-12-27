@@ -98,13 +98,15 @@ th, td { text-align: left; padding: var(--col) calc(var(--col) * 2) var(--col) 0
 .machine-screen { width: 100vw; margin-inline: calc(50% - 50vw); background: var(--black); }
 html { overflow-x: clip; }
 .machine-screen { position: relative; outline: 0; }
-.machine-screen:focus::after { content: ""; position: absolute; inset: 0; border: 4px solid var(--yellow); pointer-events: none; }
+/* Above and below only. At the sides it would cover the first letters of a screen as wide as the window. */
+.machine-screen:focus::after { content: ""; position: absolute; inset: -4px 0; border-block: 4px solid var(--yellow); pointer-events: none; }
 .machine-status { justify-content: space-between; min-height: 32px; }
 .touch-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 16px; }
 .touch-keys button { padding: 16px 4px; }
 .typing { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; font-size: 16px; }
 .touch { position: relative; }
 @media (hover: hover) and (pointer: fine) { .touch { display: none; } }
+@media not ((hover: hover) and (pointer: fine)) { #keys-help { display: none; } }
 
 /* Pages */
 .hero, .rounds { display: grid; gap: calc(var(--row) * 2) calc(var(--col) * 4); align-items: start; }
