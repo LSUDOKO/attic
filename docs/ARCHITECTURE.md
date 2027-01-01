@@ -11,19 +11,18 @@ flowchart LR
   GW --> Model["AI model"]
   GW --> Voice["Deepgram"]
   GW --> Memory["Pinecone"]
-  GW -->|"checkpoint, restore, fork"| API["Sprites API"]
-  API -->|"checkpoint, restore"| Bench
-  API -->|"fork of the Bench, when the program answers or remembers"| Family["Family Sprite<br>the family's own copy"]
+  Desk -->|"checkpoint, restore, with a service grant"| Bench
+  Bench -.->|"fork, not on the live site"| Family["Family Sprite<br>the family's own copy"]
   FamilyUser([Family]) -->|"long secret link"| Family
 ```
 
-This is the design on Fly.io. It hasn't run there yet. So far everything has run on one computer, as `ATTIC_ROLE=all`.
+The Desk and the Bench run on Fly.io like this. The Family Sprite is built and tested against a stand-in only. On one computer everything runs as `ATTIC_ROLE=all`.
 
 One Bun program with three roles, chosen by `ATTIC_ROLE`.
 
 | Role | Does | Internet | Connectors | URL |
 |---|---|---|---|---|
-| `desk` | Website, repair loop, attempt log, the owner's originals. Also runs the shelf programs for visitors | Yes | Model, Deepgram, Pinecone, Sprites API | Public, with owner pages behind sign-in |
+| `desk` | Website, repair loop, attempt log, the owner's originals. Also runs the shelf programs for visitors | Yes | Model, Deepgram, Pinecone, Box | Public, with owner pages behind sign-in |
 | `bench` | Runs the old computer being repaired | None | None | None, internal only |
 | `family` | Runs the repaired computer for the family | None | None | Open to anyone who has the link. A long random name in it is the only lock |
 
@@ -164,7 +163,7 @@ Anyone may pick a word and watch Attic save it in a shelf program, throw the com
 
 ## Repair memory and Box
 
-Both are optional, and off until a connector is set up. Neither has run against the real service. Both are tested against a stand-in.
+Both are optional, and off until a connector is set up. Box has run for real, with a whole round on January 1, 2027. Pinecone holds the index on the live site, and its lookups are tested against a stand-in.
 
 **Memory** (`src/repair/memory.ts`, Pinecone). It keeps two things, in two namespaces of one index:
 
@@ -199,11 +198,11 @@ Asking sends the old screen away just as storing does, so a private repair does 
 ## Desk to Bench
 
 - The Desk calls the Bench over Fly.io's internal network, using a service grant for the service `bench`.
-- Checkpoint, restore and fork go through the Sprites API. A custom API connector for `https://api.sprites.dev` holds the token, so it never touches a Sprite. We have not run this on a real account yet.
+- Checkpoint and restore go through `sprite-env`, Fly.io's own command in every Sprite, with one service grant for each. There is no token. The gateway refuses a connector for the Sprites API. Fork and the family's Sprite still need that API, so they are off on Fly.io.
 - Restores are limited to 30 a minute. A restore restarts the Sprite, so wait until the service is ready again.
 - `src/server/bench.ts` is all that the Bench answers: `GET /bench/boot`, and `POST /bench/load`, `/change`, `/run` and `/hand-over`. It has no pages. `boot` changes at every start, which is how the Desk sees that a restore is over.
 - The family gets a fork of the Bench with another label, so the Desk can't reach it any more.
-- The `sprite` version is written from Fly.io's published API description and tested against a stand-in. It hasn't run on a Sprite yet.
+- The `sprite` version runs on the live site. Its tests use a stand-in that answers like the real one did.
 - Hide this behind one interface with two versions, `local` and `sprite`:
 
 ```ts

@@ -58,7 +58,11 @@ Run it again to put up a newer version. What is saved on the Desk stays. When a 
 
 After the first time, put the printed address in Clerk as an allowed origin. If you use your own domain, set `ATTIC_URL` to it and run the script again.
 
-Checked so far: the order and contents of every call, against a stand-in in `tests/deploy.test.ts`, and the install and start commands for real in an empty home folder. **Not checked:** the whole script against Fly.io.
+Run for real on January 1, 2027, the first time and as an update. An update takes one to three minutes, mostly for sending 2 MB. The shelf stays. Three things were different from what we had read, and are in `tests/deploy.test.ts` now:
+
+- Stopping a service that isn't there answers 200, with `service_not_found` inside the list.
+- Stopping a service on a Sprite that sleeps fails with `sprite_not_running`, so the script wakes it first.
+- The gateway refuses a custom API connector for the Sprites API: "blocked: base URL targets the Sprites API itself". A Sprite controls another one with a service grant instead: `sprite.checkpoint` and `sprite.restore`, called with `sprite-env sprite checkpoint NAME ID`. That needs no token at all.
 
 Going over $5 in a month bills the whole month from the first cent. Check usage daily.
 
@@ -100,11 +104,15 @@ The same actions over HTTP use `https://api.sprites.dev/v1` with the header `Spr
 
 ## Open questions
 
-1. Does the gateway pass our `Sprites-Api-Version` header and the long answers of a fork through? The docs say a custom API connector takes any HTTP API with a token, so `ops/deploy.ts` makes one.
-2. With all outgoing traffic denied, can the Bench still answer the Desk?
-3. How long does a restore take before the service answers again?
-4. Does a Sprite fall asleep in the middle of a long repair? The Bench has an open request from the Desk during each run, and the docs say an open connection keeps it awake. Not seen for real.
-5. Can a Sprite with all outgoing traffic denied still reach the connector gateway? The docs we read don't say.
+1. A Family Sprite needs a fork, new labels and a public address. Grants cover the fork only. Until there is a way without a token on the Desk, `ATTIC_SPRITES_API` stays empty and no family Sprite is made.
+2. Can a Sprite with all outgoing traffic denied still reach the connector gateway? The docs we read don't say.
+
+## Answered by our own Sprites, January 1, 2027
+
+- With all outgoing traffic denied, the Bench still answers the Desk.
+- A save takes 0.35 seconds. A restore takes 2.8 seconds, and the service answers 0.3 seconds later.
+- The Bench stays awake during a repair, and sleeps by itself afterwards.
+- The first deploy, with eleven programs repaired, an update, a Box round and our checks cost about 2.3 cents together, by Fly.io's own usage numbers.
 
 ## Answered by others
 
