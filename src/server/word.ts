@@ -93,6 +93,8 @@ export class WordRuns {
     };
 
     const keys = forAnyLength(plan);
+    // A busy computer may draw the word a moment after the last key, so the last step waits for it. Nothing types it there.
+    const open = { ...keys, open: [...keys.open, { type: "waitFor" as const, text: word }] };
     const typedAt = keys.save.findIndex(hasToken);
     let computers = 0;
     /** Each call is a new computer that gets nothing but the disk. */
@@ -116,12 +118,12 @@ export class WordRuns {
     let result: Pick<WordRun, "state" | "answer">;
     try {
       await writeChanges(folder, { ...disk, deleted: [] });
-      const round = await playRound(run, { config: recipe.config, answers: recipe.answers, probe: false }, keys, word);
+      const round = await playRound(run, { config: recipe.config, answers: recipe.answers, probe: false }, open, word);
       const wasThere = round.save.screens.slice(0, typedAt + 1).some(({ text }) => text?.toUpperCase().includes(word));
       if (round.failed && since() >= this.limitMs) result = { state: "stopped", answer: `It took longer than ${this.limitMs / 1000} seconds, so Attic stopped. That says nothing about the program.` };
       // A slow or broken computer of ours looks the same as a frozen program, so nothing is said about the program.
       else if ((round.open ?? round.save).hung) result = { state: "stopped", answer: "The old computer stopped answering, so Attic could not finish. That says nothing about the program. Try again." };
-      else if (round.failed) result = { state: "not-found", answer: `Attic did not find “${word}”. ${round.failed}` };
+      else if (round.failed) result = { state: "not-found", answer: `Attic did not find “${word}”. ${round.open?.stepsDone === keys.open.length && !round.open.hung && !round.open.exitedToPrompt ? "The word was not on the screen after the restart." : round.failed}` };
       else if (wasThere) result = { state: "not-found", answer: `“${word}” was on the screen before Attic typed it, so this proves nothing. Try another word.` };
       else result = { state: "found", answer: `Attic found “${word}” on a new computer that got nothing but the disk. The program really saved it.` };
     } catch (error) {

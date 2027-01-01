@@ -135,13 +135,13 @@ summary { cursor: pointer; min-height: 48px; padding: 12px 0; line-height: 24px;
 .hero .story { max-width: 38ch; font-size: 20px; line-height: 1.55; }
 @media (min-width: 900px) {
   .hero { min-height: min(820px, 94vh); }
-  .hero-scene { object-position: 72% 50%; position: absolute; inset: 0; }
+  .hero-scene { object-position: 72% 0; position: absolute; inset: 0; }
   .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(42 13 31 / .92), rgb(42 13 31 / .74) 34%, transparent 62%); }
   .hero-words { grid-area: 1 / 1; z-index: 1; align-self: center; width: min(1232px, 100% - 64px); margin: 110px auto 72px; }
   .hero-words > * { max-width: 560px; }
 }
 @media (max-width: 899px) {
-  .hero-scene { grid-area: auto; aspect-ratio: 1; object-position: 78% 50%; }
+  .hero-scene { grid-area: auto; height: auto; aspect-ratio: 1; object-position: 80% 50%; margin-top: 76px; mask: linear-gradient(transparent, #000 22% 88%, transparent); }
   .hero-words { padding: 8px 16px 40px; }
 }
 
