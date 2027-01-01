@@ -31,6 +31,9 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 | The owner can delete a repair with its disk and the family's copy, and nothing of another repair goes | [src/server/app.ts](src/server/app.ts) | `bun test tests/delete.test.ts` | `everything about a repair goes, and nothing about another one` |
 | Only the owner can send a brought disk to Box, as it was brought (stand-in for Box) | [src/server/app.ts](src/server/app.ts) | `bun test tests/box.test.ts` | `the owner can send the disk as it was brought, and nobody else can` |
 | Whoever has the family link can take the files home, and nobody else can | [src/server/app.ts](src/server/app.ts) | `bun test tests/export.test.ts` | `nothing outside the family's disk can be fetched, and nothing without the link` |
+| A visitor's own word is typed, saved and found again on a new computer, and a word that isn't there is never called found | [src/server/word.ts](src/server/word.ts) | `bun test tests/word.test.ts` | `a word that isn't there is never called found` |
+| A Box round mends a new disk, puts the result next to it and leaves the original alone (stand-in for Box) | [src/server/rounds.ts](src/server/rounds.ts) | `bun test tests/rounds.test.ts` | `a zip in the folder comes back mended, with a report, and a second round does nothing` |
+| A family's disk in Box is never shown to visitors, and only the owner starts a round | [src/server/rounds.ts](src/server/rounds.ts) | `bun test tests/rounds.test.ts` | `a family's own disk is never shown, whatever it is called` |
 
 ## Fly.io, against a stand-in only
 
@@ -74,5 +77,5 @@ On our machine that gives `dead -> responds -> remembers`, in up to 5 minutes.
 3. Without a model, someone has to tell Attic which keys save a record. If nobody does, it stops at `responds`.
 4. A word that a program keeps as its "last search" looks the same as a saved record, so the proof could be fooled that way.
 5. A program that opens DOS while it saves can't be proved, even if it is honest.
-6. Sign-in, voice and error reports have never met the real services.
+6. Sign-in, voice, error reports, the repair memory and Box have never met the real services.
 7. DOS programs only. The mouse and sound have not been tested.

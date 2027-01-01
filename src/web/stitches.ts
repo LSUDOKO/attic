@@ -116,7 +116,7 @@ export function band(x: number, y: number, motif: Motif, ground: string, lines: 
 }
 
 /** From the darkest to the lightest colour of an old screen: the warm colours that the site shows instead. */
-export const TONES = [[0.165, 0.063, 0.125], [0.47, 0.1, 0.2], [0.88, 0.5, 0.26], [1, 0.84, 0.62], [1, 0.98, 0.957]] as const;
+export const TONES = [[0.165, 0.063, 0.125], [0.47, 0.1, 0.2], [0.9, 0.58, 0.38], [1, 0.9, 0.78], [1, 0.98, 0.957]] as const;
 export const LIGHT = [0.3, 0.5, 0.2] as const;
 const warm = new Map<number, string>();
 function inWool(colour: number): string {
