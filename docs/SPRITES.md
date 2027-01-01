@@ -38,6 +38,18 @@ In the Fly.io dashboard, select the organization, then Sprites, Connectors, Add 
 
 **Two Box buttons.** The owner sees "Keep the old disk safe in Box" on a repair page. It runs on the Desk, which has the connector, so it is the one that works on Fly.io. It sends the files as they were brought. The family's own button, "Send the files to Box", shows only when everything runs on one computer: a Family Sprite has the label `family`, no internet and no connector. Giving it one would let every family's Sprite read that whole Box account, so we don't.
 
+**Box rounds on a schedule.** Drop old disks into the folder "Attic" in Box, and let Fly.io start a round once a day. `ops/deploy.ts` doesn't set this up, because each run wakes the Sprites and costs money. **Not tried yet.**
+
+```bash
+fly sprites automations create -o my-org attic-desk box-round --cron '0 2 * * *' --timezone UTC \
+  --exec --after sleep_if_woken --timeout 45m -- /bin/sh -c 'cd ~/attic && ATTIC_DATA="$HOME/attic-data" PORT=8080 ~/.bun/bin/bun ops/box-round.ts'
+fly sprites automations run -o my-org attic-desk box-round   # once, now
+```
+
+- The timeout is 5 minutes when you leave it out, which is too short. A round stops by itself after 30.
+- The command doesn't get the settings of the service, so it needs `ATTIC_DATA` and `PORT`.
+- It prints numbers and no names, and ends with an error when the round did.
+
 To check on a Sprite: `sprite-env connectors find box` and `sprite-env connectors find pinecone` print an example call. Compare the paths with the constants at the top of `src/export/box.ts` and `src/repair/memory.ts`.
 
 Run it again to put up a newer version. What is saved on the Desk stays. When a key or connector is missing, it says so at the end, and Attic works without that part.
@@ -100,6 +112,12 @@ Read on January 1, 2027 in public projects that say they run on Sprites. We have
 |---|---|---|
 | Which header holds a visitor's own address? | `Fly-Client-IP`. 45 requests with 45 made-up values all counted as one address, so Fly.io replaces what a visitor sends. `ops/deploy.ts` uses it | [alleyboss](https://github.com/crypto-mma/alleyboss) |
 | Which paths does the Box connector take? | Folders at `/2.0/folders`, uploads at `/upload/files/content`. `/upload/api/2.0` does not work | [cant-open](https://github.com/anudeep-bonagiri/cant-open), [second-take](https://github.com/KingClaszzz/second-take), [undodo](https://github.com/Akarshkushwaha/undodo) |
+| What does the Box connector let a Sprite do? | Read and add: `GET /2.0/folders/0/items` answers 200. `DELETE` of a file or folder, `PUT /2.0/files/ID` (a shared link) and `POST /2.0/collaborations` answer 403. Attic only reads and adds | [tattle](https://github.com/Prashant-thakur77/tattle), `docs/evidence/box-limits.json` |
+| Does the Box connector ever stop for a moment? | Its sign-in can lapse for up to a minute, and then it answers 401. Attic asks again 5 times, over half a minute | [tattle](https://github.com/Prashant-thakur77/tattle), `tattle/desk/store.py` |
+| How does Box list a folder? | `GET /2.0/folders/ID/items?fields=id,type,name,sha1,size&limit=&offset=` gives `entries` and `total_count`. A page can hold fewer entries than the limit, so go on by the limit until `total_count` | [Box](https://developer.box.com/reference/get-folders-id-items), [tattle](https://github.com/Prashant-thakur77/tattle) |
+| How does a download from Box arrive? | `GET /2.0/files/ID/content` answers 302 to another address, and the client follows it. Not known: whether the gateway follows it by itself. Both work for Attic | [Box](https://developer.box.com/reference/get-files-id-content), [tattle](https://github.com/Prashant-thakur77/tattle) |
+| What does Box say when a name is taken? | 409, for a folder and for a file. Attic then uses another folder name | [tattle](https://github.com/Prashant-thakur77/tattle) |
+| Can a schedule run a command on a Sprite and let it sleep again? | `automations create … --exec --after sleep_if_woken --timeout 45m`. One scheduled run on January 1, 2027 ended with exit 0 | [tattle](https://github.com/Prashant-thakur77/tattle), `docs/evidence/woke.json` |
 | Does the Pinecone connector pass the Documents API on? | Yes, at `/indexes/NAME/namespaces/SPACE/documents/…` | [undodo](https://github.com/Akarshkushwaha/undodo), [krampus](https://github.com/mg-mg-mg/krampus) |
 
 Decided: relatives have no Fly.io account, so the Family Sprite is public and a long random name in the link lets them in. Our own server checks it.
