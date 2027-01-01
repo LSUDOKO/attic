@@ -1,5 +1,6 @@
 import type { Server, ServerWebSocket } from "bun";
-import { mkdir, rm } from "node:fs/promises";
+import { timingSafeEqual } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import evaluation from "../../docs/evaluation.json";
@@ -18,9 +19,11 @@ import { benchApi, slowly } from "./bench";
 import { DailyCap, RateLimit } from "./limits";
 import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
 import { Busy, type RepairEvent, Repairs } from "./repairs";
+import { Rounds, roundsFor } from "./rounds";
 import type { Settings } from "./settings";
 import { Shelf } from "./shelf";
 import { type RepairRow, RepairStore } from "../repair/store";
+import { alreadyThere, Word, WordRuns } from "./word";
 import { readDisk } from "../engine/disk";
 import { MAX_RECORDING, type Voice, VoiceFailed } from "../voice/deepgram";
 import { reportFor } from "../voice/report";
@@ -77,6 +80,10 @@ const LiveMessage = z.discriminatedUnion("type", [
 type Seat = { folder: string; recipe: Recipe; limitMs: number; who: string; machine?: LiveMachine; watcher?: Watcher; behind?: boolean; keys: RateLimit; overLimit?: boolean };
 type StoredDisk = { programs: Disk["programs"]; main: string | null; leftOut: string[]; sums: Checksums };
 
+/** Lets a command on this same Sprite start a Box round. Nothing else opens with it, and it is new each time Attic starts. */
+export const ROUND_KEY_FILE = "box-round.key";
+export const ROUND_KEY_HEADER = "x-attic-round";
+
 const HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
@@ -96,6 +103,7 @@ export async function startApp(options: AppOptions): Promise<App> {
   const repairs = new Repairs(store, workshop, onFailure);
   const shelf = new Shelf(root);
   const live = new LiveMachines(settings.ATTIC_MACHINES);
+  const words = await WordRuns.open(root, onFailure);
 
   const visitsToday = new DailyCap(settings.ATTIC_VISITS_PER_DAY);
   const reads = new RateLimit(300, 60_000);
@@ -125,6 +133,15 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   // ---- What the owner may do ----
 
+  async function keepDisk(disk: Disk): Promise<string> {
+    const id = crypto.randomUUID();
+    const folder = join(root, "disks", id);
+    const sums = await keepOriginals(join(folder, "originals"), disk.files);
+    const { programs, main, leftOut } = disk;
+    await Bun.write(join(folder, "disk.json"), JSON.stringify({ programs, main, leftOut, sums } satisfies StoredDisk));
+    return id;
+  }
+
   async function bringDisk(request: Request): Promise<Response> {
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 5 * 1024 * 1024) return problem(413, "These files are too big. The limit is 50 MB.");
     const form = await request.formData().catch(() => null);
@@ -133,12 +150,8 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (entries.length === 0 || entries.length > MAX_FILES) return problem(400, entries.length ? "There are too many files." : "No files arrived.");
     // The form field holds the path inside the folder, because browsers drop it from the file's own name.
     const disk = intake(await Promise.all(entries.map(async ([path, file]) => ({ path, contents: await file.bytes() }))));
-    const id = crypto.randomUUID();
-    const folder = join(root, "disks", id);
-    const sums = await keepOriginals(join(folder, "originals"), disk.files);
     const { programs, main, leftOut } = disk;
-    await Bun.write(join(folder, "disk.json"), JSON.stringify({ programs, main, leftOut, sums } satisfies StoredDisk));
-    return json({ id, files: disk.files.length, programs, main, leftOut }, 201);
+    return json({ id: await keepDisk(disk), files: disk.files.length, programs, main, leftOut }, 201);
   }
 
   async function startRepair(request: Request): Promise<Response> {
@@ -159,6 +172,24 @@ export async function startApp(options: AppOptions): Promise<App> {
     });
     store.setDisk(id, disk);
     return json({ id }, 201);
+  }
+
+  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, memory, onFailure });
+  const isPublicRepair = (id: string) => store.get(id)?.isPublic === true;
+  const roundKey = Buffer.from(crypto.randomUUID() + crypto.randomUUID());
+  if (rounds) {
+    await rm(join(root, ROUND_KEY_FILE), { force: true });
+    await writeFile(join(root, ROUND_KEY_FILE), roundKey, { mode: 0o600 });
+  }
+  function hasRoundKey(request: Request): boolean {
+    const given = Buffer.from(request.headers.get(ROUND_KEY_HEADER) ?? "");
+    return given.length === roundKey.length && timingSafeEqual(given, roundKey);
+  }
+  async function startRound(owner: boolean): Promise<Response> {
+    if (!rounds) return problem(404, "Box isn't set up here.");
+    const { done } = await rounds.start();
+    const answer = slowly(done.then((round) => roundsFor(owner, [round], isPublicRepair)[0]));
+    return new Response(answer.body, { headers: { ...HEADERS, "cache-control": "no-store", "content-type": "application/json" } });
   }
 
   /** Families whose computer is being deleted. It must not start again half-way. */
@@ -193,6 +224,34 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
     const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup), ...(story && { story }) });
     store.setFamilyUrl(id, url);
+  }
+
+  // ---- A visitor's own word ----
+
+  /** Anyone may try one word in a program that has proved it saves. It runs here, like every computer that visitors use. */
+  async function tryWord(slug: string, request: Request, who: string): Promise<Response> {
+    const visitor = cookieOf(request, VISITOR_COOKIE);
+    if (!visitor) return problem(403, "Open Attic's page first, then try again.");
+    const body = z.strictObject({ word: Word }).safeParse(await smallJson(request));
+    if (!body.success) return problem(400, "Use one word of 3 to 8 letters, from A to Z.");
+    const { word } = body.data;
+    const about = await shelf.about(slug);
+    if (!about) return problem(404, "That program isn't on the shelf.");
+    const proof = about.verdict === "remembers" && about.repairId ? store.proof(about.repairId) : null;
+    if (!proof || proof.plan.token.letters === "digits") return problem(409, "Attic can't try a word in this program. It hasn't seen it save one.");
+    if (word.length > proof.plan.token.length) return problem(422, `This program has room for ${proof.plan.token.length} letters. Pick a shorter word.`);
+    const machine = await shelf.repaired(slug);
+    if (alreadyThere(word, machine.disk, proof.rounds)) return problem(422, `“${word}” is already somewhere on this disk or on its screens, so finding it would prove nothing. Pick another word.`);
+
+    // Nothing waits from here on, so two requests can't both get past the same check.
+    if (words.isBusy(visitor)) return problem(409, "Your last word is still on its way. Wait until it is done.");
+    const giveBack = live.borrow();
+    const tooMany = !starts.take(who) ? "You started a lot of computers just now. Wait a minute." : !visitsToday.take() ? "Too many computers were started today. You can still watch the recorded repair." : null;
+    if (tooMany) {
+      giveBack();
+      return problem(429, tooMany);
+    }
+    return json({ id: words.start({ visitor, slug, word, plan: proof.plan, ...machine }, giveBack) }, 202);
   }
 
   // ---- Voice ----
@@ -355,6 +414,13 @@ export async function startApp(options: AppOptions): Promise<App> {
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
     if (route === "GET /api/results") return json(evaluation);
+    const slug = path.match(/^\/api\/shelf\/([a-z0-9-]+)\/word$/)?.[1];
+    if (slug && request.method === "POST") return tryWord(slug, request, who);
+    const wordId = path.match(/^\/api\/words\/([a-f0-9-]{36})$/)?.[1];
+    if (wordId && request.method === "GET") {
+      const run = words.get(wordId, cookieOf(request, VISITOR_COOKIE));
+      return run ? json(run) : problem(404, "That try isn't here. Attic forgets a word after ten minutes.");
+    }
     if (route === "POST /api/family/box") return sendHome(url.searchParams.get("name") ?? "");
     if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
       const machine = await familyMachine(url.searchParams.get("name") ?? "");
@@ -383,6 +449,8 @@ export async function startApp(options: AppOptions): Promise<App> {
 
     const owner = await isOwner(request);
     if (route === "GET /api/repairs") return json(store.list().filter((repair) => owner || repair.isPublic).map((repair) => (owner ? repair : { ...repair, familyUrl: null })));
+    if (route === "GET /api/box/rounds") return json({ running: rounds?.running ?? false, ...(owner && { folder: settings.ATTIC_BOX_FOLDER }), rounds: roundsFor(owner, store.rounds(), isPublicRepair) });
+    if (route === "POST /api/box/round" && (owner || hasRoundKey(request))) return startRound(owner);
     if (!owner) return problem(path.startsWith("/api/") ? 401 : 404, "Only the owner can do this. Sign in first.");
     if (route === "POST /api/session") {
       // Sign-in tokens last a minute. This keeps the repair page open for longer than that.
@@ -425,9 +493,10 @@ export async function startApp(options: AppOptions): Promise<App> {
         } catch (error) {
           if (error instanceof Refused) return problem(422, error.message);
           if (error instanceof Busy) return problem(409, error.message);
+          if (error instanceof Full) return problem(503, "All computers are in use. Try again in a minute.");
           if (error instanceof BoxFailed) {
             onFailure(error);
-            return problem(502, "Box didn't answer, so nothing was sent. You can still download the files.");
+            return problem(502, url.pathname === "/api/box/round" ? "Box didn't answer, so the round didn't start." : "Box didn't answer, so nothing was sent. You can still download the files.");
           }
           if (error instanceof VoiceFailed) {
             onFailure(error);
@@ -512,9 +581,12 @@ export async function startApp(options: AppOptions): Promise<App> {
     server, repairs, shelf, live,
     async stop() {
       clearInterval(tidy);
+      rounds?.stop();
       if (repairs.running) repairs.stop(repairs.running);
       await live.stopAll();
+      await words.finished();
       await repairs.finished();
+      await rounds?.finished();
       await server.stop(true);
       store.close();
     },

@@ -1,4 +1,31 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { LIGHT, TONES } from "./stitches";
+
+/** Old screens are shown in the colours of the wool. Only the colours change: every letter and line is the program's own. */
+export function WoolColours() {
+  return (
+    <svg className="hidden" aria-hidden="true" width="0" height="0">
+      <filter id="wool-colours" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="matrix" values={`${Array(3).fill(`${LIGHT.join(" ")} 0 0`).join(" ")} 0 0 0 1 0`} />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues={TONES.map(([red]) => red).join(" ")} />
+          <feFuncG type="table" tableValues={TONES.map(([, green]) => green).join(" ")} />
+          <feFuncB type="table" tableValues={TONES.map(([, , blue]) => blue).join(" ")} />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+  );
+}
+
+/** For a game that needs them, and for anybody who wants to see what the program really looked like. */
+export function OriginalColours() {
+  const [isOn, setOn] = useState(false);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-original-colours", isOn);
+    return () => document.documentElement.removeAttribute("data-original-colours");
+  }, [isOn]);
+  return <button type="button" className="tab" aria-pressed={isOn} onClick={() => setOn(!isOn)}>Original colours</button>;
+}
 
 type Size = { width: number; height: number };
 
@@ -59,7 +86,7 @@ function Mark({ word, text, columns }: { word: string; text: string; columns: nu
   const percent = (value: number, of: number) => `${(value / of) * 100}%`;
   const style: CSSProperties = {
     position: "absolute", left: percent(column, columns), width: percent(word.length, columns), top: percent(row, lines.length), height: percent(1, lines.length),
-    outline: "2px solid var(--green)", outlineOffset: 1,
+    outline: "3px solid var(--mustard)", outlineOffset: 1,
   };
   return <span style={style} aria-hidden="true" />;
 }

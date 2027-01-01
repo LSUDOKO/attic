@@ -1,7 +1,8 @@
 import { type DragEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { RepairSummary } from "../../repair/store";
 import { BadSteps, readSteps } from "../../repair/words";
-import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { ART } from "../art";
+import { call, Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Say } from "../Say";
 import { useSettings } from "../settings";
 
@@ -18,10 +19,10 @@ export function OwnerPage() {
   return (
     <Page title="Bring a disk">
       <div className="stack-wide">
-        <header className="stack">
+        <Head art={ART.carry}>
           <h1>Bring a disk</h1>
           <p>Choose the files from the old disk. Attic keeps the originals untouched, works on a copy, and tells you what it finds.</p>
-        </header>
+        </Head>
         <Gate><Bring /><YourRepairs /></Gate>
       </div>
     </Page>
@@ -34,6 +35,21 @@ function Gate({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<Waiting>Opening the sign-in...</Waiting>}><ClerkGate publishableKey={clerkKey}>{children}</ClerkGate></Suspense>;
 }
 
+/** An attic is personal: one owner, one family's disks. A visitor still gets somewhere from here. */
+function ForStrangers() {
+  return (
+    <div className="stack panel">
+      <h2>This attic is taken. Yours is free.</h2>
+      <p>Each family has its own Attic, so that nobody else's disks are in it. Only the owner of this one can bring a disk here.</p>
+      <ul>
+        <li><strong>See it work now:</strong> hide a word with Mothilda, or use a program that she mended.</li>
+        <li><strong>Mend your own disk:</strong> run Attic on your computer. It takes a few commands and no account.</li>
+      </ul>
+      <p className="row"><a className="button" href="/#word">Hide a word with her</a><a className="button quiet" href="/shelf">Use an old program</a><a href="https://github.com/LSUDOKO/attic#try-it">Get your own Attic</a></p>
+    </div>
+  );
+}
+
 function LocalOwner({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"asking" | "owner" | "stranger">("asking");
   useEffect(() => {
@@ -41,7 +57,7 @@ function LocalOwner({ children }: { children: React.ReactNode }) {
   }, []);
   if (state === "asking") return <Waiting>Checking who you are...</Waiting>;
   if (state === "owner") return children;
-  return <div className="stack"><p>Only the owner of this attic can bring a disk, and sign-in isn't set up here.</p><p><a href="/shelf">Try a program from the shelf</a></p></div>;
+  return <ForStrangers />;
 }
 
 function Bring() {

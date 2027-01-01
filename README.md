@@ -2,9 +2,7 @@
 
 **Your family's old program still has its disk. Nothing opens it any more. Attic gets it running again, and won't say "fixed" until it has proved it.**
 
-![Six attempts to repair an old editor, oldest first. 1: it did not start, "Load error: no DPMI". 2: Attic lent it the missing memory helper, and it ran. 3 to 5: the AI model's ideas for saving were wrong, and one was rolled back. 6: the model tried Ctrl+W. The program saved a random word, restarted from nothing and found the word again, twice.](docs/screenshots/readme-model.png)
-
-*A real repair, recorded on January 1, 2027, oldest attempt first. FED is a free DOS editor that other people wrote. It wouldn't start, and nobody told Attic which keys save in it.*
+![The start page: "Moths eat holes. This one mends them." Mothilda, a knitted moth with gold glasses, darns a big ugly Christmas sweater in a warm attic.](docs/screenshots/start.png)
 
 A shop's billing software. A school project. A game somebody's uncle wrote in 1993. Attic is a personal agent for whoever still has that disk:
 
@@ -15,7 +13,15 @@ A shop's billing software. A school project. A game somebody's uncle wrote in 19
 
 An AI model may suggest what to try. It never decides that a program works, and it never sees the word.
 
-**Status, January 1, 2027.** All of this runs today on one computer, with a real model: Claude Opus 5.6, asked through Claude Code. It has **not run on Fly.io yet**. That code is tested against a stand-in, built from Fly.io's published API description. Sign-in, voice, repair memory and Box have met only stand-ins too. No family's own disk has been through it.
+On the website she has a face: **Mothilda**, an attic moth who mends holes instead of eating them.
+
+## Hide a word with her
+
+You don't have to believe any of this. Pick a word on the start page. Mothilda types it into a real old program, saves it, and throws the whole computer away. Then she starts a new one, which gets nothing but the disk, and looks for your word. It takes about 15 seconds, and you see every step.
+
+![A visitor hid the word MOTHY in TDE, a free DOS editor. Six steps, each with its time, end with "She found your word". The word is knitted across a picture of the program's screen.](docs/screenshots/word.png)
+
+**Status, January 1, 2027.** All of this runs today on one computer, with a real model: Claude Opus 5.6, asked through Claude Code. It has **not run on Fly.io yet**. That code is tested against a stand-in, built from Fly.io's published API description. Sign-in, voice, repair memory and Box rounds have met only stand-ins too. No family's own disk has been through it.
 
 ## The result
 
@@ -30,6 +36,10 @@ An AI model may suggest what to try. It never decides that a program works, and 
 | **Got as far as it could** | **13 of 30** | **17 of 30** | **22 of 30** |
 
 "As far as it could" is `remembers` for the 19 programs that can save something, and `responds` for the other 11.
+
+On the website these 30 are one ugly sweater. Each patch is a program, a hole means it didn't start, and a heart means it was proved to save.
+
+![The sweater of 30 patches, mended as far as known fixes and a model got it.](docs/screenshots/sweater.png)
 
 **What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. It also got one game, Bolitaire, to answer the keyboard. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
 
@@ -52,7 +62,8 @@ ATTIC_LOCAL_OWNER=1 bun src/main.ts    # then open http://localhost:8080
 ```
 
 - **Repairs** plays back how a program was brought back, with each rollback. **See the proof** shows the word before and after the restart.
-- **Shelf** is where anyone uses a repaired program, with no sign-in.
+- **Hide a word with her**, on the start page, is the proof with your own word.
+- **Try a program** is where anyone uses a repaired program, with no sign-in.
 - **Bring a disk** takes files, a folder, a `.zip` or a floppy image. `ATTIC_LOCAL_OWNER=1` opens that page without sign-in, for this computer only.
 - For seven free old programs on the shelf too, first run `bun corpus/download.ts mined tde bwbasic eliza foxcalc sudoku86 vitetris`. With a model, add `doszip fed`.
 
@@ -77,13 +88,28 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 | Anthropic | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
 | Deepgram | The owner says what they remember, and hears the report | Typing and reading |
 | Pinecone | Remembers which change got past which failure | Each repair starts fresh |
-| Box | Keeps the old disk safe, with each table as a spreadsheet | Download the files instead |
+| Box | The way in and the way out: old disks in one folder, mended disks next to them | Bring disks on the website, and download the files |
 
-## A rollback
+## Old disks in, mended disks out
 
-![A finished repair. Attempts 1 and 2 crash with "Runtime error 200". Attempt 2 is rolled back. Attempt 3 slows the computer down, and the program saves a random word and finds it again after a restart.](docs/screenshots/readme-repair.png)
+With the Box connector you don't even open the website. Drop an old disk in one Box folder. In a round, Attic:
 
-*Our own test program, with a real old fault that we gave it on purpose: it measures the computer, and a fast one makes it divide by zero. The second attempt didn't help, so it was undone.*
+1. finds the disks that are new, and copies them. Every download is checked against the fingerprint that Box gave
+2. repairs the copy, with the same loop and the same proof
+3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
+4. checks that the original still has the same fingerprint
+
+The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
+
+![The Box page, with a finished round.](docs/screenshots/box.png)
+
+*This round ran against our stand-in for Box, on one computer.*
+
+## A real repair, with its mistakes
+
+![Attempt 6 of 6 on FED, as a knitted square with the random word across it. The model tried Ctrl+W, and the word was found again twice.](docs/screenshots/mending.png)
+
+*FED is a free DOS editor that other people wrote. It wouldn't start, and nobody told Attic which keys save in it. Attempt 2 lent it the missing memory helper. In 3 to 5 the model's ideas for saving were wrong. In 6 it tried Ctrl+W, and code proved it. Recorded on January 1, 2027.*
 
 ## How it stays honest
 
@@ -94,7 +120,7 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 - The limit is 12 attempts or 10 minutes. Every attempt is written down, with the ones that didn't help.
 - The originals are kept read-only.
 
-![The proof page. Two rounds, each with a different random word, on the screen before the restart and again on a new computer after it.](docs/screenshots/readme-proof.png)
+![The proof page. Two rounds, each with a different random word, on the screen before the restart and again on a new computer after it.](docs/screenshots/proof.png)
 
 [JUDGES.md](JUDGES.md) has one command for each claim.
 
@@ -126,4 +152,4 @@ Built for [Fly.io Hack-mas](https://fly.io/hackmas/), December 26, 2026 to Janua
 
 ## Licence
 
-[GPL-2.0](LICENSE), because Attic is built on the GPL-2.0 [`emulators`](https://www.npmjs.com/package/emulators) package from js-dos. The memory helper [CWSDPMI](src/engine/cwsdpmi/README.md) and the [Atkinson Hyperlegible](src/web/fonts/atkinson-LICENSE.txt) font are not ours and keep their own terms.
+[GPL-2.0](LICENSE), because Attic is built on the GPL-2.0 [`emulators`](https://www.npmjs.com/package/emulators) package from js-dos. The memory helper [CWSDPMI](src/engine/cwsdpmi/README.md) and the fonts [Bagel Fat One](src/web/fonts/bagel-fat-one-OFL.txt), [Atkinson Hyperlegible](src/web/fonts/atkinson-LICENSE.txt) and [Atkinson Hyperlegible Mono](src/web/fonts/atkinson-mono-OFL.txt) are not ours and keep their own terms. Mothilda, her attic, the disk and the box were made for Attic with an image model.

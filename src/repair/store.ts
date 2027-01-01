@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import type { Round } from "../server/rounds";
 import type { ScreenShot, Verdict } from "../types";
 import type { Attempt, Outcome, Setup, StopReason } from "./loop";
 import { restingScreen } from "./words";
@@ -39,6 +40,8 @@ export class RepairStore {
     }
     this.db.run(`CREATE TABLE IF NOT EXISTS attempts (
       repairId TEXT NOT NULL REFERENCES repairs(id), number INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (repairId, number))`);
+    this.db.run("CREATE TABLE IF NOT EXISTS boxRounds (id TEXT PRIMARY KEY, startedAt INTEGER NOT NULL, body TEXT NOT NULL)");
+    this.db.run("CREATE TABLE IF NOT EXISTS boxDisks (source TEXT NOT NULL, print TEXT NOT NULL, tries INTEGER NOT NULL, done INTEGER NOT NULL, PRIMARY KEY (source, print))");
     // Whatever was running when the last process stopped can't be running now.
     this.db.run("UPDATE repairs SET stopped = 'interrupted', finishedAt = startedAt WHERE finishedAt IS NULL");
   }
@@ -76,7 +79,28 @@ export class RepairStore {
     this.db.transaction(() => {
       this.db.query("DELETE FROM attempts WHERE repairId = ?").run(id);
       this.db.query("DELETE FROM repairs WHERE id = ?").run(id);
+      // A deleted repair leaves no title or file name behind.
+      for (const round of this.rounds(-1)) if (round.disks.some(({ repairId }) => repairId === id)) this.keepRound({ ...round, disks: round.disks.filter(({ repairId }) => repairId !== id) });
     })();
+  }
+
+  keepRound(round: Round) {
+    this.db.query("INSERT OR REPLACE INTO boxRounds (id, startedAt, body) VALUES (?, ?, ?)").run(round.id, round.startedAt, JSON.stringify(round));
+  }
+
+  /** The newest first. */
+  rounds(limit = 50): Round[] {
+    return this.db.query<{ body: string }, [number]>("SELECT body FROM boxRounds ORDER BY startedAt DESC LIMIT ?").all(limit).map((row) => JSON.parse(row.body));
+  }
+
+  /** What happened to this exact version of a disk in Box. `tries` counts only the ones that failed. */
+  boxDisk(source: string, print: string): { tries: number; done: boolean } {
+    const row = this.db.query<{ tries: number; done: number }, [string, string]>("SELECT tries, done FROM boxDisks WHERE source = ? AND print = ?").get(source, print);
+    return { tries: row?.tries ?? 0, done: row?.done === 1 };
+  }
+
+  setBoxDisk(source: string, print: string, { tries, done }: { tries: number; done: boolean }) {
+    this.db.query("INSERT OR REPLACE INTO boxDisks (source, print, tries, done) VALUES (?, ?, ?, ?)").run(source, print, tries, done ? 1 : 0);
   }
 
   get(id: string): RepairRow | null {
@@ -97,6 +121,12 @@ export class RepairStore {
   keptScreen(repairId: string): ScreenShot | null {
     const row = this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? AND json_extract(body, '$.kept') ORDER BY number DESC LIMIT 1").get(repairId);
     return row && restingScreen(JSON.parse(row.body));
+  }
+
+  /** How this repair showed that the program remembers. Null when it never did. */
+  proof(repairId: string): Attempt["proof"] {
+    const row = this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? AND json_extract(body, '$.verdict') = 'remembers' LIMIT 1").get(repairId);
+    return row && (JSON.parse(row.body) as Attempt).proof;
   }
 
   attempts(repairId: string): Attempt[] {

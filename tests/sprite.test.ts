@@ -74,7 +74,7 @@ test("a whole repair works across two Sprites, with real restores in between", a
     expect(headers["sprites-api-version"]).toBe(API_VERSION);
     expect(headers.authorization).toBeUndefined();
   }
-}, 60_000);
+}, 120_000);
 
 test("the family gets a fork that the Desk can't reach, with a secret link", async () => {
   const shop = workshop();

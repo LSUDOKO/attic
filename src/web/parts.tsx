@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Verdict } from "../types";
+import { WoolColours } from "./Screen";
 
 /** The pieces that every page is made of. */
 
@@ -7,7 +8,8 @@ const PAGES = [["/", "Attic"], ["/shelf", "Try a program"], ["/repairs", "Repair
 
 const SECTIONS: Record<string, string> = { play: "/shelf", repair: "/repairs", proof: "/repairs" };
 
-export function Page({ title, children, menu = true }: { title: string; children: ReactNode; menu?: boolean }) {
+/** `wide` is for a page that lays itself out from edge to edge. */
+export function Page({ title, children, menu = true, wide = false }: { title: string; children: ReactNode; menu?: boolean; wide?: boolean }) {
   useEffect(() => {
     document.title = title === "Attic" ? title : `${title} | Attic`;
   }, [title]);
@@ -15,6 +17,7 @@ export function Page({ title, children, menu = true }: { title: string; children
   const section = SECTIONS[here.split("/")[1]!];
   return (
     <>
+      <WoolColours />
       <a className="skip" href="#content">Skip to the page</a>
       {menu && (
         <nav aria-label="Main">
@@ -25,8 +28,10 @@ export function Page({ title, children, menu = true }: { title: string; children
           </ul>
         </nav>
       )}
-      <main id="content" tabIndex={-1}>{children}</main>
+      {!wide && <div className="ribbon" aria-hidden="true" />}
+      <main id="content" tabIndex={-1}>{wide ? children : <div className="page">{children}</div>}</main>
       <footer className="foot">
+        {wide && <span className="foot-name" aria-hidden="true">Attic</span>}
         <p>Attic's licence is GPL-2.0, because it is built on the <code>emulators</code> package from js-dos.</p>
         {/* A family's own disk is not on the shelf, and it is not free to share. */}
         {menu && <p>Every program on the shelf is free to share, and its licence is shown there.</p>}
@@ -34,6 +39,11 @@ export function Page({ title, children, menu = true }: { title: string; children
       </footer>
     </>
   );
+}
+
+/** The top of a page, with Mothilda doing what the page is about. */
+export function Head({ art, children }: { art: string; children: ReactNode }) {
+  return <header className="head"><div className="stack">{children}</div><img src={art} width={760} height={760} alt="" /></header>;
 }
 
 const RESULTS: Record<Verdict, { mark: string; words: string; tone: string }> = {

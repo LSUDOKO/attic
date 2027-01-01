@@ -113,3 +113,23 @@ test("somebody else's Sprite with the same name is left alone", async () => {
   await expect(cloud.start()).rejects.toThrow("isn't Attic's");
   expect(cloud.calls.every(({ route }) => route.startsWith("GET"))).toBe(true);
 });
+
+test("a spending limit is set before anything is installed, and a wrong one stops everything", async () => {
+  const cloud = fly();
+  await cloud.start({ ATTIC_DESK_CENTS: "60", ATTIC_BENCH_CENTS: "30" });
+  const limits = cloud.calls.filter(({ body }) => body?.spend_limit);
+  expect(limits.map(({ route, body }) => [route, body])).toEqual([
+    [`PUT /v1/sprites/${DESK}`, { spend_limit: { amount_cents: 60 } }], [`PUT /v1/sprites/${BENCH}`, { spend_limit: { amount_cents: 30 } }],
+  ]);
+  expect(cloud.calls.indexOf(limits.at(-1)!)).toBeLessThan(cloud.calls.findIndex(({ route }) => route.endsWith("/exec")));
+
+  const other = fly();
+  expect(other.start({ ATTIC_DESK_CENTS: "0.60" })).rejects.toThrow("whole number of cents");
+  expect(other.calls).toEqual([]);
+});
+
+test("a linked Claude organization works like a connector with a key", async () => {
+  const cloud = fly({ providers: ["claude"] });
+  await cloud.start({ ATTIC_MODEL: "a-model" });
+  expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env.ATTIC_MODEL_URL).toBe("http://sprite.internal/v1/gateway/claude/c-claude");
+});

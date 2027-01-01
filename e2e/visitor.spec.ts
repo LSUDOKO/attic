@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { checkPage } from "./check";
 
 /** What the old computer shows, as a screen reader would hear it. */
 const shows = (page: Page, words: string | RegExp) => expect(page.locator(".machine-screen pre")).toContainText(words);
@@ -17,7 +18,7 @@ async function enter(page: Page) {
 test("a visitor opens a program from the start page in under a minute, and it remembers a record", async ({ page }) => {
   const began = Date.now();
   await page.goto("/");
-  await page.getByRole("link", { name: "Use it" }).first().click();
+  await page.getByRole("link", { name: "Use an old program" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shop Ledger");
   await shows(page, "Choose:");
   expect(Date.now() - began).toBeLessThan(60_000);
@@ -138,4 +139,17 @@ test("the case leans to the pointer, but not under the old screen and not for a 
   await page.locator(".computer .base").hover({ position: { x: 20, y: 20 } });
   await page.waitForTimeout(700);
   expect(await turned()).toBe(false);
+});
+
+test("a visitor hides a word, and it is found on a new computer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Hide a word with her" }).click();
+  const word = page.getByLabel("Your word");
+  await word.fill("mo-thy 7");
+  await expect(word).toHaveValue("MOTHY");
+  await page.getByRole("button", { name: "Hide my word" }).press("Enter");
+  await expect(page.getByText("That computer is gone. Only the disk is left.").or(page.getByText("She found your word"))).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".word-answer")).toContainText("Attic found “MOTHY” on a new computer", { timeout: 60_000 });
+  await expect(page.getByRole("img", { name: /with the word MOTHY/ })).toBeVisible();
+  await checkPage(page);
 });

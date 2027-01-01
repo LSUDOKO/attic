@@ -7,13 +7,14 @@ const openRepair = async (page: Page) => {
 };
 
 for (const [name, address, heading] of [
-  ["start", () => "/", "The old program still runs"],
+  ["start", () => "/", "Moths eat holes. This one mends them."],
   ["shelf", () => "/shelf", "Try a program"],
   ["play", () => "/play/shop-ledger", "Shop Ledger"],
   ["repairs", () => "/repairs", "Repairs"],
   ["repair", (id: string) => `/repair/${id}`, "Shop Ledger"],
   ["proof", (id: string) => `/proof/${id}`, /Shop Ledger/],
   ["results", () => "/results", "Measured results"],
+  ["box", () => "/box", "Old disks in, mended disks out"],
   ["about", () => "/about", "What Attic keeps, and its limits"],
   ["owner", () => "/owner", "Bring a disk"],
   ["wrong address", () => "/nothing-here", "There is no page at this address"],

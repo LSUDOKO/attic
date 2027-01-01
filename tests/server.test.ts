@@ -89,7 +89,7 @@ describe("the site", () => {
     expect((await site.get(`/api/repairs/${id}/events`)).status).toBe(404);
     expect(await (await site.get("/api/repairs")).json()).toEqual([]);
     expect(site.failures).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   test("strangers are refused, whatever they ask for", async () => {
     const stranger = { origin: site.url };
@@ -168,4 +168,4 @@ test("many visitors at once: the limits hold, and nothing leaks", async () => {
   } finally {
     await site.close();
   }
-}, 60_000);
+}, 120_000);

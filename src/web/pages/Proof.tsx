@@ -4,7 +4,8 @@ import type { RepairRow } from "../../repair/store";
 import { stepInWords } from "../../repair/words";
 import type { Evidence, KeyStep } from "../../types";
 import { asPicture } from "../attempts";
-import { Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { ART } from "../art";
+import { Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
 
 type Told = { repair: RepairRow; attempts: Attempt[] };
@@ -16,14 +17,14 @@ export function ProofPage({ id }: { id: string }) {
     <Page title={data ? `Proof for ${data.repair.title}` : "Proof"}>
       {problem ? <div className="stack"><h1>This proof can't be shown</h1><Problem>{problem}</Problem><p><a className="go" href="/repairs">See every repair</a></p></div> : !data ? <Waiting>Opening the proof...</Waiting> : (
         <div className="stack-wide">
-          <header className="stack">
+          <Head art={ART.look}>
             <h1>Proof for {data.repair.title}</h1>
             <p>Attic makes up a random word and types it into the program. Then it throws that computer away, starts a new one from the disk, and looks for the word. It does this twice. Code checks each step, and the AI model never sees the word.</p>
             <div className="row">
               {attempt && <Result verdict={attempt.verdict} />}
               <a href={`/repair/${id}`}>See the whole repair</a>
             </div>
-          </header>
+          </Head>
           {attempt?.proof ? attempt.proof.rounds.map((round, i) => <Round key={i} number={i + 1} round={round} plan={attempt.proof!.plan} />)
             : <p>No proof was tried for this program. That is why Attic doesn't say it remembers.</p>}
         </div>

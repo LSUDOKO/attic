@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { ShelfItem } from "../../server/shelf";
 import { asPicture } from "../attempts";
-import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
-import { Screen } from "../Screen";
+import { ART } from "../art";
+import { call, Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { KNITTED, Square } from "../Knit";
 import { SendToBox } from "../SendToBox";
 import { useSettings } from "../settings";
 import { Machine } from "./Machine";
@@ -12,25 +13,21 @@ export function ShelfPage() {
   return (
     <Page title="Try a program">
       <div className="stack-wide">
-        <header className="stack">
+        <Head art={ART.moth}>
           <h1>Try a program</h1>
           <p>Old programs that run again. Some needed a repair, and some started as they were. Open one and use it here. You get your own copy of its disk, and it is thrown away when nothing on it has changed for a day.</p>
-        </header>
+        </Head>
         {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Looking at the shelf...</Waiting> : data.length === 0 ? <p>The shelf is empty. Programs appear here once one has been repaired.</p> : (
-          <ul className="plain shelf boxes">
+          <ul className="plain mended">
             {data.map((item) => (
               <li key={item.slug}>
-                <article className="carton">
-                  <i className="lid" aria-hidden="true" />
-                  <i className="spine" aria-hidden="true" />
+                <article>
+                  <Square src={asPicture(item.screen)?.src ?? null} part={KNITTED[item.verdict]} word={item.slug.toUpperCase().slice(0, 9)} ms={0} name={`The first screen of ${item.title}, knitted`} />
                   <h2>{item.title}</h2>
-                  <div className="panel stack">
-                    {item.screen && <Screen name={`First screen of ${item.title}`} picture={asPicture(item.screen)} />}
-                    <Result verdict={item.verdict} />
-                    <p>{item.what}</p>
-                    <p>{item.author}{item.year && `, ${item.year}`}. {item.licence}.</p>
-                    <p className="row"><a className="button" href={`/play/${item.slug}`} aria-label={`Use it: ${item.title}`}>Use it</a>{item.repairId && <a href={`/repair/${item.repairId}`} aria-label={`See what Attic did: ${item.title}`}>See what Attic did</a>}</p>
-                  </div>
+                  <Result verdict={item.verdict} />
+                  <p>{item.what}</p>
+                  <p className="caption">{item.author}{item.year && `, ${item.year}`}. {item.licence}.</p>
+                  <p className="row"><a className="button" href={`/play/${item.slug}`} aria-label={`Use it: ${item.title}`}>Use it</a>{item.repairId && <a href={`/repair/${item.repairId}`} aria-label={`See what Attic did: ${item.title}`}>See what Attic did</a>}</p>
                 </article>
               </li>
             ))}

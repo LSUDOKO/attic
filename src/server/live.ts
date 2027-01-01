@@ -22,11 +22,19 @@ export class Full extends Error {}
 /** The running computers that people are using. There is never more than one for the same disk. */
 export class LiveMachines {
   private readonly open = new Map<string, LiveMachine>();
+  private borrowed = 0;
 
   constructor(private readonly max: number) {}
 
   get running() {
-    return this.open.size;
+    return this.open.size + this.borrowed;
+  }
+
+  /** Takes the place of one computer that nobody watches live. Returns the way to give it back. */
+  borrow(): () => void {
+    if (this.running >= this.max) throw new Full("All computers are in use.");
+    this.borrowed++;
+    return () => void this.borrowed--;
   }
 
   has(folder: string) {
@@ -37,7 +45,7 @@ export class LiveMachines {
   join(folder: string, recipe: Recipe, limitMs: number, watcher: Watcher): LiveMachine {
     let machine = this.open.get(folder);
     if (!machine) {
-      if (this.open.size >= this.max) throw new Full("All computers are in use.");
+      if (this.running >= this.max) throw new Full("All computers are in use.");
       machine = new LiveMachine(folder, recipe, limitMs, () => this.open.delete(folder));
       this.open.set(folder, machine);
     }

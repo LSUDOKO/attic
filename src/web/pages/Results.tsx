@@ -3,7 +3,9 @@ import type { Evaluation, Result as Measured, Row } from "../../../corpus/evalua
 import type { StopReason } from "../../repair/loop";
 import { STOPPED } from "../../repair/words";
 import { VERDICTS } from "../../types";
-import { Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { ART } from "../art";
+import { Sweater } from "../Knit";
+import { Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 
 const RUNS: ((row: Row) => Measured | null)[] = [(row) => row.defaults, (row) => row.fixes, (row) => row.agent];
 const NAMES = ["Ordinary settings", "Known fixes only", "With a model"];
@@ -25,10 +27,10 @@ export function ResultsPage() {
   return (
     <Page title="Measured results">
       <div className="stack-wide">
-        <header className="stack">
+        <Head art={ART.moth}>
           <h1>Measured results</h1>
           <p>Attic was run on free DOS programs that other people wrote. This is every result, with the ones that fell short.</p>
-        </header>
+        </Head>
         {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Reading the results...</Waiting> : data.rows.length === 0 ? <p>Nothing has been measured yet.</p> : <Measurements {...data} />}
       </div>
     </Page>
@@ -45,6 +47,8 @@ function Measurements({ ranAt, engine, computer, model, rows }: Evaluation) {
     <>
       <section className="stack">
         <h2>How far {rows.length} programs got</h2>
+        <p>Each patch is one program. A hole means it didn't start, and a small hole that it only started. A heart means it was proved to save.</p>
+        <Sweater rows={rows} />
         <Table
           name="How many programs reached each result" columns={["Result", ...NAMES]}
           rows={[

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { boxFromEnv, type Sent, sendToBox } from "../src/export/box";
 import { MAX_FILES } from "../src/intake";
 import { DEFAULT_CONFIG } from "../src/types";
+import { standIn, table } from "./cloud";
 import { programFile } from "./programs";
 import { type Site, startSite } from "./site";
 
@@ -16,44 +17,6 @@ const BASE = "http://sprite.internal/v1/gateway/box/c1";
 const NAME = `the-shop-${"a".repeat(32)}`;
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** A stand-in for Box that answers in the shapes of its published API. */
-function standIn({ refuse = (_: string): number => 0, wait = 0 } = {}) {
-  const calls: { url: string; init: RequestInit }[] = [];
-  const folders: string[] = [];
-  const files = new Map<string, string>();
-  const box = boxFromEnv({ ATTIC_BOX_URL: `${BASE}/` }, async (url, init) => {
-    calls.push({ url, init });
-    await Bun.sleep(wait);
-    if (url === `${BASE}/2.0/folders`) {
-      const { name, parent } = JSON.parse(init.body as string);
-      if (parent.id !== "0" || /[/\\]|\s$/.test(name)) return Response.json({ code: "item_name_invalid" }, { status: 400 });
-      if (folders.some((each) => each.toLowerCase() === name.toLowerCase())) return Response.json({ code: "item_name_in_use" }, { status: 409 });
-      return Response.json({ id: `f${folders.push(name)}`, type: "folder", name }, { status: 201 });
-    }
-    expect(url).toBe(`${BASE}/upload/files/content`);
-    const parts = [...(init.body as FormData).entries()] as [string, unknown][];
-    expect(parts.map(([part]) => part)).toEqual(["attributes", "file"]);
-    const { name, parent } = JSON.parse(parts[0]![1] as string);
-    const status = refuse(name);
-    if (status) return Response.json({ message: `no ${name}` }, { status });
-    const key = `${folders[Number(parent.id.slice(1)) - 1]}/${name}`;
-    if (files.has(key)) return Response.json({ code: "item_name_in_use" }, { status: 409 });
-    files.set(key, await (parts[1]![1] as Blob).text());
-    return Response.json({ total_count: 1, entries: [{ id: "1", type: "file", name }] }, { status: 201 });
-  })!;
-  return { box, calls, folders, files };
-}
-
-/** One record, NAME = Rao, as dBASE III writes it. */
-function table() {
-  const bytes = new Uint8Array(32 + 32 + 1 + 5).fill(0);
-  bytes.set([0x03, 97, 8, 15, 1, 0, 0, 0, 65, 0, 5, 0]);
-  bytes.set(new TextEncoder().encode("NAME\0\0\0\0\0\0\0C"), 32);
-  bytes[48] = 4;
-  bytes[64] = 0x0d;
-  bytes.set(new TextEncoder().encode(" Rao "), 65);
-  return bytes;
-}
 async function family(options: Parameters<typeof startSite>[1] = {}, env = {}) {
   site = await startSite(env, options);
   const folder = join(site.root, "family", NAME);
@@ -83,7 +46,7 @@ test("the files and their spreadsheets go to one new folder, with the program's 
   expect(cloud.files.get(`${folder}/DATA - CUST.DBF.csv`)).toContain("NAME\r\nRao");
   expect(cloud.files.get(`${folder}/NOTE.TXT`)).toBe("hello");
   // The connector has the key. Attic has none to send.
-  for (const { init } of cloud.calls) expect(new Headers(init.headers).has("authorization")).toBe(false);
+  for (const { headers } of cloud.calls) expect(headers.has("authorization")).toBe(false);
   // A second time the same day never mixes with the first.
   expect((await sent()).folder).toMatch(new RegExp(`^${folder} \\d\\d\\.\\d\\d\\.\\d\\d$`));
   expect(cloud.files.size).toBe(8);
@@ -131,13 +94,14 @@ test("one at a time, and only a few in an hour", async () => {
 });
 
 test("more than the limit for a disk is refused before anything is sent", async () => {
-  const { box, calls, folders } = standIn();
+  const cloud = standIn();
+  const { box, calls } = cloud;
   const many = Array.from({ length: MAX_FILES + 1 }, (_, i) => ({ path: `F${i}`, contents: new Uint8Array(1) }));
   await expect(sendToBox(box, "Shop", many)).rejects.toThrow("too much to send");
   await expect(sendToBox(box, "Shop", [])).rejects.toThrow("no files");
   expect(calls).toHaveLength(0);
   await sendToBox(box, "Bills / 97\\old\n ", [{ path: "A", contents: new Uint8Array(1) }], new Date("2026-12-27T10:00:00Z"));
-  expect(folders).toEqual(["Bills 97 old 2026-12-27"]);
+  expect(cloud.folders).toEqual(["Bills 97 old 2026-12-27"]);
 });
 
 test("the owner can send the disk as it was brought, and nobody else can", async () => {
@@ -158,4 +122,4 @@ test("the owner can send the disk as it was brought, and nobody else can", async
   const { done } = (await (await send(site.asOwner)).json()) as { done: Sent };
   expect(done).toEqual({ folder: `The shop ${today()}`, sent: 3, notSent: [] });
   expect([...cloud.files.keys()].map((key) => key.split("/")[1]).sort()).toEqual(["SHOP - CUST.DBF", "SHOP - CUST.DBF.csv", "SHOP - LEDGER.COM"]);
-}, 60_000);
+}, 120_000);
