@@ -31,7 +31,7 @@ Everything here happened on Fly.io on January 1, 2027, not on a laptop.
 | What | Measured | See it |
 |---|---|---|
 | A visitor's word survives a new computer | found after **15.0 s** | [do it yourself](https://attic-desk-caw63.sprites.app) |
-| A whole Box round: one disk in, a mended disk out | **47 s**, 2 attempts, proved, 4 files written back, original unchanged | [the round](https://attic-desk-caw63.sprites.app/box) |
+| Old disks dropped in Box, mended disks back next to them | **4 of 4 proved**, in three rounds of 46 s, 47 s and 2 min, 16 files written back, every original unchanged | [the rounds](https://attic-desk-caw63.sprites.app/box) |
 | Save the computer with a Sprite checkpoint | **0.35 s** | [docs/SPRITES.md](docs/SPRITES.md#answered-by-our-own-sprites-january-1-2027) |
 | Go back to it with a restore | **2.8 s** | the same page |
 | FED repaired from Pinecone memory, with no AI model | **48 s**, 3 attempts, proved twice | [the repair](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511) |
@@ -40,7 +40,7 @@ Everything here happened on Fly.io on January 1, 2027, not on a laptop.
 | Deepgram reads a repair report out | a 125 KB MP3 | [listen](https://attic-desk-caw63.sprites.app/api/repairs/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1/report) |
 | The Sprite that runs old files can't reach the internet | refused | checked by [ops/deploy.ts](ops/deploy.ts) each time |
 | The website can't run commands on that Sprite | refused with 403 | [docs/SPRITES.md](docs/SPRITES.md) |
-| First deploy, the first 11 repairs, an update and a Box round | about **2.3 cents** | Fly.io's own usage numbers |
+| First deploy, the first 11 repairs, an update and the first Box round | about **2.3 cents** | Fly.io's own usage numbers |
 
 **Not yet on the live site:** the AI model. It is connected, but the account behind it has no credit that the connector can use. So a program that Attic has never seen gets known fixes and the memory there, and no new ideas. Results with a model come from one computer, and say so. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through Attic yet.
 
@@ -57,7 +57,18 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
    - one `.csv` for each old table, ready for a spreadsheet
 4. **Check again.** The original must still have the same fingerprint. Attic has no code to change or delete anything in Box.
 
-![The live Box page after a real round: 47 seconds, MinEd, "Remembers", four files put back in Box, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
+![The live Box page after two real rounds: Pico in 46 seconds, then Doszip Commander and FED in 2 minutes. All three say "Remembers", four files went back to Box for each, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
+
+**Four disks went through Box for real on January 1, 2027.** They are free programs, not a family's own.
+
+| Disk in Box | What was wrong | What got it to save | Result |
+|---|---|---|---|
+| [FED](https://attic-desk-caw63.sprites.app/repair/2ea6a3e9-c84b-40cf-9d66-31ac8f6ded4c) | It didn't start | A known fix, then the keys from Pinecone | `remembers`, 3 attempts |
+| [Doszip Commander](https://attic-desk-caw63.sprites.app/repair/e5c34e9b-1594-4f9d-ac65-ac6c137d21ca) | It ran, but nobody knew how it saves | The keys from Pinecone | `remembers`, 2 attempts |
+| [Pico](https://attic-desk-caw63.sprites.app/repair/00058f21-3863-4b88-aaa0-ad21e5a8dc13) | It didn't start | A known fix | `remembers`, 2 attempts |
+| [MinEd](https://attic-desk-caw63.sprites.app/repair/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1) | It didn't start | A known fix | `remembers`, 2 attempts |
+
+No model was used in these rounds. The keys in Pinecone came from a model on our computer, and we put them there by hand. For Pico and MinEd, our list of free programs already holds the keys that save. We started these rounds ourselves, and the nightly one runs the same command. A round before these failed after 3 seconds, because Fly.io refused the way we made checkpoints. We changed that, and the failed round is still on the page.
 
 The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended".
 
