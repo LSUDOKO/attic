@@ -47,7 +47,7 @@ Seen on the real Fly.io on January 1, 2027:
 
 - FED and Doszip Commander mended from the real Pinecone memory, with no model: [48 seconds and 3 attempts](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511), [37 seconds and 2 attempts](https://attic-desk-caw63.sprites.app/repair/55f67a1a-e5ae-4741-9312-d1dcd5909fe4). A model had worked out the keys on our computer, and we copied them into the memory by hand
 - a save of the Bench took 0.35 seconds, and going back to it 2.8 seconds
-- a whole Box round took 47 seconds: one disk, two attempts, `remembers`, four files written back, the original unchanged
+- four free programs went through Box in three rounds, of 47 seconds, 2 minutes and 46 seconds: [MinEd](https://attic-desk-caw63.sprites.app/repair/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1), [Doszip Commander](https://attic-desk-caw63.sprites.app/repair/e5c34e9b-1594-4f9d-ac65-ac6c137d21ca), [FED](https://attic-desk-caw63.sprites.app/repair/2ea6a3e9-c84b-40cf-9d66-31ac8f6ded4c) and [Pico](https://attic-desk-caw63.sprites.app/repair/00058f21-3863-4b88-aaa0-ad21e5a8dc13). All four ended as `remembers`, with four files written back for each and the originals unchanged
 - a visitor's word was found on a new computer after about 15 seconds
 - the Desk was refused when it tried to run a command on the Bench, and the Bench could not reach the internet
 
