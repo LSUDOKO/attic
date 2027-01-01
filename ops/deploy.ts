@@ -185,6 +185,6 @@ if (import.meta.main) {
   const token = process.env.ATTIC_SPRITES_TOKEN?.trim();
   if (!token) throw new Error("Set ATTIC_SPRITES_TOKEN first. Make one at fly.io/dashboard/ORG/sprites/tokens.");
   if ((await $`git status --porcelain`.text()).trim()) console.log("Changes that aren't committed are left out.");
-  const code = new Uint8Array(await $`git archive --format=tar.gz HEAD`.arrayBuffer());
+  const code = new Uint8Array(await $`git archive --format=tar.gz HEAD -- . ${":!docs/screenshots"} ${":!video"} ${":!e2e"}`.arrayBuffer());
   await deploy({ sprites: spritesApi({ api: "https://api.sprites.dev", token, startMs: 660_000 }), code, env: process.env });
 }
