@@ -2,9 +2,9 @@
 
 **Your family's old program still has its disk. Nothing opens it any more. Attic gets it running again, and won't say "fixed" until it has proved it.**
 
-![A finished repair. Attempts 1 and 2 crash with "Runtime error 200". Attempt 2 is rolled back. Attempt 3 slows the computer down, and the program saves a random word and finds it again after a restart.](docs/screenshots/readme-repair.png)
+![The page of a finished repair. The program is Doszip Commander, a free DOS file manager. The AI model's first way to test saving failed. Its second one says: saving the text made the program add a backup file to the list, so the file we wanted moved down one place.](docs/screenshots/readme-model.png)
 
-*A real repair, recorded on December 27, 2026. The program is our own test program, and we gave it this old fault on purpose.*
+*A real repair of a free DOS program that other people wrote, recorded on January 1, 2027. Nobody told Attic how this file manager saves. The model's first idea failed. Then it saw that a backup file had pushed its note one line down the list, and the second idea was proved.*
 
 A shop's billing software. A school project. A game somebody's uncle wrote in 1993. Attic is a personal agent for whoever still has that disk:
 
@@ -15,7 +15,7 @@ A shop's billing software. A school project. A game somebody's uncle wrote in 19
 
 An AI model may suggest what to try. It never decides that a program works, and it never sees the word.
 
-@@STATUS@@
+**Status, January 1, 2027.** All of this runs today on one computer, with a real model: Claude Opus 5.6, asked through Claude Code. It has **not run on Fly.io yet**. That code is tested against a stand-in, built from Fly.io's published API description. Sign-in, voice, repair memory and Box have met only stand-ins too. No family's own disk has been through it.
 
 ## The result
 
@@ -36,11 +36,9 @@ ATTIC_LOCAL_OWNER=1 bun src/main.ts    # then open http://localhost:8080
 - **Repairs** plays back how a program was brought back, with each rollback. **See the proof** shows the word before and after the restart.
 - **Shelf** is where anyone uses a repaired program, with no sign-in.
 - **Bring a disk** takes files, a folder, a `.zip` or a floppy image. `ATTIC_LOCAL_OWNER=1` opens that page without sign-in, for this computer only.
-- For seven free old programs on the shelf too, first run `bun corpus/download.ts mined tde bwbasic eliza foxcalc sudoku86 vitetris`.
+- For seven free old programs on the shelf too, first run `bun corpus/download.ts mined tde bwbasic eliza foxcalc sudoku86 vitetris`. With a model, add `doszip fed`.
 
 With an API key, or Claude Code on the same computer, a model helps too. See [.env.example](.env.example) and [ops/claude-code-model.ts](ops/claude-code-model.ts).
-
-![Shop Ledger, our own test program, running in the browser. The page was reloaded, and the name typed before is still in its list.](docs/screenshots/readme-play.png)
 
 ## Why it needs Sprites
 
@@ -62,6 +60,12 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 | Deepgram | The owner says what they remember, and hears the report | Typing and reading |
 | Pinecone | Remembers which change got past which failure | Each repair starts fresh |
 | Box | Keeps the old disk safe, with each table as a spreadsheet | Download the files instead |
+
+## A rollback
+
+![A finished repair. Attempts 1 and 2 crash with "Runtime error 200". Attempt 2 is rolled back. Attempt 3 slows the computer down, and the program saves a random word and finds it again after a restart.](docs/screenshots/readme-repair.png)
+
+*Our own test program, with a real old fault that we gave it on purpose: it measures the computer, and a fast one makes it divide by zero. The second attempt didn't help, so it was undone.*
 
 ## How it stays honest
 

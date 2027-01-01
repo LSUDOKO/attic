@@ -24,7 +24,7 @@ The script:
 2. installs Attic on the Bench, takes away its internet, and checks that it is really gone
 3. lets the Desk, and nothing else, reach the Bench
 4. stores the token in a connector that only the Desk can use, so no key is on any Sprite
-5. repairs the shelf programs on the Desk, the first time only
+5. repairs the shelf programs on the Desk, the first time only. With `ATTIC_MODEL` and the Anthropic connector it adds two that only a model can prove, `doszip` and `fed`
 6. opens the Desk to the public and prints its address
 
 ### Two more connectors, if you want them
