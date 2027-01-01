@@ -26,15 +26,13 @@ export type DeployOptions = {
   /** The program as a .tar.gz, without anything that Git ignores. */
   code: Uint8Array<ArrayBuffer>;
   env: Record<string, string | undefined>;
-  /** Kept by Fly.io in a connector, never on a Sprite. */
-  token: string;
   say?: (line: string) => void;
   visit?: (url: string) => Promise<Response>;
   pollMs?: number;
   readyMs?: number;
 };
 
-export async function deploy({ sprites, code, env, token, say = console.log, visit = fetch, pollMs = 2_000, readyMs = 120_000 }: DeployOptions): Promise<{ url: string }> {
+export async function deploy({ sprites, code, env, say = console.log, visit = fetch, pollMs = 2_000, readyMs = 120_000 }: DeployOptions): Promise<{ url: string }> {
   /** Runs one command there as the normal user, and fails when it fails. */
   async function run(sprite: string, command: string): Promise<string> {
     const { exit_status: status, stdout = "", stderr = "" } = await sprites("POST", `${sprite}/exec`, { command, stream: false, timeout_ms: 600_000 });
@@ -109,15 +107,13 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   // Checked for real, not only asked for.
   await run(BENCH, "curl --version >/dev/null && ! curl -sS -m 10 -o /dev/null https://example.com");
   say(`${BENCH}: can't reach the internet`);
-  await sprites("POST", "/service-grants", { id: "desk-to-bench", service_name: "bench", source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } }).catch((error) => {
-    if (!(error instanceof SpriteFailed && error.status === 409)) throw error;
-  });
+  // The Desk may call the Bench's own service, save it and take it back. Nothing else, and there is no token on any Sprite.
+  for (const [id, service_name] of [["desk-to-bench", "bench"], ["desk-to-bench-checkpoint", "sprite.checkpoint"], ["desk-to-bench-restore", "sprite.restore"]]) {
+    await sprites("POST", "/service-grants", { id, service_name, source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } }).catch((error) => {
+      if (!(error instanceof SpriteFailed && error.status === 409)) throw error;
+    });
+  }
 
-  // With the same name this updates the connector that is already there.
-  const { connection } = await sprites("POST", "/oauth/connections/custom_api", {
-    name: "attic-sprites-api", base_api_url: "https://api.sprites.dev", access_token: token, access_policy: { allow_all: false, sprite_labels: ["desk"], name_prefix: DESK },
-    description: "Lets Attic's Desk save, restore and fork its Bench.",
-  });
   const { connections } = (await sprites("GET", "/oauth/connections")) as { connections: { id: string; provider: string }[] };
   const address = (provider: string) => {
     const found = connections.find((each) => each.provider === provider);
@@ -156,7 +152,7 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   await serve(DESK, "http", {
     ...Object.fromEntries(PUBLIC.flatMap((name) => (env[name]?.trim() ? [[name, env[name]!.trim()]] : []))),
     ATTIC_ROLE: "desk", ATTIC_URL: site, ATTIC_IP_HEADER: env.ATTIC_IP_HEADER?.trim() || VISITOR,
-    ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`, ATTIC_SPRITES_API: `${GATEWAY}/${connection.provider}/${connection.id}`,
+    ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`,
     ...(model && { ATTIC_MODEL_URL: model }), ...(voice && { ATTIC_VOICE_URL: voice }),
     ...(memory && { ATTIC_PINECONE_URL: memory }), ...(box && { ATTIC_BOX_URL: box }),
   });
@@ -188,5 +184,5 @@ if (import.meta.main) {
   if (!token) throw new Error("Set ATTIC_SPRITES_TOKEN first. Make one at fly.io/dashboard/ORG/sprites/tokens.");
   if ((await $`git status --porcelain`.text()).trim()) console.log("Changes that aren't committed are left out.");
   const code = new Uint8Array(await $`git archive --format=tar.gz HEAD`.arrayBuffer());
-  await deploy({ sprites: spritesApi({ api: "https://api.sprites.dev", token, startMs: 660_000 }), code, env: process.env, token });
+  await deploy({ sprites: spritesApi({ api: "https://api.sprites.dev", token, startMs: 660_000 }), code, env: process.env });
 }

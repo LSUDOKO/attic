@@ -25,6 +25,8 @@ export interface Workshop {
   change(changes: DiskChange[]): Promise<void>;
   /** Starts a new computer from the disk, and leaves what the program saved on it. */
   run(job: RunJob): Promise<Evidence>;
+  /** Whether the family can get a copy here. */
+  readonly canHandOver: boolean;
   /** Gives the family their own copy, which no later repair can touch. */
   handOver(name: string, recipe: Recipe): Promise<{ url: string }>;
   /** Deletes the family's copy, with everything they saved. Fine when it is already gone. */

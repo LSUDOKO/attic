@@ -10,6 +10,7 @@ import { readSettings } from "./server/settings";
 import { voiceFromEnv } from "./voice/deepgram";
 import { localWorkshop } from "./workshop/local";
 import { spriteWorkshop } from "./workshop/sprite";
+import { spriteEnv } from "./workshop/sprite-env";
 
 const settings = readSettings(process.env);
 const model = modelFromEnv(process.env);
@@ -25,11 +26,11 @@ const box = boxFromEnv(process.env);
 const memory = memoryFromEnv(process.env, fetch, onFailure);
 
 const { ATTIC_BENCH_URL: benchUrl, ATTIC_BENCH_SPRITE: bench, ATTIC_SPRITES_API: api, ATTIC_SPRITES_TOKEN: token } = settings;
-if (settings.ATTIC_ROLE === "desk" && !(benchUrl && bench && api)) throw new Error("A desk needs ATTIC_BENCH_URL, ATTIC_BENCH_SPRITE and ATTIC_SPRITES_API.");
+if (settings.ATTIC_ROLE === "desk" && !(benchUrl && bench)) throw new Error("A desk needs ATTIC_BENCH_URL and ATTIC_BENCH_SPRITE.");
 
 const app = await startApp({
   settings,
-  workshop: benchUrl && bench && api ? spriteWorkshop({ api, token, benchUrl, bench }) : localWorkshop(settings.ATTIC_DATA),
+  workshop: benchUrl && bench ? spriteWorkshop({ control: spriteEnv(), api, token, benchUrl, bench }) : localWorkshop(settings.ATTIC_DATA),
   isOwner: keys ? clerkOwner(keys) : localOwner(settings),
   advisorFor: model ? (story) => modelAdvisor({ ...model, story, onProblem: onFailure }) : undefined,
   voice,

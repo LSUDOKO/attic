@@ -27,6 +27,7 @@ import { alreadyThere, Word, wordIn, WordRuns } from "./word";
 import { readDisk } from "../engine/disk";
 import { MAX_RECORDING, type Voice, VoiceFailed } from "../voice/deepgram";
 import { reportFor } from "../voice/report";
+import { packed, takesPacked } from "./page";
 
 export type AppOptions = {
   settings: Settings;
@@ -227,7 +228,7 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   /** The family gets a machine as soon as it can be used. The page says how much was proved. */
   async function handOver(id: string, title: string, story: string, outcome: Outcome) {
-    if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
+    if (!workshop.canHandOver || (outcome.verdict !== "remembers" && outcome.verdict !== "responds")) return;
     const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup), ...(story && { story }) });
     store.setFamilyUrl(id, url);
   }
@@ -522,7 +523,12 @@ export async function startApp(options: AppOptions): Promise<App> {
       }
       if (url.pathname.startsWith("/api/")) {
         try {
-          return await api(request, url, server);
+          const answer = await api(request, url, server);
+          // Only finished answers. One that is still being written keeps its connection open by being sent bit by bit.
+          if (!answer || request.method !== "GET" || !takesPacked(request) || answer.headers.get("content-type")?.split(";")[0] !== "application/json") return answer;
+          answer.headers.set("content-encoding", "gzip");
+          answer.headers.set("vary", "accept-encoding");
+          return new Response(Bun.gzipSync(await answer.arrayBuffer()), answer);
         } catch (error) {
           if (error instanceof Refused) return problem(422, error.message);
           if (error instanceof Busy) return problem(409, error.message);
@@ -541,7 +547,8 @@ export async function startApp(options: AppOptions): Promise<App> {
       }
       if (request.method !== "GET" && request.method !== "HEAD") return problem(405, "That can't be done here.");
       // Any other address is a page, and the page itself decides what to show.
-      const file = page?.get(url.pathname) ?? (/\.\w+$/.test(url.pathname) ? undefined : page?.get("/"));
+      const path = page?.has(url.pathname) || /\.\w+$/.test(url.pathname) ? url.pathname : "/";
+      const file = (takesPacked(request) && page?.get(packed(path))) || page?.get(path);
       return file?.clone() ?? problem(404, "There is nothing here.");
     },
     websocket: {
