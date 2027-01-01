@@ -41,6 +41,10 @@ Attics have moths, and moths eat holes. Ours mends them. **Mothilda** is a knitt
 ## Motion
 
 - The sweater of 30 programs mends itself once when a visitor gets to it: ordinary settings, known fixes, a model. Any press ends that.
+- Mothilda sews the start page together. She flies over each seam while the visitor scrolls, and her thread stays behind her needle. It is plain CSS on a scroll timeline, in `src/web/motion.css`, so it stops when the visitor stops.
+- Patches are laid down a little crooked and come straight, pictures and the sweater swing, and the knitted bands slide. No text is hidden while something moves.
+- When a page opens, she lands on it, and a little knitted snow falls on the start page. What starts by itself ends within five seconds.
+- "Hide a word" throws the old computer away with its last screen on it. Hearts come out when the word is found.
 - A square moves only when somebody plays a repair, or when a visitor's word comes back.
 - The computer leans a few degrees towards a mouse, never while the mouse is over a live screen.
 - All of it is off for a visitor who asked for less motion. Then every page shows its last state at once.
