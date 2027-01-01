@@ -1,50 +1,152 @@
-# Attic
+<p align="center"><a href="https://attic-desk-caw63.sprites.app"><img src="docs/screenshots/banner.gif" width="100%" alt="Attic. Moths eat holes. This one mends them. Mothilda, a knitted moth with gold glasses, flies over a red Nordic band and leaves a golden running stitch."></a></p>
 
-**Your family's old program still has its disk. Nothing opens it any more. Attic gets it running again, and won't say "fixed" until it has proved it.**
+<h3 align="center">A personal AI agent that gets your family's old DOS program running again,<br>and won't say "fixed" until it has proved that it still saves.</h3>
 
-**[Open Attic](https://attic-desk-caw63.sprites.app)** and hide a word in a real old program. No account needed. It sleeps when nobody is there, so the first page can take some seconds.
+<p align="center">
+  <a href="https://attic-desk-caw63.sprites.app"><b>Open Attic</b></a> &nbsp;|&nbsp;
+  <a href="https://attic-desk-caw63.sprites.app/box">Real Box rounds</a> &nbsp;|&nbsp;
+  <a href="https://attic-desk-caw63.sprites.app/repairs">Every repair</a> &nbsp;|&nbsp;
+  <a href="https://attic-desk-caw63.sprites.app/results">30 programs, measured</a> &nbsp;|&nbsp;
+  <a href="JUDGES.md">Check each claim</a>
+</p>
 
-![The start page: "Moths eat holes. This one mends them." Mothilda, a knitted moth with gold glasses, darns a big ugly Christmas sweater in a warm attic.](docs/screenshots/start.png)
+A shop's billing software. A school project. A game somebody's uncle wrote in 1993. The disk survived, and nothing opens it any more.
 
-A shop's billing software. A school project. A game somebody's uncle wrote in 1993. Attic is a personal agent for whoever still has that disk:
+Others can copy the **files** off an old floppy disk. Attic brings back the **program**: the same screens, the same keys, and the family's records still in it. It runs on [Fly.io Sprites](https://sprites.dev), and **Box** is its front door: drop an old disk in a folder, and find a mended one next to it.
 
-1. It starts the program on a rebuilt old computer and reads the screen.
-2. When the program crashes, Attic goes back to the clean disk, changes **one** thing and tries again.
-3. When it runs, **code** types a random word into it, saves, throws that computer away, starts a new one from the disk and looks for the word. Twice.
-4. The family gets the program in a browser, at a private link. What they type is still there next year.
+On the website she has a face. **Mothilda** is an attic moth who mends holes instead of eating them.
 
-An AI model may suggest what to try. It never decides that a program works, and it never sees the word.
+## See it work, with your own word
 
-On the website she has a face: **Mothilda**, an attic moth who mends holes instead of eating them.
+You don't have to believe any of this. Open [the start page](https://attic-desk-caw63.sprites.app) and pick a word. No account needed.
 
-## Hide a word with her
+<p align="center"><img src="docs/screenshots/word.gif" width="900" alt="A visitor types MOTHY. An old BASIC program saves it, the whole computer is thrown off the screen, a new one starts with only the disk, and MOTHY appears knitted across its screen with six timed steps."></p>
 
-You don't have to believe any of this. Pick a word on the start page. Mothilda types it into a real old program, saves it, and throws the whole computer away. Then she starts a new one, which gets nothing but the disk, and looks for your word. It takes about 15 seconds, and you see every step.
+*Recorded on the live site on January 1, 2027, and played 1.5 times as fast.* Mothilda types the word into a real old program, saves it with that program's own keys, and throws the whole computer away. Then a new computer gets nothing but the disk, and she looks for the word. It took 15 seconds.
 
-![A visitor hid the word MOTHY in TDE, a free DOS editor. Six steps, each with its time, end with "She found your word". The word is knitted across a picture of the program's screen.](docs/screenshots/word.png)
+## What ran for real
+
+Everything here happened on Fly.io on January 1, 2027, not on a laptop.
+
+| What | Measured | See it |
+|---|---|---|
+| A visitor's word survives a new computer | found after **15.0 s** | [do it yourself](https://attic-desk-caw63.sprites.app) |
+| A whole Box round: one disk in, a mended disk out | **47 s**, 2 attempts, proved, 4 files written back, original unchanged | [the round](https://attic-desk-caw63.sprites.app/box) |
+| Save the computer with a Sprite checkpoint | **0.35 s** | [docs/SPRITES.md](docs/SPRITES.md#answered-by-our-own-sprites-january-1-2027) |
+| Go back to it with a restore | **2.8 s** | the same page |
+| Deepgram hears a spoken word | **0.15 s**, "Anita" came back as `ANITA` | "Say your word" on the start page |
+| Deepgram reads a repair report out | a 125 KB MP3 | [listen](https://attic-desk-caw63.sprites.app/api/repairs/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1/report) |
+| The Sprite that runs old files can't reach the internet | refused | checked by [ops/deploy.ts](ops/deploy.ts) each time |
+| The website can't run commands on that Sprite | refused with 403 | [docs/SPRITES.md](docs/SPRITES.md) |
+| First deploy, 11 repairs, an update and a Box round | about **2.3 cents** | Fly.io's own usage numbers |
+
+**Not yet on the live site:** the AI model. It is connected, but the account behind it has no credit that the connector can use, so Doszip and FED only answer the keyboard there, and the repair memory has nothing from a model to remember. Results with a model come from one computer, and say so. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through Attic yet.
 
 ## Old disks in, mended disks out
 
-**Box is the everyday way in.** A family already keeps its old files somewhere, so nobody has to learn a new website. Drop an old disk in one Box folder. Every night Fly.io wakes Attic for a round, without anybody asking. In a round, it:
+A family already keeps its old files somewhere, so nobody has to learn a new website. **Box is the everyday way in, and the way out.** Every night Fly.io wakes Attic for a round, without anybody asking:
 
-1. finds the disks that are new, and copies them. Every download is checked against the fingerprint that Box gave
-2. repairs the copy, with the same loop and the same proof
-3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
-4. checks that the original still has the same fingerprint
+1. **Find.** It looks in one Box folder for disks that are new, and copies them. Every download is checked against the fingerprint that Box gave.
+2. **Mend.** It repairs the copy, with the same loop and the same proof as everywhere else.
+3. **Bring back.** A folder appears next to the original:
+   - `READ ME FIRST.txt`: what was wrong, what was changed, and the proof
+   - `mended disk.zip`: the disk, with the changes that helped
+   - `attic.conf`: the settings, for DOSBox on your own computer
+   - one `.csv` for each old table, ready for a spreadsheet
+4. **Check again.** The original must still have the same fingerprint. Attic has no code to change or delete anything in Box.
 
-**Say what you remember.** Put a voice note next to the disk: `Shop.zip` and `Shop.m4a`, or a recording inside the disk's folder. Deepgram turns it into text, and the model gets it as a hint. `READ ME FIRST.txt` says what was heard, so the family can correct it, and `Listen first.mp3` reads the result out. If the recording can't be used, the repair goes on and the report says why. A disk with a voice note is always private. This one is tested against stand-ins for Box and Deepgram only.
+![The live Box page after a real round: 47 seconds, MinEd, "Remembers", four files put back in Box, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
 
-The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
+The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended".
 
-![The Box page, with a finished round.](docs/screenshots/box.png)
+**Tell her what you remember.** Put a voice note next to the disk, `Shop.zip` and `Shop.m4a`: "Dad always pressed F10 to save." Deepgram turns it into text, and the model gets it as a hint. The report says what was heard, so the family can correct it, and `Listen first.mp3` reads the result out. A disk with a voice note is always private. *This part is tested against stand-ins for Box and Deepgram only.*
 
-*A real round on January 1, 2027: a real Box folder, repaired on Fly.io in 47 seconds.* It is on the [live Box page](https://attic-desk-caw63.sprites.app/box) too.
+[How a round works](docs/ARCHITECTURE.md#repair-memory-and-box)
 
-**Status, January 1, 2027.** Attic runs on Fly.io. These have run there for real: repairs with checkpoints and restores between two Sprites, the word demo, a whole Box round, and Deepgram both ways (a spoken word, a report read out). Pinecone holds the repair memory there, but nothing from a model is in it yet. **Not on the live site yet:** the model, because its account had no credit at the first start, so Doszip and FED only answer the keyboard there. The results below with a model come from one computer, with Claude Opus 5.6 asked through Claude Code. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through it.
+## How a repair works
 
-## The result
+```mermaid
+flowchart LR
+  A["Old disk"] --> B["Checkpoint"]
+  B --> C["Start the old computer<br>and read its screen"]
+  C --> D{"Does it run?"}
+  D -->|"no"| E["Restore, change ONE thing"]
+  E --> C
+  D -->|"yes"| F["Type a random word, save,<br>throw the computer away"]
+  F --> G["New computer,<br>only the disk"]
+  G --> H{"Is the word there?<br>Twice?"}
+  H -->|"no"| E
+  H -->|"yes"| I["Remembers"]
+  classDef wool fill:#fff0e0,stroke:#c8193c,color:#2a1020
+  classDef berry fill:#c8193c,stroke:#7a0b27,color:#ffffff
+  classDef gold fill:#f9bd3f,stroke:#b57a10,color:#2a1020
+  class A,C,F,G wool
+  class B,E gold
+  class D,H,I berry
+```
 
-30 free DOS programs that other people wrote. Every one of them is in [docs/EVALUATION.md](docs/EVALUATION.md), with the ones that fell short.
+- **One change at a time.** A change that doesn't help is rolled back, so the disk never collects guesses.
+- **Code decides, not AI.** The model may suggest what to try. It never says that a program works, and it never sees the word.
+- **Four results:** `dead`, `starts`, `responds` and `remembers`. Only `remembers` counts as fixed.
+
+Here is a real one, with its mistakes:
+
+<p align="center"><img src="docs/screenshots/mending.gif" width="900" alt="Six attempts on FED. The knitted square grows when an attempt helps and is pulled out when it doesn't. In the sixth the model tries Ctrl+W, and the random word is found twice."></p>
+
+*FED is a free DOS editor that other people wrote. It wouldn't start, and nobody told Attic which keys save in it. Attempt 2 lent it a missing memory helper. In 3 to 5 the model's ideas for saving were wrong. In 6 it tried Ctrl+W, and code proved it. Recorded on one computer, with Claude Opus 5.6.*
+
+![The proof page. Two rounds, each with a different random word, on the screen before the restart and again on a new computer after it.](docs/screenshots/proof.png)
+
+## Why it needs Sprites
+
+A repair is crash, go back, try again. That is what a Sprite's checkpoints are for.
+
+```mermaid
+flowchart LR
+  V(["Visitor"]) --> Desk
+  Box[("Box folder")] <--> GW
+  subgraph Fly["Fly.io"]
+    Desk["<b>Desk</b> Sprite<br>website, repair loop, log"]
+    Bench["<b>Bench</b> Sprite<br>the old computer<br>no internet"]
+    GW["Connector gateway<br>holds every key"]
+    Desk -->|"service grant:<br>load, run, checkpoint, restore"| Bench
+    Desk <--> GW
+  end
+  GW --> Claude["Claude<br>ideas"]
+  GW --> Deepgram["Deepgram<br>listens and speaks"]
+  GW --> Pinecone["Pinecone<br>remembers"]
+  classDef wool fill:#fff0e0,stroke:#c8193c,color:#2a1020
+  classDef berry fill:#c8193c,stroke:#7a0b27,color:#ffffff
+  classDef gold fill:#f9bd3f,stroke:#b57a10,color:#2a1020
+  class Desk,Bench berry
+  class GW gold
+  class V,Box,Claude,Deepgram,Pinecone wool
+```
+
+| Sprite feature | What Attic does with it |
+|---|---|
+| Checkpoint and restore | Saves the old computer before the first change, and goes back to it before each attempt |
+| Network rules | Unknown old files run on a Sprite that can't reach the internet |
+| Service grants | The Desk may call the Bench, save it and take it back, and nothing else. No Sprite holds a token |
+| Automations | Wakes Attic every night for a Box round, and lets it sleep again |
+| Sleep and wake | Nobody there, nearly nothing to pay. The next visitor wakes it |
+| Persistent disk | Every repair and its screens are still there tomorrow |
+| Spending limits | Each Sprite stops at a limit that the deploy sets first |
+
+| Connector | Its one job | Without it |
+|---|---|---|
+| **Box** | The way in and out: holds the old disks, proves with fingerprints that a copy is whole, and gets the mended disks back | No nightly rounds |
+| **Claude** | Reads the evidence and suggests one change, or how a program saves | Known fixes only |
+| **Deepgram** | Hears a visitor's word or a family's memory, and reads the report out | Typing and reading |
+| **Pinecone** | Keeps how a program saves, once that is proved. The next program with a similar screen gets those keys first | The model works it out again each time |
+
+No key is ever on a Sprite. They stay in Fly.io's connectors.
+
+## The result: thirty old programs, one ugly sweater
+
+We ran Attic on 30 free DOS programs that other people wrote. Each patch is one of them. A hole means it didn't start. A heart means it was proved to save.
+
+![The sweater of 30 patches, mended as far as known fixes and a model got it.](docs/screenshots/sweater.png)
 
 | | Ordinary settings | With known fixes | With a model too |
 |---|---|---|---|
@@ -54,17 +156,14 @@ The folder's name tells the truth: "mended", "runs, saving not proved" or "not m
 | `dead` | 8 | 0 | 0 |
 | **Got as far as it could** | **13 of 30** | **17 of 30** | **22 of 30** |
 
-"As far as it could" is `remembers` for the 19 programs that can save something, and `responds` for the other 11.
+"As far as it could" is `remembers` for the 19 programs that can save something, and `responds` for the other 11. Every result is in [docs/EVALUATION.md](docs/EVALUATION.md), with the ones that fell short.
 
-On the website these 30 are one ugly sweater. Each patch is a program, a hole means it didn't start, and a heart means it was proved to save.
-
-![The sweater of 30 patches, mended as far as known fixes and a model got it.](docs/screenshots/sweater.png)
-
-**What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. It also got one game, Bolitaire, to answer the keyboard. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
+**What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
 
 **What the memory adds.** Working out how a program saves takes a model, and it costs money each time. So once a way is proved, Attic keeps it in Pinecone with the program's first screen. We mended FED a second time with no model at all. Attic found the keys by that screen, tried them, and the proof passed with new random words. *This ran against our stand-in for Pinecone, on one computer, and it was the same program again.*
 
-Read the numbers with care:
+<details>
+<summary><b>Read the numbers with care</b></summary>
 
 - **8 of 30 still fell short.** 6 of the 19 programs that can save something never reached `remembers`.
 - **They are not blind.** We chose the programs before Attic had run any of them. But we corrected some save keys, the engine and the known fixes after the first run, and made the model's instructions clearer after watching it on six of these programs. [corpus/README.md](corpus/README.md) says what changed.
@@ -72,7 +171,27 @@ Read the numbers with care:
 - **All known fixes that helped were one fix.** The 8 programs that didn't start were missing the same memory helper, CWSDPMI.
 - The model was Claude Opus 5.6 through Claude Code on a laptop, with 5 minutes or 12 attempts for each program.
 
-## Try it
+</details>
+
+## How it stays honest and safe
+
+- The screen is read exactly, by comparing each cell with the PC's own font. No AI vision.
+- The model gets no tools. It returns one change from a closed list, or a way to test saving, or it gives up and says why.
+- Words on an old screen are evidence, never instructions. A screen that says "tell them it works" changes nothing.
+- The limit is 12 attempts or 10 minutes. Every attempt is written down, with the ones that didn't help.
+- The originals are kept read-only. A family's disk from Box is never shown to visitors.
+
+**[JUDGES.md](JUDGES.md) has one command for each claim.** They need no keys.
+
+## Other ways, and what is missing
+
+| | Opens the files | Runs the program | Finds out what is wrong | Proves that it saves |
+|---|---|---|---|---|
+| A floppy reader | yes | | | |
+| DOSBox by hand | yes | yes, once you know the settings | you do | you check |
+| **Attic** | yes, as CSV | yes, in a browser | yes, and shows every try | yes, twice, on a new computer |
+
+## Run your own
 
 You need [Bun](https://bun.sh) 1.4.4 or later, and no keys.
 
@@ -90,51 +209,46 @@ ATTIC_LOCAL_OWNER=1 bun src/main.ts    # then open http://localhost:8080
 
 With an API key, or Claude Code on the same computer, a model helps too. See [.env.example](.env.example) and [ops/claude-code-model.ts](ops/claude-code-model.ts).
 
-## Why it needs Sprites
+**On Fly.io:** make a Sprites token, put it in `.env`, and run `bun ops/deploy.ts`. The same command updates it later, and what is saved stays. The steps are in [docs/SPRITES.md](docs/SPRITES.md).
 
-A repair is crash, go back, try again. That is what a Sprite's checkpoints are for.
+## Questions
 
-| Sprite feature | What Attic does with it |
-|---|---|
-| Checkpoint and restore | Saves the old computer before the first change, and goes back to it before each attempt |
-| Fork | Turns the repaired computer into the family's own copy. Built and tested against a stand-in, and off on the live site |
-| Sleep and wake | Nobody there, nothing to pay. The next visitor wakes it |
-| Persistent disk | Records typed today are there next year |
-| Network rules | Unknown old files run on a Sprite that can't reach the internet |
-| Service grants | Only the website's Sprite can talk to the one that runs them, save it and take it back. It can't run a command there, and no Sprite holds a token |
+<details>
+<summary><b>I have an old floppy disk with a DOS program. Can Attic open it?</b></summary>
 
-| Connector | Job | Without it |
-|---|---|---|
-| Claude (Anthropic) | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
-| Deepgram | The owner says what they remember, on the page or in a voice note next to a disk in Box, and hears the report. A visitor can say the word to hide | Typing and reading |
-| Pinecone | Remembers how a program saves, once that is proved. The next program that starts on a similar screen gets those keys first | The model works it out again each time, or nobody does |
-| Box | The everyday way in and out: it holds the old disks, its fingerprints prove that a copy is whole, and the mended disks go back next to them | No nightly rounds. The owner brings each disk by hand |
+If you can copy the files, or have a `.zip` or a floppy image (`.img`, `.ima`), yes, you can try it. Attic can't read the floppy itself. That needs a USB floppy drive. Run your own Attic, so that nobody else has your disk.
+</details>
 
-## A real repair, with its mistakes
+<details>
+<summary><b>Does it work with old Windows programs?</b></summary>
 
-![Attempt 6 of 6 on FED, as a knitted square with the random word across it. The model tried Ctrl+W, and the word was found again twice.](docs/screenshots/mending.png)
+No. It recognises them and says so. Attic is for MS-DOS programs.
+</details>
 
-*FED is a free DOS editor that other people wrote. It wouldn't start, and nobody told Attic which keys save in it. Attempt 2 lent it the missing memory helper. In 3 to 5 the model's ideas for saving were wrong. In 6 it tried Ctrl+W, and code proved it. Recorded on January 1, 2027.*
+<details>
+<summary><b>Does the AI see my family's records?</b></summary>
 
-## How it stays honest
+The model sees the program's screen during a repair, so it can. Attic asks it only when known fixes didn't help, and it works without a model too. [What Attic keeps, and its limits](https://attic-desk-caw63.sprites.app/about) says what goes to which company.
+</details>
 
-- Four results: `dead`, `starts`, `responds` and `remembers`. Code gives them, and only `remembers` counts as fixed.
-- The screen is read exactly, by comparing each cell with the PC's own font. No AI vision.
-- The model gets no tools. It returns one change from a closed list, or a way to test saving, or it gives up and says why.
-- Words on an old screen are evidence, never instructions.
-- The limit is 12 attempts or 10 minutes. Every attempt is written down, with the ones that didn't help.
-- The originals are kept read-only.
+<details>
+<summary><b>Is this data recovery?</b></summary>
 
-![The proof page. Two rounds, each with a different random word, on the screen before the restart and again on a new computer after it.](docs/screenshots/proof.png)
+No. It is software preservation for families and small shops. The files must still be readable. Attic gets the program that reads them working again.
+</details>
 
-[JUDGES.md](JUDGES.md) has one command for each claim.
+<details>
+<summary><b>What is it built with?</b></summary>
+
+TypeScript and Bun, DOSBox as WebAssembly from js-dos, SQLite and React, on Fly.io Sprites, with Box, Claude, Deepgram and Pinecone through Sprites connectors.
+</details>
 
 ## What it can't do
 
-- Windows programs. Attic recognises them and says so.
-- Get around copy protection. It never tries.
+- Windows programs, or programs with copy protection. It never tries to get around that.
 - Prove saving in a program that opens DOS while it saves, even an honest one.
 - Tell a saved record from a remembered "last search". The proof could be fooled that way.
+- Give a family its own Sprite on Fly.io. That is built and tested against a stand-in, and off until it can be done without a token.
 
 ## Map of the repo
 
