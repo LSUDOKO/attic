@@ -5,7 +5,7 @@ import { RepairStore } from "../src/repair/store";
 import { DEFAULT_CONFIG } from "../src/types";
 import { MAX_SPOKEN, type Voice, VoiceFailed, voiceFromEnv } from "../src/voice/deepgram";
 import { reportFor } from "../src/voice/report";
-import { type Site, startSite } from "./site";
+import { type Site, startSite, visitorCookie } from "./site";
 
 let site: Site | undefined;
 afterEach(async () => {
@@ -56,6 +56,7 @@ test("with Deepgram turned off, everything else works and the voice routes say s
   expect((await site.get(`/api/repairs/${id}`)).status).toBe(200);
   expect((await site.get(`/api/repairs/${id}/report`)).status).toBe(404);
   expect((await fetch(`${site.url}/api/listen`, { method: "POST", headers: { ...site.asOwner, "content-type": "audio/webm" }, body: new Uint8Array(9) })).status).toBe(404);
+  expect((await fetch(`${site.url}/api/shelf/hear-word`, { method: "POST", headers: { origin: site.url, cookie: await visitorCookie(site), "content-type": "audio/webm" }, body: new Uint8Array(9) })).status).toBe(404);
 });
 
 test("only the owner can have speech written down, and only real recordings", async () => {
@@ -65,6 +66,47 @@ test("only the owner can have speech written down, and only real recordings", as
   expect((await send({ ...site.asOwner, "content-type": "text/html" })).status).toBe(400);
   expect((await send({ ...site.asOwner, "content-type": "audio/webm" }, new Uint8Array(0))).status).toBe(400);
   expect(await (await send({ ...site.asOwner, "content-type": "audio/webm;codecs=opus" })).json()).toEqual({ text: "audio/webm;codecs=opus, 9 bytes" });
+});
+
+test("a visitor's spoken word comes back alone, and only a short recording from our own page is taken", async () => {
+  const said: string[] = [];
+  const words = "My secret is Mothilda, she said";
+  site = await startSite({}, { voice: { ...fake(), listen: async (_, type) => (said.push(type), words) } });
+  const me = { origin: site.url, cookie: await visitorCookie(site), "content-type": "audio/webm;codecs=opus" };
+  const send = (headers: Record<string, string>, body: BodyInit = new Uint8Array(9)) => fetch(`${site!.url}/api/shelf/hear-word`, { method: "POST", headers, body });
+  const { cookie: _, ...noCookie } = me;
+  expect((await send({ ...me, origin: "https://evil.example" })).status).toBe(403);
+  expect((await send(noCookie)).status).toBe(403);
+  expect((await send({ ...me, "content-type": "text/html" })).status).toBe(400);
+  expect((await send(me, new Uint8Array(0))).status).toBe(400);
+  expect((await send(me, new Uint8Array(200 * 1024 + 1))).status).toBe(413);
+  // Sent in pieces, a recording doesn't say how long it is.
+  const pieces = new ReadableStream({ pull: (to) => to.enqueue(new Uint8Array(64 * 1024)) });
+  expect((await send(me, pieces).catch(() => ({ status: 413 }))).status).toBe(413);
+  expect(said).toEqual([]);
+
+  expect(await (await send(me, new Uint8Array(200 * 1024))).json()).toEqual({ text: "MOTHILDA" });
+  for (let i = 1; i < 10; i++) expect((await send(me)).status).toBe(200);
+  expect((await send(me)).status).toBe(429);
+  expect(said).toHaveLength(10);
+  expect(site.failures).toEqual([]);
+  // The owner's own route stays shut.
+  expect((await fetch(`${site.url}/api/listen`, { method: "POST", headers: me, body: new Uint8Array(9) })).status).toBe(401);
+});
+
+test("200 words a day are heard for all visitors together, and a failure at Deepgram doesn't count", async () => {
+  let isDown = true;
+  const listen = async () => {
+    if (isDown) throw new VoiceFailed("Deepgram answered 500");
+    return "snow";
+  };
+  site = await startSite({ ATTIC_IP_HEADER: "x-from" }, { voice: { ...fake(), listen } });
+  const cookie = await visitorCookie(site);
+  const from = (who: number) => fetch(`${site!.url}/api/shelf/hear-word`, { method: "POST", headers: { origin: site!.url, cookie, "content-type": "audio/mp4", "x-from": `v${who}` }, body: new Uint8Array(9) }).then(({ status }) => status);
+  expect(await from(999)).toBe(502);
+  isDown = false;
+  expect(new Set(await Promise.all(Array.from({ length: 200 }, (_, i) => from(Math.floor(i / 10)))))).toEqual(new Set([200]));
+  expect(await from(500)).toBe(429);
 });
 
 test("a report is made once, however many people listen, and a private one stays private", async () => {
@@ -94,6 +136,8 @@ test("the requests carry the key only without a connector, and an error never re
   expect(seen[1]![0]).toStartWith("http://sprite.internal/v1/gateway/deepgram/c1/v1/speak?");
   expect((seen[1]![1].headers as Record<string, string>).authorization).toBeUndefined();
   expect(voiceFromEnv({ DEEPGRAM_API_KEY: "k" }, answer("Dad's shop", 400))!.speak("Dad's shop")).rejects.toThrow(/^Deepgram answered 400$/);
+  // An answer that isn't JSON would otherwise be quoted in the error, and errors are logged.
+  expect(voiceFromEnv({ DEEPGRAM_API_KEY: "k" }, async () => new Response("zebra"))!.listen(new Uint8Array(1), "audio/webm")).rejects.toThrow(/^Deepgram's answer could not be read$/);
   const gone = voiceFromEnv({ DEEPGRAM_API_KEY: "k" }, () => Promise.reject(new TypeError("no line")))!;
   expect(gone.speak("Dad's shop")).rejects.toThrow(VoiceFailed);
 });

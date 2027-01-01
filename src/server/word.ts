@@ -10,6 +10,10 @@ import type { Recipe } from "../workshop";
 /** A visitor's own word. Checked before it is made upper case, because that can turn one letter into two. */
 export const Word = z.string().regex(/^[A-Za-z]{3,8}$/).transform((word) => word.toUpperCase());
 
+/** The longest word that fits, out of what somebody said, or nothing. José becomes JOSE, because the old programs take only A to Z. */
+export const wordIn = (said: string): string =>
+  said.normalize("NFD").split(/\s+/).map((word) => word.replace(/[^A-Za-z]/g, "").toUpperCase()).filter((word) => Word.safeParse(word).success).reduce((best, word) => (word.length > best.length ? word : best), "");
+
 const LIMIT_MS = 90_000;
 const KEEP_MS = 10 * 60_000;
 const STEPS = ["typed", "saved", "thrown away", "started", "opened", "found"] as const;

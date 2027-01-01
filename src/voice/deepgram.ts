@@ -3,9 +3,9 @@ import { z } from "zod";
 /** Speech in and out. Attic works the same without it. */
 export type Voice = {
   /** The words in a recording. */
-  listen(audio: Uint8Array<ArrayBuffer>, type: string): Promise<string>;
+  listen(audio: Uint8Array<ArrayBuffer>, type: string, signal?: AbortSignal): Promise<string>;
   /** An MP3 of these words. */
-  speak(text: string): Promise<Uint8Array<ArrayBuffer>>;
+  speak(text: string, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>>;
 };
 
 export const MAX_RECORDING = 10 * 1024 * 1024;
@@ -24,22 +24,22 @@ export function voiceFromEnv(env: Record<string, string | undefined>, send: (url
   const base = connector || "https://api.deepgram.com";
   const auth: Record<string, string> = connector ? {} : { authorization: `Token ${key}` };
 
-  const ask = async (path: string, type: string, body: BodyInit) => {
+  const ask = async (path: string, type: string, body: BodyInit, signal?: AbortSignal) => {
     // Opted out of being used to train their models: this is a family's own voice.
-    const answer = await send(`${base}${path}&mip_opt_out=true`, { method: "POST", headers: { ...auth, "content-type": type }, body, signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
+    const answer = await send(`${base}${path}&mip_opt_out=true`, { method: "POST", headers: { ...auth, "content-type": type }, body, signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]) }).catch(() => null);
     if (!answer) throw new VoiceFailed("Deepgram could not be reached");
     // What it answered could repeat what was said, so only the number is kept.
     if (!answer.ok) throw new VoiceFailed(`Deepgram answered ${answer.status}`);
     return answer;
   };
   return {
-    async listen(audio, type) {
-      const heard = Heard.safeParse(await (await ask("/v1/listen?model=nova-3&smart_format=true", type, audio)).json());
+    async listen(audio, type, signal) {
+      const heard = Heard.safeParse(await (await ask("/v1/listen?model=nova-3&smart_format=true", type, audio, signal)).json().catch(() => null));
       if (!heard.success) throw new VoiceFailed("Deepgram's answer could not be read");
       return heard.data.results.channels[0]?.alternatives[0]?.transcript.trim() ?? "";
     },
-    async speak(text) {
-      return (await ask("/v1/speak?model=aura-2-thalia-en&encoding=mp3", "application/json", JSON.stringify({ text: text.slice(0, MAX_SPOKEN) }))).bytes();
+    async speak(text, signal) {
+      return (await ask("/v1/speak?model=aura-2-thalia-en&encoding=mp3", "application/json", JSON.stringify({ text: text.slice(0, MAX_SPOKEN) }), signal)).bytes();
     },
   };
 }

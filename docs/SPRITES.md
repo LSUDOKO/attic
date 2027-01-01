@@ -8,7 +8,7 @@ You need:
 
 - A Fly.io account. Without a card, the $1 credit ends after 7 days.
 - `fly` version 0.5.34 or later, then `fly auth login`.
-- The Claude connector (linked billing) or the Anthropic connector (an API key), and the Deepgram connector if you want voice. Limit both to the Sprite label `desk`, with "Allow all sprites" off. Fly.io's dashboard has a page for connectors.
+- The Claude connector (linked billing) or the Anthropic connector (an API key), and the Deepgram connector if you want voice: on the pages, and for voice notes next to a disk in Box. Limit both to the Sprite label `desk`, with "Allow all sprites" off. Fly.io's dashboard has a page for connectors.
 - A token from `fly.io/dashboard/ORG/sprites/tokens`. **Don't put it in chat or in a file that Git keeps.**
 - In `.env`, the public values you have: `ATTIC_MODEL`, `CLERK_PUBLISHABLE_KEY`, `CLERK_JWT_PUBLIC_KEY`, `ATTIC_OWNER_ID`, `SENTRY_DSN`. Each one is optional.
 
@@ -40,7 +40,7 @@ In the Fly.io dashboard, select the organization, then Sprites, Connectors, Add 
 
 **Two Box buttons.** The owner sees "Keep the old disk safe in Box" on a repair page. It runs on the Desk, which has the connector, so it is the one that works on Fly.io. It sends the files as they were brought. The family's own button, "Send the files to Box", shows only when everything runs on one computer: a Family Sprite has the label `family`, no internet and no connector. Giving it one would let every family's Sprite read that whole Box account, so we don't.
 
-**Box rounds every night.** Drop old disks into the folder "Attic" in Box. When there is a Box connector, `ops/deploy.ts` lets Fly.io start a round at 02:00 UTC. A night with nothing new costs about a minute of computer time. **Not tried yet.** By hand it is:
+**Box rounds every night.** Drop old disks into the folder "Attic" in Box. When there is a Box connector, `ops/deploy.ts` lets Fly.io start a round at 02:00 UTC. A night with nothing new costs about a minute of computer time. With a Deepgram connector too, a voice note next to a disk is written down and used, and the result is also read out. That costs Deepgram credit, for at most two disks a round. **Not tried yet.** By hand it is:
 
 ```bash
 fly sprites automations create -o my-org attic-desk box-round --cron '0 2 * * *' --timezone UTC \
