@@ -12,6 +12,8 @@ const BUN_VERSION = "1.4.4";
 const BUN = "~/.bun/bin/bun";
 const LEDGERS = ["shop-ledger", "shop-ledger-too-fast"];
 const SHOWN = ["mined", "tde", "bwbasic", "eliza", "foxcalc", "sudoku86", "vitetris"];
+/** Only a model can work out how these save, so they wait for one. */
+const FOR_A_MODEL = ["doszip", "fed"];
 
 /** The only settings that go to a Sprite. All are public values or limits. Keys stay in connectors. */
 const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "ATTIC_MEMORY_PRIVATE", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
@@ -122,8 +124,9 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   if (!shelf.trim()) {
     say(`${DESK}: repairing the programs for the shelf. This takes some minutes.`);
     // One at a time, because one command may take ten minutes at most.
-    for (const name of [...SHOWN, ...LEDGERS]) {
-      const seeded = `cd ~/attic && export ATTIC_DATA="$HOME/attic-data"${memory ? ` ATTIC_PINECONE_URL="${memory}"` : ""} && ${LEDGERS.includes(name) ? "" : `${BUN} corpus/download.ts ${name} && `}${BUN} ops/seed-shelf.ts ${name}`;
+    const asks = model && env.ATTIC_MODEL?.trim() ? ` ATTIC_MODEL='${env.ATTIC_MODEL.trim().replaceAll("'", "")}' ATTIC_MODEL_URL="${model}"` : "";
+    for (const name of [...SHOWN, ...(asks ? FOR_A_MODEL : []), ...LEDGERS]) {
+      const seeded = `cd ~/attic && export ATTIC_DATA="$HOME/attic-data"${memory ? ` ATTIC_PINECONE_URL="${memory}"` : ""}${asks} && ${LEDGERS.includes(name) ? "" : `${BUN} corpus/download.ts ${name} && `}${BUN} ops/seed-shelf.ts ${name}`;
       // One program less is no reason to have no site.
       say(await run(DESK, seeded).then((text) => text.trim().split("\n").at(-1)!, () => `${name}: could not be added`));
     }
