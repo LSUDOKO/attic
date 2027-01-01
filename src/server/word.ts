@@ -24,7 +24,7 @@ export type WordStep = {
 /** What the visitor's page shows. */
 export type WordRun = {
   id: string; slug: string; title: string; word: string;
-  /** `stopped` says nothing about the program: the time was up, or something broke on our side. */
+  /** `stopped` says nothing about the program: the time was up, the computer froze, or something broke on our side. */
   state: "running" | "found" | "not-found" | "stopped";
   answer: string | null;
   tookMs: number | null;
@@ -119,6 +119,8 @@ export class WordRuns {
       const round = await playRound(run, { config: recipe.config, answers: recipe.answers, probe: false }, keys, word);
       const wasThere = round.save.screens.slice(0, typedAt + 1).some(({ text }) => text?.toUpperCase().includes(word));
       if (round.failed && since() >= this.limitMs) result = { state: "stopped", answer: `It took longer than ${this.limitMs / 1000} seconds, so Attic stopped. That says nothing about the program.` };
+      // A slow or broken computer of ours looks the same as a frozen program, so nothing is said about the program.
+      else if ((round.open ?? round.save).hung) result = { state: "stopped", answer: "The old computer stopped answering, so Attic could not finish. That says nothing about the program. Try again." };
       else if (round.failed) result = { state: "not-found", answer: `Attic did not find “${word}”. ${round.failed}` };
       else if (wasThere) result = { state: "not-found", answer: `“${word}” was on the screen before Attic typed it, so this proves nothing. Try another word.` };
       else result = { state: "found", answer: `Attic found “${word}” on a new computer that got nothing but the disk. The program really saved it.` };

@@ -204,6 +204,14 @@ test("our own failure is not blamed on the program, and the place is given back"
   expect([over, runs.isBusy("me"), failures.length]).toEqual([1, false, 1]);
 }));
 
+test("a computer that freezes says nothing about the program", () => directly({}, async (runs, root, failures) => {
+  const base = await newRun();
+  const id = runs.start({ ...base, disk: { files: [await programFile("FREEZE")], folders: [] }, recipe: { ...base.recipe, config: { ...DEFAULT_CONFIG, command: "FREEZE.COM" } } }, () => {});
+  const run = await ended(() => runs.get(id, "me")!);
+  expect(run).toMatchObject({ state: "stopped", answer: expect.stringContaining("stopped answering") });
+  expect([await readdir(join(root, "words")), failures]).toEqual([[], []]);
+}), 60_000);
+
 test("a plan that counts the letters of its own word still works for another word", () => directly({}, async (runs) => {
   const at = LEDGER_PLAN.save.findIndex((step) => step.type === "text" && step.text === "{{TOKEN}}") + 1;
   const id = runs.start(await newRun({ ...LEDGER_PLAN, save: LEDGER_PLAN.save.toSpliced(at, 0, waitFor("col 11")) }), () => {});
