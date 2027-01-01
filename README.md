@@ -34,13 +34,15 @@ Everything here happened on Fly.io on January 1, 2027, not on a laptop.
 | A whole Box round: one disk in, a mended disk out | **47 s**, 2 attempts, proved, 4 files written back, original unchanged | [the round](https://attic-desk-caw63.sprites.app/box) |
 | Save the computer with a Sprite checkpoint | **0.35 s** | [docs/SPRITES.md](docs/SPRITES.md#answered-by-our-own-sprites-january-1-2027) |
 | Go back to it with a restore | **2.8 s** | the same page |
+| FED repaired from Pinecone memory, with no AI model | **48 s**, 3 attempts, proved twice | [the repair](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511) |
+| Doszip Commander, the same way | **37 s**, 2 attempts, proved twice | [the repair](https://attic-desk-caw63.sprites.app/repair/55f67a1a-e5ae-4741-9312-d1dcd5909fe4) |
 | Deepgram hears a spoken word | **0.15 s**, "Anita" came back as `ANITA` | "Say your word" on the start page |
 | Deepgram reads a repair report out | a 125 KB MP3 | [listen](https://attic-desk-caw63.sprites.app/api/repairs/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1/report) |
 | The Sprite that runs old files can't reach the internet | refused | checked by [ops/deploy.ts](ops/deploy.ts) each time |
 | The website can't run commands on that Sprite | refused with 403 | [docs/SPRITES.md](docs/SPRITES.md) |
-| First deploy, 11 repairs, an update and a Box round | about **2.3 cents** | Fly.io's own usage numbers |
+| First deploy, the first 11 repairs, an update and a Box round | about **2.3 cents** | Fly.io's own usage numbers |
 
-**Not yet on the live site:** the AI model. It is connected, but the account behind it has no credit that the connector can use, so Doszip and FED only answer the keyboard there, and the repair memory has nothing from a model to remember. Results with a model come from one computer, and say so. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through Attic yet.
+**Not yet on the live site:** the AI model. It is connected, but the account behind it has no credit that the connector can use. So a program that Attic has never seen gets known fixes and the memory there, and no new ideas. Results with a model come from one computer, and say so. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through Attic yet.
 
 ## Old disks in, mended disks out
 
@@ -160,7 +162,7 @@ We ran Attic on 30 free DOS programs that other people wrote. Each patch is one 
 
 **What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
 
-**What the memory adds.** Working out how a program saves takes a model, and it costs money each time. So once a way is proved, Attic keeps it in Pinecone with the program's first screen. We mended FED a second time with no model at all. Attic found the keys by that screen, tried them, and the proof passed with new random words. *This ran against our stand-in for Pinecone, on one computer, and it was the same program again.*
+**What the memory adds.** Working out how a program saves takes a model, and it costs money each time. So once a way is proved, Attic keeps it in Pinecone with the program's first screen. On January 1, 2027 the live site mended [FED](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511) and [Doszip Commander](https://attic-desk-caw63.sprites.app/repair/55f67a1a-e5ae-4741-9312-d1dcd5909fe4) this way. It found the keys by the screen, tried them, and the proof passed with new random words. Before that, without the memory, both only answered the keyboard there, and those repairs are still in the log. *A model had worked out the keys on our computer, and we copied these two ways into the live memory by hand. They are the same two programs again, not similar ones.*
 
 <details>
 <summary><b>Read the numbers with care</b></summary>

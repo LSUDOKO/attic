@@ -163,7 +163,7 @@ Anyone may pick a word and watch Attic save it in a shelf program, throw the com
 
 ## Repair memory and Box
 
-Both are optional, and off until a connector is set up. Box has run for real, with a whole round on January 1, 2027. Pinecone holds the index on the live site, and its lookups are tested against a stand-in.
+Both are optional, and off until a connector is set up. Box has run for real, with a whole round on January 1, 2027. Pinecone has too: that day the live site mended FED and Doszip Commander with ways to save that it found there, without a model. We had copied those two ways in by hand, from repairs on our computer.
 
 **Memory** (`src/repair/memory.ts`, Pinecone). It keeps two things, in two namespaces of one index:
 
