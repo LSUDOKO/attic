@@ -69,8 +69,9 @@ function Log({ rounds: before, running, folder, isConnected }: Rounds & { isConn
     setBusy(true);
     setProblem(null);
     try {
-      const round = await call<Shown>("/api/box/round", { method: "POST" });
-      setRounds((all) => [round, ...all]);
+      const { done } = await call<{ done?: Shown }>("/api/box/round", { method: "POST" });
+      if (!done) throw new Error("The round stopped half-way. Look in Box to see what arrived.");
+      setRounds((all) => [done, ...all]);
     } catch (error) {
       setProblem((error as Error).message);
     }
@@ -92,15 +93,15 @@ function Log({ rounds: before, running, folder, isConnected }: Rounds & { isConn
           <h3>{day(round.startedAt)}</h3>
           <p>{round.disks.length + round.privateDisks === 0 ? "Nothing new in the folder." : `It took ${time(round.tookMs)}.`}{round.waiting > 0 && ` ${round.waiting} more for the next round.`}</p>
           {round.problem && <p>{round.problem}</p>}
-          {round.disks.map((disk, i) => (
+          {round.disks.length > 0 && <div className="round-disks">{round.disks.map((disk, i) => (
             <div key={i} className="stack">
               <h4>{disk.title}</h4>
               <p className="row">{disk.verdict ? <Result verdict={disk.verdict} /> : <span className="result" data-tone="failed">Not opened</span>}{disk.repairId && <a href={`/repair/${disk.repairId}`}>See every try</a>}</p>
               {disk.writtenBack.length > 0 && <><p>Put back in Box:</p><ul>{disk.writtenBack.map((name) => <li key={name}>{name}</li>)}</ul></>}
               <p>{disk.originalsUnchanged === null ? "Box didn't answer at the end, so the originals could not be checked again." : disk.originalsUnchanged ? "The originals have the same fingerprint as before." : "The originals in Box changed during the round. Attic has no way to change them, so somebody else did."}</p>
             </div>
-          ))}
-          {round.privateDisks > 0 && <p>{round.privateDisks === 1 ? "One more disk" : `${round.privateDisks} more disks`} in this round {round.privateDisks === 1 ? "is" : "are"} a family's own, so {round.privateDisks === 1 ? "it isn't" : "they aren't"} shown.</p>}
+          ))}</div>}
+          {folder === undefined && round.privateDisks > 0 && <p>{round.privateDisks === 1 ? "One more disk" : `${round.privateDisks} more disks`} in this round {round.privateDisks === 1 ? "is" : "are"} a family's own, so {round.privateDisks === 1 ? "it isn't" : "they aren't"} shown.</p>}
         </article>
       ))}
     </>

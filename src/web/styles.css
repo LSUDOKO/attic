@@ -392,3 +392,6 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .facts.wide > div + div { margin-top: 18px; }
 .facts.wide dt code { font-weight: 700; color: var(--link); }
 .facts.wide dd { margin: 2px 0 0; }
+.round-disks { display: grid; gap: 24px 40px; }
+@media (min-width: 720px) { .round-disks { grid-template-columns: 1fr 1fr; } }
+.round-disks h4 { font: 400 24px/1.1 var(--fat); }
