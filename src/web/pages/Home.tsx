@@ -7,11 +7,13 @@ import { KNITTED, Square, Sweater, Wall } from "../Knit";
 import { Mending } from "../Mending";
 import { Page, Problem, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
+import { YourWord } from "../YourWord";
 
 export function HomePage() {
   const { data, problem } = useLoaded<ShelfItem[]>("/api/shelf");
   // A program with a real story comes first. Until there is one, the first program that was proved.
   const item = data?.find((each) => each.story) ?? data?.find((each) => each.verdict === "remembers") ?? data?.[0];
+  const canHide = Boolean(data?.some(({ verdict, repairId }) => verdict === "remembers" && repairId));
   return (
     <Page title="Attic" wide>
       <Wall title={item?.story?.headline ?? "Moths eat holes. This one mends them."} className="hero">
@@ -22,8 +24,8 @@ export function HomePage() {
             <p className="story">Mothilda lives in the attic, with your family's old computer disks. She gets the program on them running again, checks that it still saves, and keeps it at a private link.</p>
           )}
           <p className="row">
-            {item && <a className="button" href={`/play/${item.slug}`}>Use an old program</a>}
-            <a className="button quiet" href="#mending">Watch her mend one</a>
+            <a className="button" href={canHide ? "#word" : "#mending"}>{canHide ? "Hide a word with her" : "Watch her mend one"}</a>
+            {item && <a className="button quiet" href={`/play/${item.slug}`}>Use an old program</a>}
           </p>
         </div>
         <div className="hero-computer">
@@ -34,6 +36,16 @@ export function HomePage() {
           <img className="hero-moth" src={ART.moth} width={900} height={900} alt="Mothilda, a knitted moth with gold reading glasses and a darning needle." />
         </div>
       </Wall>
+
+      {data && canHide && (
+        <section className="word-section" id="word">
+          <div className="page stack">
+            <h2>Hide a word with her</h2>
+            <p>Pick any word. She types it into a real old program, saves it, and throws the whole computer away. Then she starts a new one and looks for your word.</p>
+            <YourWord shelf={data} />
+          </div>
+        </section>
+      )}
 
       <div className="page stack-wide">
         <section className="pair">
