@@ -109,7 +109,7 @@ input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; accent-
 
 /* The old computer's own screen. Real pixels, black around them. Only the glass of the computer that it stands in may lie on top. */
 .screen { background: var(--night); color: var(--white); display: grid; place-items: center; overflow: hidden; position: relative; width: 100%; }
-html:not([data-original-colours]) :is(.screen, .card) img { filter: url("#wool-colours"); }
+html:not([data-original-colours]) :is(:is(.screen, .card) img, .thrown) { filter: url("#wool-colours"); }
 .screen img { display: block; image-rendering: pixelated; grid-area: 1 / 1; }
 .screen .wait { grid-area: 1 / 1; font: 16px/24px var(--label); color: #e9d3c6; padding: calc(var(--row) * 2); text-align: center; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
