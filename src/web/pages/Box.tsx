@@ -11,7 +11,7 @@ const day = (at: number) => new Date(at).toLocaleString("en", { dateStyle: "long
 const time = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} seconds` : `${Math.round(ms / 60_000)} min`);
 
 export function BoxPage() {
-  const { box } = useSettings();
+  const { box, voice } = useSettings();
   const { data, problem } = useLoaded<Rounds>("/api/box/rounds");
   return (
     <Page title="Old disks in, mended disks out">
@@ -30,12 +30,12 @@ export function BoxPage() {
           <div className="stack">
             <h2>What she puts back</h2>
             <dl className="facts wide">
-              {BACK.map(([name, words]) => <div key={name}><dt><code>{name}</code></dt><dd>{words}</dd></div>)}
+              {(voice ? [...BACK, SPOKEN] : BACK).map(([name, words]) => <div key={name}><dt><code>{name}</code></dt><dd>{words}</dd></div>)}
             </dl>
           </div>
           <div className="stack panel">
-            <h3>Tell her what you remember</h3>
-            <p>Put a voice note next to the disk, with the same name: “Shop.zip” and “Shop.m4a”. Or put it in the disk's folder. She listens before she starts, and the report says what she heard. Visitors never see it. The recording goes to Deepgram, which turns it into text.</p>
+            {voice && <><h3>Tell her what you remember</h3>
+            <p>Put a voice note next to the disk, with the same name: “Shop.zip” and “Shop.m4a”. Or put it in the disk's folder. She listens before she starts, and the report says what she heard. Visitors never see it. The recording goes to Deepgram, which turns it into text.</p></>}
             <h3>It doesn't only convert files</h3>
             <p>A file converter gives you the old data in a new form. She makes the old <strong>program</strong> start, types a word into it, saves, and finds that word again on a new computer.</p>
             <p>If she can't, the name of the folder says so: “runs, saving not proved” or “not mended”.</p>
@@ -60,9 +60,9 @@ const BACK = [
   ["READ ME FIRST.txt", "What was wrong, what she changed, and the proof. In plain words."],
   ["mended disk.zip", "The disk, with the changes that helped."],
   ["attic.conf", "The settings that the program needs, for DOSBox on your own computer."],
-  ["Listen first.mp3", "The result, read out. Only when you left a voice note."],
   ["One .csv for each table", "Your old records, ready for a spreadsheet."],
 ] as const;
+const SPOKEN = ["Listen first.mp3", "The result, read out. Only when you left a voice note."] as const;
 
 function Log({ rounds: before, running, folder, isConnected }: Rounds & { isConnected: boolean }) {
   const [rounds, setRounds] = useState(before);

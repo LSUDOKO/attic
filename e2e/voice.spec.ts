@@ -41,4 +41,10 @@ test("a visitor says a word, sees it, and can still change it before anything ha
   expect(asked).toEqual(["/api/shelf/hear-word", "/api/shelf/hear-word"]);
   await checkPage(page);
   await page.locator(".your-word").screenshot({ path: test.info().outputPath("say-your-word.png") });
+
+  await page.goto("/box");
+  await expect(page.getByRole("heading", { name: "Tell her what you remember" })).toBeVisible();
+  await expect(page.getByText("Listen first.mp3")).toBeVisible();
+  await checkPage(page);
+  await page.locator(".pair").screenshot({ path: test.info().outputPath("voice-note.png") });
 });
