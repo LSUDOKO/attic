@@ -21,6 +21,21 @@ You don't have to believe any of this. Pick a word on the start page. Mothilda t
 
 ![A visitor hid the word MOTHY in TDE, a free DOS editor. Six steps, each with its time, end with "She found your word". The word is knitted across a picture of the program's screen.](docs/screenshots/word.png)
 
+## Old disks in, mended disks out
+
+**Box is the everyday way in.** A family already keeps its old files somewhere, so nobody has to learn a new website. Drop an old disk in one Box folder. Every night Fly.io wakes Attic for a round, without anybody asking. In a round, it:
+
+1. finds the disks that are new, and copies them. Every download is checked against the fingerprint that Box gave
+2. repairs the copy, with the same loop and the same proof
+3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
+4. checks that the original still has the same fingerprint
+
+The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
+
+![The Box page, with a finished round.](docs/screenshots/box.png)
+
+*This round ran against our stand-in for Box, on one computer.*
+
 **Status, January 1, 2027.** All of this runs today on one computer, with a real model: Claude Opus 5.6, asked through Claude Code. It has **not run on Fly.io yet**. That code is tested against a stand-in, built from Fly.io's published API description. Sign-in, voice, repair memory and Box rounds have met only stand-ins too. No family's own disk has been through it.
 
 ## The result
@@ -85,25 +100,10 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 | Connector | Job | Without it |
 |---|---|---|
 | Sprites API (custom API) | Checkpoint, restore and fork, with the token on no Sprite | Needed |
-| Anthropic | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
+| Claude (Anthropic) | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
 | Deepgram | The owner says what they remember, and hears the report | Typing and reading |
 | Pinecone | Remembers which change got past which failure | Each repair starts fresh |
-| Box | The way in and the way out: old disks in one folder, mended disks next to them | Bring disks on the website, and download the files |
-
-## Old disks in, mended disks out
-
-With the Box connector you don't even open the website. Drop an old disk in one Box folder. In a round, Attic:
-
-1. finds the disks that are new, and copies them. Every download is checked against the fingerprint that Box gave
-2. repairs the copy, with the same loop and the same proof
-3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
-4. checks that the original still has the same fingerprint
-
-The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
-
-![The Box page, with a finished round.](docs/screenshots/box.png)
-
-*This round ran against our stand-in for Box, on one computer.*
+| Box | The everyday way in and out: it holds the old disks, its fingerprints prove that a copy is whole, and the mended disks go back next to them | No nightly rounds. The owner brings each disk by hand |
 
 ## A real repair, with its mistakes
 
