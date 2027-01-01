@@ -127,3 +127,9 @@ test("a spending limit is set before anything is installed, and a wrong one stop
   expect(other.start({ ATTIC_DESK_CENTS: "0.60" })).rejects.toThrow("whole number of cents");
   expect(other.calls).toEqual([]);
 });
+
+test("a linked Claude organization works like a connector with a key", async () => {
+  const cloud = fly({ providers: ["claude"] });
+  await cloud.start({ ATTIC_MODEL: "a-model" });
+  expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env.ATTIC_MODEL_URL).toBe("http://sprite.internal/v1/gateway/claude/c-claude");
+});

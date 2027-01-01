@@ -123,7 +123,8 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
     const found = connections.find((each) => each.provider === provider);
     return found && `${GATEWAY}/${provider}/${found.id}`;
   };
-  const model = address("anthropic");
+  // With an API key it is called one thing, and linked to your Claude organization another.
+  const model = address("anthropic") ?? address("claude");
   const voice = address("deepgram");
   const memory = address("pinecone");
   const box = address("box");

@@ -35,7 +35,7 @@ function Gate({ children }: { children: ReactNode }) {
     await signOut();
   };
   if (!isLoaded) return late ? <Problem>The sign-in service can't be reached. Check the connection and reload the page.</Problem> : <Waiting>Opening the sign-in...</Waiting>;
-  if (!isSignedIn) return <SignIn routing="hash" appearance={{ variables: { colorPrimary: "#0000aa", borderRadius: "0", fontFamily: "Atkinson Hyperlegible, sans-serif" } }} />;
+  if (!isSignedIn) return <SignIn routing="hash" appearance={{ variables: { colorPrimary: "#c8193c", borderRadius: "12px", fontFamily: "Atkinson Hyperlegible, sans-serif" } }} />;
   if (state === "asking") return <Waiting>Checking who you are...</Waiting>;
   return (
     <>

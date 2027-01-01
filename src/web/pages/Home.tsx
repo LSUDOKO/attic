@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Evaluation } from "../../../corpus/evaluate";
 import type { RepairSummary } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
@@ -13,6 +14,10 @@ export function HomePage() {
   // A program with a real story comes first. Until there is one, the first program that was proved.
   const item = data?.find((each) => each.story) ?? data?.find((each) => each.verdict === "remembers") ?? data?.[0];
   const canHide = Boolean(data?.some(({ verdict, repairId }) => verdict === "remembers" && repairId));
+  // A link from another page arrives before this part is there.
+  useEffect(() => {
+    if (canHide && location.hash === "#word") document.getElementById("word")?.scrollIntoView();
+  }, [canHide]);
   return (
     <Page title="Attic" wide>
       <section className="hero">
