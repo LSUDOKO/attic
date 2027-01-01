@@ -7,6 +7,7 @@ import { asPicture, captionFor, DECIDED, failuresIn, firstScreen, lastScreen, mo
 import { Hear } from "../Say";
 import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
+import { SendToBox } from "../SendToBox";
 import { useSettings } from "../settings";
 
 type Told = { repair: RepairRow; attempts: Attempt[] };
@@ -24,7 +25,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
   const [state, add] = useReducer(withEvent, NOTHING_YET, () => ({ attempts: told.attempts, trying: null, finished: told.repair.finishedAt ? told.repair : null }));
   const [problem, setProblem] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
-  const { voice } = useSettings();
+  const { voice, box } = useSettings();
   const wasFinished = told.repair.finishedAt !== null;
 
   useEffect(() => {
@@ -72,6 +73,14 @@ function Repair({ id, told }: { id: string; told: Told }) {
         </div>
         {/* Only the owner can open a private repair. */}
         {finished && known && !repair.isPublic && <Next repair={repair} />}
+        {box && finished && known && !repair.isPublic && (
+          <details>
+            <summary>Keep the old disk safe in Box</summary>
+            <div className="stack">
+              <SendToBox address={`/api/repairs/${id}/box`}><p>This sends the files as you brought them, before any repair, to the Box account that belongs to this Attic. Each table also goes as a spreadsheet.</p></SendToBox>
+            </div>
+          </details>
+        )}
         {voice && finished && known && <Hear address={`/api/repairs/${id}/report`} />}
         {lost && !finished && <Waiting>The connection was lost. Trying again...</Waiting>}
         {problem && <Problem>{problem}</Problem>}

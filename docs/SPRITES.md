@@ -36,7 +36,7 @@ In the Fly.io dashboard, select the organization, then Sprites, Connectors, Add 
 - **Pinecone**, the repair memory. Paste a Pinecone API key that can list, describe, read and write indexes. In Pinecone, create a document index called `attic-memory` whose schema is `{"fields": {"failure": {"type": "string", "embed": {}}}}`. The embedding can't be added to an index later. Only shelf repairs use the memory. `ATTIC_MEMORY_PRIVATE=1` in `.env` lets the disks you bring use it too, and then the last screen of a failed run, which can hold names, goes to Pinecone.
 - **Box**, "Send the files to Box". Continue with Box and approve file access. This gives read and write access to everything in that Box account, not to one folder, so use an account that has nothing else in it. One upload can be 50 MiB at most.
 
-**The Box button does not show on Fly.io yet.** Families open their page on the Family Sprite, which has the label `family`, no internet and no connector. To change that, `handOver` in `src/workshop/sprite.ts` must give it `ATTIC_BOX_URL`, and the connector must allow the label `family`. Then every family's Sprite could read that whole Box account. That is the owner's decision, so it isn't done.
+**Two Box buttons.** The owner sees "Keep the old disk safe in Box" on a repair page. It runs on the Desk, which has the connector, so it is the one that works on Fly.io. It sends the files as they were brought. The family's own button, "Send the files to Box", shows only when everything runs on one computer: a Family Sprite has the label `family`, no internet and no connector. Giving it one would let every family's Sprite read that whole Box account, so we don't.
 
 To check on a Sprite: `sprite-env connectors find box` and `sprite-env connectors find pinecone` print an example call. Compare the paths with the constants at the top of `src/export/box.ts` and `src/repair/memory.ts`.
 
@@ -90,10 +90,16 @@ The same actions over HTTP use `https://api.sprites.dev/v1` with the header `Spr
 2. With all outgoing traffic denied, can the Bench still answer the Desk?
 3. How long does a restore take before the service answers again?
 4. Does a Sprite fall asleep in the middle of a long repair? The Bench has an open request from the Desk during each run, and the docs say an open connection keeps it awake. Not seen for real.
-5. Which header holds a visitor's own address on a Sprite's public link? The docs we read don't say. Until we know, `ATTIC_IP_HEADER` stays empty and all visitors share one limit. Never guess here: a header that a visitor can write themselves would switch the limits off.
+5. Can a Sprite with all outgoing traffic denied still reach the connector gateway? The docs we read don't say.
 
-6. Which paths does the Box connector take? Box itself uses two addresses, one for folders and one for uploads.
-7. Does the Pinecone connector pass `/indexes/attic-memory/namespaces/repairs/documents/…` on? Its page names `/indexes/NAME/…` and document operations, but not this whole path.
-8. Can a Sprite with all outgoing traffic denied still reach the connector gateway? The docs we read don't say.
+## Answered by others
+
+Read on January 1, 2027 in public projects that say they run on Sprites. We have not seen these for ourselves yet.
+
+| Question | Answer | Who says so |
+|---|---|---|
+| Which header holds a visitor's own address? | `Fly-Client-IP`. 45 requests with 45 made-up values all counted as one address, so Fly.io replaces what a visitor sends. `ops/deploy.ts` uses it | [alleyboss](https://github.com/crypto-mma/alleyboss) |
+| Which paths does the Box connector take? | Folders at `/2.0/folders`, uploads at `/upload/files/content`. `/upload/api/2.0` does not work | [cant-open](https://github.com/anudeep-bonagiri/cant-open), [second-take](https://github.com/KingClaszzz/second-take), [undodo](https://github.com/Akarshkushwaha/undodo) |
+| Does the Pinecone connector pass the Documents API on? | Yes, at `/indexes/NAME/namespaces/SPACE/documents/…` | [undodo](https://github.com/Akarshkushwaha/undodo), [krampus](https://github.com/mg-mg-mg/krampus) |
 
 Decided: relatives have no Fly.io account, so the Family Sprite is public and a long random name in the link lets them in. Our own server checks it.

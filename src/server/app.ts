@@ -285,15 +285,25 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   async function sendHome(name: string): Promise<Response> {
     const machine = await familyMachine(name);
-    if (!machine) return problem(404, "There is no machine at this link.");
+    return machine ? toBoxFrom(name, machine.recipe.title, machine.folder) : problem(404, "There is no machine at this link.");
+  }
+
+  /** The disk as it was brought, for the owner to keep somewhere safe. On Fly.io this works where the family's button can't: the Desk has the connector. */
+  async function sendOriginals(id: string): Promise<Response> {
+    const repair = store.get(id);
+    const from = store.diskOf(id);
+    return repair && from ? toBoxFrom(id, repair.title, join(root, "disks", from.disk, "originals")) : problem(404, "Attic doesn't have the disk of this repair.");
+  }
+
+  async function toBoxFrom(name: string, title: string, folder: string): Promise<Response> {
     if (!box) return problem(404, "Box isn't set up here. You can still download the files.");
     if (sending.has(name)) return problem(409, "The files are on their way already.");
     sending.add(name);
     let work: ReturnType<Awaited<ReturnType<typeof sendToBox>>> | undefined;
     try {
-      const { files } = await readDisk(machine.folder);
+      const { files } = await readDisk(folder);
       if (!toBox.take(name)) return problem(429, "The files were sent to Box many times just now. Wait an hour.");
-      work = (await sendToBox(box, machine.recipe.title, files))();
+      work = (await sendToBox(box, title, files))();
       return new Response(slowly(work).body, { headers: { ...HEADERS, "cache-control": "no-store", "content-type": "application/json" } });
     } finally {
       if (work) work.finally(() => sending.delete(name)).catch(onFailure);
@@ -357,8 +367,8 @@ export async function startApp(options: AppOptions): Promise<App> {
       return file ? takeHome(file, url.searchParams.get("as") === "csv") : problem(404, "That file isn't on this disk.");
     }
 
-    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report|screen))?$/) ?? [];
-    if (id && request.method === "GET" && action !== "stop") {
+    const [, id, action] = path.match(/^\/api\/repairs\/([a-f0-9-]{36})(?:\/(events|stop|report|screen|box))?$/) ?? [];
+    if (id && request.method === "GET" && action !== "stop" && action !== "box") {
       const repair = await mayRead(id, request);
       if (!repair) return problem(404, "That repair isn't here.");
       if (action === "report") return spokenReport(repair);
@@ -386,6 +396,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (route === "POST /api/repairs") return startRepair(request);
     if (route === "POST /api/listen") return listen(request);
     if (id && action === "stop" && request.method === "POST") return repairs.stop(id) ? json({}) : problem(409, "That repair isn't running.");
+    if (id && action === "box" && request.method === "POST") return sendOriginals(id);
     if (id && !action && request.method === "DELETE") return deleteRepair(id);
     return problem(404, "There is nothing here.");
   }

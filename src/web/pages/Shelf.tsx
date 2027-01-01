@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { Sent } from "../../export/box";
 import type { ShelfItem } from "../../server/shelf";
 import { asPicture } from "../attempts";
 import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Screen } from "../Screen";
+import { SendToBox } from "../SendToBox";
 import { useSettings } from "../settings";
 import { Machine } from "./Machine";
 
@@ -108,45 +108,8 @@ function Files({ name }: { name: string }) {
             ))}
           </ul>
         )}
-        {box && files && files.length > 0 && <SendToBox query={query} />}
+        {box && files && files.length > 0 && <SendToBox address={`/api/family/box?${query}`}><p>You can also put a copy in the Box account that belongs to this Attic. Whoever runs that account can read it.</p></SendToBox>}
       </div>
     </details>
-  );
-}
-
-function SendToBox({ query }: { query: string }) {
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<Sent | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const send = async () => {
-    setSending(true);
-    setSent(null);
-    setProblem(null);
-    try {
-      // The answer starts before the files have gone, so a late failure arrives inside it.
-      const { done } = await call<{ done?: Sent }>(`/api/family/box?${query}`, { method: "POST" });
-      if (!done) throw new Error("Sending stopped half-way. Look in Box to see what arrived.");
-      setSent(done);
-    } catch (error) {
-      setProblem((error as Error).message);
-    }
-    setSending(false);
-  };
-  return (
-    <>
-      <p>You can also put a copy in the Box account that belongs to this Attic. Whoever runs that account can read it.</p>
-      <p className="row"><button type="button" aria-disabled={sending} onClick={() => !sending && send()}>Send the files to Box</button></p>
-      <div role="status">
-        {sending && <p>Sending the files to Box. This can take some minutes.</p>}
-        {sent && <p>{sent.sent} of {sent.sent + sent.notSent.length} files went to Box, in a new folder called “{sent.folder}”.</p>}
-        {sent && sent.notSent.length > 0 && (
-          <>
-            <p>These did not go:</p>
-            <ul className="plain">{sent.notSent.map(({ name, why }) => <li key={name}>{name}: {why}</li>)}</ul>
-          </>
-        )}
-      </div>
-      {problem && <Problem>{problem}</Problem>}
-    </>
   );
 }

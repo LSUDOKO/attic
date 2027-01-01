@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { boxFromEnv, type Sent, sendToBox } from "../src/export/box";
 import { MAX_FILES } from "../src/intake";
 import { DEFAULT_CONFIG } from "../src/types";
+import { programFile } from "./programs";
 import { type Site, startSite } from "./site";
 
 let site: Site | undefined;
@@ -29,7 +30,7 @@ function standIn({ refuse = (_: string): number => 0, wait = 0 } = {}) {
       if (folders.some((each) => each.toLowerCase() === name.toLowerCase())) return Response.json({ code: "item_name_in_use" }, { status: 409 });
       return Response.json({ id: `f${folders.push(name)}`, type: "folder", name }, { status: 201 });
     }
-    expect(url).toBe(`${BASE}/api/2.0/files/content`);
+    expect(url).toBe(`${BASE}/upload/files/content`);
     const parts = [...(init.body as FormData).entries()] as [string, unknown][];
     expect(parts.map(([part]) => part)).toEqual(["attributes", "file"]);
     const { name, parent } = JSON.parse(parts[0]![1] as string);
@@ -138,3 +139,23 @@ test("more than the limit for a disk is refused before anything is sent", async 
   await sendToBox(box, "Bills / 97\\old\n ", [{ path: "A", contents: new Uint8Array(1) }], new Date("2026-12-27T10:00:00Z"));
   expect(folders).toEqual(["Bills 97 old 2026-12-27"]);
 });
+
+test("the owner can send the disk as it was brought, and nobody else can", async () => {
+  const cloud = standIn();
+  site = await startSite({}, { box: cloud.box });
+  const form = new FormData();
+  form.append("SHOP/LEDGER.COM", new Blob([(await programFile("LEDGER")).contents as BlobPart]));
+  form.append("SHOP/CUST.DBF", new Blob([table()]));
+  const { id: disk } = (await (await site.post("/api/disks", form)).json()) as { id: string };
+  const { id } = (await (await site.post("/api/repairs", { disk, program: "SHOP/LEDGER.COM", title: "The shop", story: "", savesNothing: true })).json()) as { id: string };
+  await site.repairs.finished();
+  const send = (headers: Record<string, string>, of = id) => fetch(`${site!.url}/api/repairs/${of}/box`, { method: "POST", headers });
+
+  expect((await send({ origin: site.url })).status).toBe(401);
+  expect((await send(site.asOwner, crypto.randomUUID())).status).toBe(404);
+  expect(cloud.calls).toHaveLength(0);
+
+  const { done } = (await (await send(site.asOwner)).json()) as { done: Sent };
+  expect(done).toEqual({ folder: `The shop ${today()}`, sent: 3, notSent: [] });
+  expect([...cloud.files.keys()].map((key) => key.split("/")[1]).sort()).toEqual(["SHOP - CUST.DBF", "SHOP - CUST.DBF.csv", "SHOP - LEDGER.COM"]);
+}, 60_000);
