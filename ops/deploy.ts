@@ -98,6 +98,8 @@ export async function deploy({ sprites, code, env, say = console.log, visit = fe
   const unless404 = (error: unknown) => {
     if (!(error instanceof SpriteFailed && error.status === 404)) throw error;
   };
+  // A service can't be stopped on a Sprite that sleeps, and a command wakes it.
+  await run(BENCH, "true");
   // An old program must not be running while the door is open.
   await sprites("POST", `${BENCH}/services/bench/stop`).catch(unless404);
   await sprites("DELETE", `${BENCH}/policy/network`).catch(unless404);

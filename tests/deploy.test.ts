@@ -24,6 +24,7 @@ function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "",
       return new Response(`${JSON.stringify({ type: "exec", exit_status: failed ? 1 : 0, stdout: body.command.startsWith("ls") ? shelf : "ok", stderr: "" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
     }
     // As the real one answered on January 1, 2027: 200, and the failure inside the list.
+    if (route.endsWith("/services/bench/stop") && !calls.some((call) => call.route === `POST /v1/sprites/${BENCH}/exec`)) return new Response(`${JSON.stringify({ type: "error", code: "sprite_not_running" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
     if (route.endsWith("/services/bench/stop") && !shelf) return new Response(`${JSON.stringify({ type: "error", code: "service_not_found" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
     return init.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({});
   };
