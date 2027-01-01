@@ -31,7 +31,7 @@ The script:
 
 ### Two more connectors, if you want them
 
-**Not tried yet.** The steps come from Fly.io's connector list and Pinecone's documents, read December 27, 2026. Do this before the first `ops/deploy.ts`, because the shelf is repaired only once and its repairs are what fill the memory.
+**Both run on our own Sprites since January 1, 2027.** Do this before the first `ops/deploy.ts`, because the shelf is repaired only once and its repairs are what fill the memory.
 
 In the Fly.io dashboard, select the organization, then Sprites, Connectors, Add connector. For each one, open its access settings, turn "Allow all sprites" off, set the Sprite label to `desk` and save. `ops/deploy.ts` finds the connectors by itself and gives their addresses to the Desk.
 
