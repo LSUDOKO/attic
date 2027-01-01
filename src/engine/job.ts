@@ -17,8 +17,8 @@ const SAVE_QUIET_MS = 500;
 
 const isBlank = (text: string | null) => text !== null && text.trim() === "";
 
-/** Runs the program once from the disk in `folder`, does the steps, and writes what the program saved back to it. */
-export async function runJob(folder: string, job: RunJob): Promise<Evidence> {
+/** Runs the program once from the disk in `folder`, does the steps, and writes what the program saved back to it. `onScreen` gets each screen as it is seen. */
+export async function runJob(folder: string, job: RunJob, onScreen?: (screen: Evidence["screens"][number]) => void): Promise<Evidence> {
   const disk = await readDisk(folder);
   const evidence: Evidence = {
     config: job.config, answers: job.answers, screens: [], files: disk.files.map((file) => file.path), folders: disk.folders, filesChanged: [],
@@ -27,7 +27,7 @@ export async function runJob(folder: string, job: RunJob): Promise<Evidence> {
   let machine: Machine | undefined;
   try {
     machine = await Machine.start({ config: job.config, ...disk, timeLimitMs: job.limitMs });
-    const ended = await play(machine, job, evidence);
+    const ended = await play(machine, job, evidence, onScreen);
     if (job.saves && !ended) await waitForSave(machine);
     evidence.openedDos = await machine.openedDos();
     evidence.promptSeen = machine.promptSeen;
@@ -49,11 +49,12 @@ export async function runJob(folder: string, job: RunJob): Promise<Evidence> {
 }
 
 /** Returns whether the program ended. */
-async function play(machine: Machine, job: RunJob, evidence: Evidence): Promise<boolean> {
+async function play(machine: Machine, job: RunJob, evidence: Evidence, onScreen?: Parameters<typeof runJob>[2]): Promise<boolean> {
   const show = async (after: string, everyLetter = false) => {
     const shot = await machine.shot(everyLetter);
     evidence.screens.push({ ...shot, after });
     evidence.promptSeen = machine.promptSeen;
+    onScreen?.(evidence.screens.at(-1)!);
     return shot;
   };
 
