@@ -132,7 +132,7 @@ test("a recording that is too big is never fetched", async () => {
   expect(cloud.calls.filter(({ path }) => path.startsWith("/2.0/files"))).toHaveLength(1);
 }, 120_000);
 
-test("a recording is never a disk or a file of one, but an old program keeps its own sounds", async () => {
+test("a recording is never a disk or a file of one, and the report names every sound that was taken out", async () => {
   const cloud = standIn();
   cloud.drop("Attic/holiday.mp3", SOUND);
   cloud.drop("Attic/Only talk/one.m4a", SOUND);
@@ -143,9 +143,10 @@ test("a recording is never a disk or a file of one, but an old program keeps its
   const { voice, heard } = fake();
   const { round, report } = await open(cloud, voice);
   const done = await round();
-  expect(done.disks).toMatchObject([{ from: "Dad", files: 2 }]);
-  expect(heard).toEqual(["audio/wav first"]);
-  expect(report(done.disks[0]!)).toContain("Attic listens to one recording for each disk. It did not use the other one.");
+  expect(done.disks).toMatchObject([{ from: "Dad", files: 1 }]);
+  expect(heard).toEqual(["audio/wav ding"]);
+  expect(report(done.disks[0]!)).toContain("heard in SHOP/DING.WAV:");
+  expect(report(done.disks[0]!)).toContain("It did not use SHOP/Recording one.wav, SHOP/b.aac.\r\nSound files are not on the mended disk.");
 }, 120_000);
 
 test("it says so when the recording changed in Box during the round", async () => {

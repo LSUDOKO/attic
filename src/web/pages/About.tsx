@@ -63,8 +63,9 @@ export function AboutPage() {
 
         <Part title="Voice">
           <p><strong>{voice ? "Voice is on here." : "Voice is off here, so no sound is recorded and none is sent."}</strong> Typing always works.</p>
-          <p>{voice ? "The owner can" : "When it is on, the owner can"} say what they remember about a disk. The recording goes to Deepgram, which turns it into text. Attic doesn't keep the recording.</p>
-          <p>The report of a repair can also be read out. Its text goes to Deepgram, and Attic keeps the sound file so that it is made only once. Every request asks Deepgram not to use it for training its models.</p>
+          <p>{voice ? "The owner can" : "When it is on, the owner can"} say what they remember about a disk, and a visitor can say the word they want to hide. The recording goes to Deepgram, which turns it into text. Attic doesn't keep the recording. A visitor gets only the word back.</p>
+          <p>The owner can also leave a voice note next to a disk in Box. Attic sends it to Deepgram in the next round, without asking again. It keeps the words with the repair, and writes them in the report in Box. The AI model reads them too. Visitors never see them: a disk with a voice note is always private.</p>
+          <p>The report of a repair can also be read out, and a round does that by itself for a disk with a voice note. Its text goes to Deepgram, and Attic keeps the sound file so that it is made only once. Every request asks Deepgram not to use it for training its models.</p>
         </Part>
 
         <Part title="Error reports">

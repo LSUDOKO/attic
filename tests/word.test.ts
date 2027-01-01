@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { readDisk } from "../src/engine/disk";
 import type { Attempt } from "../src/repair/loop";
 import type { ProofPlan, ProofRound } from "../src/repair/proof";
-import { alreadyThere, type WordRun, WordRuns } from "../src/server/word";
+import { alreadyThere, wordIn, type WordRun, WordRuns } from "../src/server/word";
 import { DEFAULT_CONFIG } from "../src/types";
 import type { Workshop } from "../src/workshop";
 import { LEDGER_PLAN } from "./judging";
@@ -130,6 +130,13 @@ test("only a real word, in a program that proved it saves", async () => {
   } finally {
     await site.close();
   }
+});
+
+test("out of what somebody says comes the longest word that fits, or nothing", () => {
+  for (const [said, word] of [
+    ["Mothy.", "MOTHY"], ["My word is snow.", "WORD"], ["um, a big penguin!", "PENGUIN"], ["Don't", "DONT"], ["José", "JOSE"], ["ice-cream", "ICECREAM"],
+    ["", ""], ["Hi.", ""], ["Grandmother", ""], ["1234 42", ""], ["नमस्ते", ""], ["Grandmother's cat", "CAT"],
+  ] as const) expect(wordIn(said), said).toBe(word);
 });
 
 test("a word on a recorded screen or in a recorded file name is already there", () => {

@@ -9,7 +9,7 @@ import { writeZip } from "../export/zip";
 import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { LIMITS, type RepairOptions } from "../repair/loop";
 import type { Memory } from "../repair/memory";
-import { type Change, type DiskFile, firstConfig, isDosPath, type Verdict } from "../types";
+import { type Change, type DiskFile, firstConfig, type Verdict } from "../types";
 import { MAX_RECORDING, type Voice } from "../voice/deepgram";
 import { reportFor } from "../voice/report";
 import { isDiskChange } from "../workshop";
@@ -152,7 +152,7 @@ export class Rounds {
         else all.push({ path: path + each.name, file: each });
       }
     }
-    const [files, recordings] = [all.filter(({ file }) => !isRecording(file)), all.filter(({ file }) => isRecording(file)).sort(byPath)];
+    const [files, recordings] = [all.filter(({ file }) => !typeOf(file.name)), all.filter(({ file }) => typeOf(file.name)).sort(byPath)];
     if (files.length === 0) return null;
     const print = sha1Of(JSON.stringify(all.map(({ path, file }) => [path, file.id, file.sha1]).sort()));
     return { item, source, print, files, recordings, tooMany: all.length > MAX_FILES || folders.length > MAX_FOLDERS };
@@ -205,7 +205,7 @@ export class Rounds {
     const { box, voice, repairs: { store }, onFailure } = this.options;
     let disk: Disk | null = null;
     const [said, ...others] = found.recordings;
-    let recording: Recording | null = said ? { name: said.path, others: others.length, heard: "", isCut: false, problem: "the disk itself could not be opened" } : null;
+    let recording: Recording | null = said ? { name: said.path, others: others.map(({ path }) => path), isTakenOut: found.item.type === "folder", heard: "", isCut: false, problem: "the disk itself could not be opened" } : null;
     try {
       disk = await this.bring(found, signal);
       record.files = disk.files.length;
@@ -355,8 +355,6 @@ export function mendedDisk(originals: DiskFile[], changes: Change[]): WholeDisk 
 const stem = ({ type, name }: BoxItem) => (type === "file" ? name.replace(/\.\w+$/, "") : name);
 const byPath = (a: Placed, b: Placed) => (a.path < b.path ? -1 : 1);
 const typeOf = (name: string): string | undefined => SOUNDS[name.match(/\.(\w+)$/)?.[1]!.toLowerCase() ?? ""];
-/** Old programs have .WAV sounds of their own. One with a DOS name stays on the disk, or the program could miss it. */
-const isRecording = ({ name }: BoxFile) => typeOf(name) !== undefined && !(/\.wav$/i.test(name) && isDosPath(name.toUpperCase()));
 const titleOf = (item: BoxItem) => clean(stem(item)).slice(0, 80).trim() || "Old disk";
 
 function readJson(text: string): unknown {

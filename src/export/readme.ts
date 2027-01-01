@@ -13,7 +13,9 @@ export const LISTEN = "Listen first.mp3";
 export type Recording = {
   name: string;
   /** More recordings that belong to this disk. Attic listens to one. */
-  others: number;
+  others: string[];
+  /** They lay between the files of the disk, so the mended disk is without them. */
+  isTakenOut: boolean;
   heard: string;
   isCut: boolean;
   /** Why it was not used. */
@@ -85,7 +87,7 @@ export function readme({ from, problem, recording, isSpoken, repair, attempts, s
   ].join("\r\n");
 }
 
-function aboutRecording({ name, others, heard, isCut, problem }: Recording): string[] {
+function aboutRecording({ name, others, isTakenOut, heard, isCut, problem }: Recording): string[] {
   return [
     ...(problem ? [`Attic did not use ${name}, because ${problem}.`] : [
       `This is what Attic heard in ${name}:`,
@@ -93,7 +95,8 @@ function aboutRecording({ name, others, heard, isCut, problem }: Recording): str
       ...(isCut ? ["There was more, but Attic uses only this much."] : []),
       "A computer wrote this down, so some words can be wrong. It is only a hint. The result above comes from what the program did.",
     ]),
-    ...(others > 0 ? [`Attic listens to one recording for each disk. It did not use ${others === 1 ? "the other one" : `the other ${others}`}.`] : []),
+    ...(others.length > 0 ? [`Attic listens to one recording for each disk. It did not use ${others.join(", ")}.`] : []),
+    ...(isTakenOut ? ["Sound files are not on the mended disk. If one of them belongs to the old program, put all the files in a zip. Attic leaves everything in a zip where it is."] : []),
     `To ${problem ? "try again" : "correct it"}, put a new recording in its place. Attic then does this disk again in the next round.`,
   ];
 }

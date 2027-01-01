@@ -34,7 +34,7 @@ export function voiceFromEnv(env: Record<string, string | undefined>, send: (url
   };
   return {
     async listen(audio, type, signal) {
-      const heard = Heard.safeParse(await (await ask("/v1/listen?model=nova-3&smart_format=true", type, audio, signal)).json());
+      const heard = Heard.safeParse(await (await ask("/v1/listen?model=nova-3&smart_format=true", type, audio, signal)).json().catch(() => null));
       if (!heard.success) throw new VoiceFailed("Deepgram's answer could not be read");
       return heard.data.results.channels[0]?.alternatives[0]?.transcript.trim() ?? "";
     },

@@ -31,4 +31,9 @@ export class DailyCap {
     this.used++;
     return true;
   }
+
+  /** For one that came to nothing. */
+  giveBack() {
+    if (this.used > 0) this.used--;
+  }
 }
