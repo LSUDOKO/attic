@@ -132,7 +132,7 @@ function Next({ repair: { verdict, stopped } }: { repair: RepairRow }) {
   return (
     <section className="frame stack form">
       <h2 className="label">What you can do now</h2>
-      {stopped === "no way to check saving" ? (
+      {stopped === "no way to check saving" || (verdict === "responds" && stopped === "nothing left to try") ? (
         <p>Use it, and write down which keys save a record and which keys find it again. Then bring the disk again and put them under “I know which keys save a record”.</p>
       ) : stopped === "interrupted" || stopped === "failed" ? (
         <p>Your original files were not changed. Bring the disk again to start a new repair.</p>

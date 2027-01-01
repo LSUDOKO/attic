@@ -27,7 +27,7 @@ Pick one action:
 - "setEnv": add one DOS environment variable, when the program asks for it.
 - "makeFolder" or "copyFile": give the program a folder or a file it looks for. Paths are on drive C, written like SHOP/DATA. A copy never replaces a file.
 - "answerPrompt": press keys whenever a text is on the screen at start-up, for a question that is always asked.
-- "plan": when "needsPlan" is true, say how to make one new record and how to find it again after a restart. "save" holds the keys that add the record and save it, with ${TOKEN} standing once for the text that code will type. "open" holds the keys that show the record after a fresh start. Use a "waitFor" step before each part that depends on a new screen. Say which characters the field takes and how many fit.
+- "plan": when "needsPlan" is true, say how to make one new record and how to find it again after a restart. "save" holds the keys that add the record and save it, with ${TOKEN} standing once for the text that code will type. "open" holds the keys that show the record after a fresh start. Use a "waitFor" step before each part that depends on a new screen. Say which characters the field takes and how many fit. ${TOKEN} goes in one "text" step of "save" and never in "open". It must become part of what the program saves: the name of a file or folder proves nothing. Signs such as / or . are typed with a "text" step, in plain ASCII, because "key" takes only the names on its list, letters and digits.
 - "giveUp": when nothing useful is left.
 
 Read the attempts first and do not repeat one that failed. Never suggest a way around a copy-protection check, a serial number or a password. In that case give up and say so.
@@ -82,18 +82,21 @@ const Env = z.strictObject({ kind: z.literal("setEnv"), name: z.string().toUpper
  */
 export function modelAdvisor({ ask, model, story, onProblem = () => {} }: ModelOptions): Advisor {
   return async ({ situation, attempts, needsPlan, signal }) => {
-    const body = {
+    let body = {
       model,
       max_tokens: MAX_TOKENS,
       system: SYSTEM,
       output_config: { effort: "medium", format: { type: "json_schema", schema: answerSchema(needsPlan) } },
       messages: [{ role: "user", content: describe(situation, attempts, needsPlan, story) }],
     };
+    const question = body.messages[0]!.content;
     for (let tried = 0; tried < TRIES && !signal.aborted; tried++) {
       try {
         const idea = readIdea(await ask(body, signal), situation.config, needsPlan);
-        if (idea !== "unusable") return idea;
-        onProblem("The answer was not on the list of allowed changes.");
+        if (!("unusable" in idea)) return idea;
+        onProblem(`The answer could not be used: ${idea.unusable}`);
+        // Without the reason, the same question mostly gets the same answer.
+        body = { ...body, messages: [{ role: "user", content: [...question, { type: "text", text: `Your last answer could not be used: ${idea.unusable}\nAnswer again and keep to that rule.` }] }] };
       } catch (error) {
         onProblem(error instanceof ModelError ? error.message : "The model could not be reached.");
         if (error instanceof ModelError && !error.worthRetrying) return null;
@@ -103,28 +106,32 @@ export function modelAdvisor({ ask, model, story, onProblem = () => {} }: ModelO
   };
 }
 
-function readIdea(raw: unknown, config: MachineConfig, needsPlan: boolean): Idea | GaveUp | "unusable" {
+function readIdea(raw: unknown, config: MachineConfig, needsPlan: boolean): Idea | GaveUp | { unusable: string } {
   const reply = Reply.safeParse(raw);
-  if (!reply.success || reply.data.stop_reason !== "end_turn") return "unusable";
+  if (!reply.success || reply.data.stop_reason !== "end_turn") return { unusable: "it was not a finished answer." };
   let json: unknown;
   try {
     json = JSON.parse(reply.data.content.findLast((block) => block.type === "text")?.text ?? "");
   } catch {
-    return "unusable";
+    return { unusable: "it was not JSON." };
   }
   const suggestion = Suggestion.safeParse(json);
-  if (!suggestion.success) return "unusable";
+  if (!suggestion.success) return { unusable: rulesBroken(suggestion.error) };
   const { reason, action } = suggestion.data;
   if (action.kind === "giveUp") return { gaveUp: reason };
   if (action.kind === "plan") {
     const { kind: _, ...rest } = action;
     const plan = ProofPlan.safeParse(rest);
-    return plan.success && needsPlan ? { reason, plan: plan.data } : "unusable";
+    if (!needsPlan) return { unusable: "a plan is only for a program that runs." };
+    return plan.success ? { reason, plan: plan.data } : { unusable: rulesBroken(plan.error) };
   }
   const env = Env.safeParse(action);
   const change = Change.safeParse(env.success ? { kind: "set", field: "env", value: { ...config.env, [env.data.name]: env.data.value } } : action);
-  return change.success ? { reason, change: change.data } : "unusable";
+  return change.success ? { reason, change: change.data } : { unusable: "the change was not on the list, or its value was not allowed." };
 }
+
+/** Which rules an answer broke, and where. Never what it said. */
+const rulesBroken = (error: z.ZodError) => error.issues.slice(0, 3).map(({ path, message }) => `${path.join(".")}: ${message}`).join(". ").slice(0, 400);
 
 type Block = { type: "text"; text: string } | { type: "image"; source: { type: "base64"; media_type: "image/png"; data: string } };
 
