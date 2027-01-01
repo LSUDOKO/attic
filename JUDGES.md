@@ -45,7 +45,7 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 
 Seen on the real Fly.io on January 1, 2027:
 
-- FED and Doszip Commander mended from the real Pinecone memory, with no model: [48 seconds and 3 attempts](https://attic-desk-caw63.sprites.app/repairs/1ff4efb7-02ff-42ec-915c-67ccc1759511), [37 seconds and 2 attempts](https://attic-desk-caw63.sprites.app/repairs/55f67a1a-e5ae-4741-9312-d1dcd5909fe4). A model had worked out the keys on our computer, and we copied them into the memory by hand
+- FED and Doszip Commander mended from the real Pinecone memory, with no model: [48 seconds and 3 attempts](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511), [37 seconds and 2 attempts](https://attic-desk-caw63.sprites.app/repair/55f67a1a-e5ae-4741-9312-d1dcd5909fe4). A model had worked out the keys on our computer, and we copied them into the memory by hand
 - a save of the Bench took 0.35 seconds, and going back to it 2.8 seconds
 - a whole Box round took 47 seconds: one disk, two attempts, `remembers`, four files written back, the original unchanged
 - a visitor's word was found on a new computer after about 15 seconds
