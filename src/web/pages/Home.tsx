@@ -7,6 +7,7 @@ import { asPicture } from "../attempts";
 import { KNITTED, Square, Sweater } from "../Knit";
 import { Mending } from "../Mending";
 import { Page, Problem, useLoaded, Waiting } from "../parts";
+import { Flakes, Seam } from "../Seam";
 import { YourWord } from "../YourWord";
 
 export function HomePage() {
@@ -22,6 +23,7 @@ export function HomePage() {
     <Page title="Attic" wide>
       <section className="hero">
         <img className="hero-scene" src={ART.attic} width={1536} height={1024} alt="Mothilda, a knitted moth with gold glasses, darns a big ugly Christmas sweater in a warm attic." />
+        <Flakes />
         <div className="hero-words stack">
           <h1>{item?.story?.headline ?? "Moths eat holes. This one mends them."}</h1>
           {item?.story ? (
@@ -59,6 +61,7 @@ export function HomePage() {
         </section>
       </div>
 
+      <Seam />
       <section className="band-section" id="mending">
         <div className="page stack">
           <h2>Watch her mend one</h2>
@@ -93,6 +96,7 @@ export function HomePage() {
         )}
       </div>
 
+      <Seam back />
       <section className="box-section">
         <div className="page pair">
           <div className="stack">

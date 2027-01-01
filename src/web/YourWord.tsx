@@ -7,6 +7,7 @@ import { Square } from "./Knit";
 import { call, Problem } from "./parts";
 import { Say } from "./Say";
 import { Screen } from "./Screen";
+import { Hooray } from "./Seam";
 import { useSettings } from "./settings";
 
 const ASK_MS = 1_000;
@@ -76,6 +77,8 @@ export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
       </form>
       <div className="stack" ref={stage}>
         <div className="word-screen" data-gone={isGone}>
+          {isGone && screen && <img className="thrown" src={asPicture(screen)!.src} alt="" />}
+          {run?.state === "found" && <Hooray />}
           {!run && !asking ? (
             <div className="word-idle"><img src={ART.look} width={760} height={760} alt="Mothilda looks through a magnifying glass." /></div>
           ) : run && !running && run.state === "found" && screen ? (
