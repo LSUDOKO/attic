@@ -86,7 +86,7 @@ export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
               <li key={name} data-state={state}>{state === "done" ? SAYS[name][1] : SAYS[name][0]}{state === "failed" && ": it ended here"}{atMs !== null && <span> {(atMs / 1000).toFixed(1)} s</span>}</li>
             ))}
           </ol>
-        ) : <p className="caption">{chosen.title} is a real program from a real old disk. We start a computer for you, and you see every step.</p>}
+        ) : <p className="caption">{chosen.title} is a real DOS program. We start a computer for you, and you see every step.</p>}
         <p role="status" className="word-answer">{run?.answer ?? ""}</p>
       </div>
     </div>

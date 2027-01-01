@@ -155,7 +155,7 @@ summary { cursor: pointer; min-height: 48px; padding: 12px 0; line-height: 24px;
 .pair { display: grid; gap: 32px 72px; align-items: center; }
 .pair > img { width: 100%; max-width: 460px; height: auto; justify-self: center; }
 @media (min-width: 900px) { .pair { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); } .pair.last { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } }
-.band-section { background: var(--wool-moths) 50% 0 / var(--wool-moths-size) repeat-x, linear-gradient(#ffe9d2, #fff6ea); padding-top: 64px; }
+.band-section { background: var(--wool-moths) 50% 0 / var(--wool-moths-size) repeat-x, linear-gradient(#ffe9d2, #fff6ea); padding-top: 96px; }
 .box-section { background: linear-gradient(160deg, var(--plum), var(--berry) 90%); color: var(--snow); }
 .box-section .page { padding-block: 72px 88px; }
 .box-section li::marker { color: var(--mustard); }

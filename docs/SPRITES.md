@@ -27,6 +27,8 @@ The script:
 5. repairs the shelf programs on the Desk, the first time only. With `ATTIC_MODEL` and the Anthropic connector it adds two that only a model can prove, `doszip` and `fed`
 6. opens the Desk to the public and prints its address
 
+**A spending limit.** `ATTIC_DESK_CENTS=60` and `ATTIC_BENCH_CENTS=30` in `.env` make Fly.io stop a Sprite when it has cost that much in a month. The limit is set before anything is installed. It is checked every few minutes, so the real cost can go a little over. A stopped Desk means that the site is off.
+
 ### Two more connectors, if you want them
 
 **Not tried yet.** The steps come from Fly.io's connector list and Pinecone's documents, read December 27, 2026. Do this before the first `ops/deploy.ts`, because the shelf is repaired only once and its repairs are what fill the memory.
