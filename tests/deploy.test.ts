@@ -133,3 +133,14 @@ test("a linked Claude organization works like a connector with a key", async () 
   await cloud.start({ ATTIC_MODEL: "a-model" });
   expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env.ATTIC_MODEL_URL).toBe("http://sprite.internal/v1/gateway/claude/c-claude");
 });
+
+test("with Box connected, a round starts by itself every night", async () => {
+  const cloud = fly({ providers: ["box"] });
+  await cloud.start();
+  const { when, action, enabled } = cloud.find(`PUT /v1/sprites/${DESK}/automations/box-round`).body;
+  expect({ when, enabled, after: action.after, timeout: action.timeout }).toEqual({ when: { type: "cron", expression: "0 2 * * *", timezone: "UTC" }, enabled: true, after: "sleep_if_woken", timeout: 2700 });
+  expect(action.argv.at(-1)).toContain("ops/box-round.ts");
+  const without = fly();
+  await without.start();
+  expect(without.calls.some(({ route }) => route.includes("/automations/"))).toBe(false);
+});

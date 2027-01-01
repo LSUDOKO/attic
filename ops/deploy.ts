@@ -155,6 +155,15 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   say(`${DESK}: can reach the Bench`);
   await sprites("PUT", DESK, { url_settings: { auth: "public" } });
 
+  if (box) {
+    // The command gets none of the service's settings. Without a timeout Fly.io stops it after 5 minutes, and a round may take 30.
+    const round = `cd ~/attic && ATTIC_DATA="$HOME/attic-data" PORT=8080 ${BUN} ops/box-round.ts`;
+    await sprites("PUT", `${DESK}/automations/box-round`, {
+      when: { type: "cron", expression: "0 2 * * *", timezone: "UTC" }, enabled: true,
+      action: { type: "exec", argv: ["/bin/sh", "-c", round], after: "sleep_if_woken", timeout: 45 * 60 },
+    }).then(() => say(`${DESK}: looks for new disks in Box every night`), () => say(`${DESK}: could not set the nightly Box round. docs/SPRITES.md has the command.`));
+  }
+
   const health = await visit(`${url.replace(/\/+$/, "")}/api/health`);
   if (!health.ok) throw new Error(`The site answered ${health.status}.`);
   say(`Open: ${url}`);

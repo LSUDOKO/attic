@@ -87,7 +87,7 @@ function Log({ rounds: before, running, folder, isConnected }: Rounds & { isConn
       )}
       {problem && <Problem>{problem}</Problem>}
       <div role="status">{busy && <p>A round is running. You can close this page. The result goes to Box.</p>}</div>
-      {rounds.length === 0 && <p>{isConnected ? "No round yet." : "Box isn't connected to this Attic, so there are no rounds yet."}</p>}
+      {rounds.length === 0 && <p>{isConnected ? "No round yet. She looks in the folder every night." : "Box isn't connected to this Attic, so there are no rounds yet."}</p>}
       {rounds.map((round) => (
         <article key={round.id} className="panel stack">
           <h3>{day(round.startedAt)}</h3>
