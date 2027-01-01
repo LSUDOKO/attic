@@ -182,6 +182,8 @@ export async function deploy({ sprites, code, env, say = console.log, visit = fe
 }
 
 if (import.meta.main) {
+  // It takes no options. Without this, asking for --help would put a new version online.
+  if (process.argv.length > 2) { console.log("ATTIC_SPRITES_TOKEN=... bun ops/deploy.ts   Takes no options. See docs/SPRITES.md."); process.exit(1); }
   const token = process.env.ATTIC_SPRITES_TOKEN?.trim();
   if (!token) throw new Error("Set ATTIC_SPRITES_TOKEN first. Make one at fly.io/dashboard/ORG/sprites/tokens.");
   if ((await $`git status --porcelain`.text()).trim()) console.log("Changes that aren't committed are left out.");
