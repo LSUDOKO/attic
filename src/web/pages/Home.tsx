@@ -3,10 +3,9 @@ import type { RepairSummary } from "../../repair/store";
 import type { ShelfItem } from "../../server/shelf";
 import { ART } from "../art";
 import { asPicture } from "../attempts";
-import { KNITTED, Square, Sweater, Wall } from "../Knit";
+import { KNITTED, Square, Sweater } from "../Knit";
 import { Mending } from "../Mending";
 import { Page, Problem, useLoaded, Waiting } from "../parts";
-import { Screen } from "../Screen";
 import { YourWord } from "../YourWord";
 
 export function HomePage() {
@@ -16,26 +15,23 @@ export function HomePage() {
   const canHide = Boolean(data?.some(({ verdict, repairId }) => verdict === "remembers" && repairId));
   return (
     <Page title="Attic" wide>
-      <Wall title={item?.story?.headline ?? "Moths eat holes. This one mends them."} className="hero">
+      <section className="hero">
+        <img className="hero-scene" src={ART.attic} width={1536} height={1024} alt="Mothilda, a knitted moth with gold glasses, darns a big ugly Christmas sweater in a warm attic." />
         <div className="hero-words stack">
+          <h1>{item?.story?.headline ?? "Moths eat holes. This one mends them."}</h1>
           {item?.story ? (
             <blockquote className="story"><p>{item.story.words}</p><footer>{item.story.who}</footer></blockquote>
           ) : (
-            <p className="story">Mothilda lives in the attic, with your family's old computer disks. She gets the program on them running again, checks that it still saves, and keeps it at a private link.</p>
+            <p className="story">Mothilda lives in the attic, with your family's old disks. She gets the program on them running again, checks that it still saves, and keeps it at a private link.</p>
           )}
+          {problem && <Problem>{problem}</Problem>}
           <p className="row">
             <a className="button" href={canHide ? "#word" : "#mending"}>{canHide ? "Hide a word with her" : "Watch her mend one"}</a>
             {item && <a className="button quiet" href={`/play/${item.slug}`}>Use an old program</a>}
           </p>
         </div>
-        <div className="hero-computer">
-          <img className="dressed" src={ART.computer} width={1536} height={1024} alt="" />
-          <div className="dressed-glass">
-            {problem ? <Problem>{problem}</Problem> : item?.screen ? <Screen name={`First screen of ${item.title}`} picture={asPicture(item.screen)} /> : <Screen name={data ? "Empty shelf" : "Loading"} picture={null} wait={data ? "No program is on the shelf yet." : "Looking for the disk..."} />}
-          </div>
-          <img className="hero-moth" src={ART.moth} width={900} height={900} alt="Mothilda, a knitted moth with gold reading glasses and a darning needle." />
-        </div>
-      </Wall>
+      </section>
+      <div className="ribbon low" aria-hidden="true" />
 
       {data && canHide && (
         <section className="word-section" id="word">
@@ -82,7 +78,7 @@ export function HomePage() {
             <ul className="plain squares">
               {data.slice(0, 6).map((each) => (
                 <li key={each.slug}><a href={`/play/${each.slug}`}>
-                  <Square src={asPicture(each.screen)?.src ?? null} part={KNITTED[each.verdict]} word={each.slug.toUpperCase().slice(0, 9)} ms={0} name={`The first screen of ${each.title}, knitted`} />
+                  <Square src={asPicture(each.screen)?.src ?? null} part={KNITTED[each.verdict]} ms={0} name={`The first screen of ${each.title}, knitted`} />
                   <span>{each.title}</span>
                 </a></li>
               ))}
@@ -105,7 +101,7 @@ export function HomePage() {
             <p>She never changes the disk you put there. She checks that at the end, too.</p>
             <p><a className="button" href="/box">See how the Box folder works</a></p>
           </div>
-          <img src={ART.box} width={800} height={800} alt="A cardboard box from an attic, full of floppy disks, with a knitted blue ribbon." loading="lazy" />
+          <img src={ART.box} width={800} height={800} alt="A cardboard box from an attic, full of floppy disks, with a knitted red ribbon." loading="lazy" />
         </div>
       </section>
 

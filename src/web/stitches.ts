@@ -1,10 +1,8 @@
-import { GLYPHS } from "./glyphs";
 
 /** Knitting: pictures made of stitches. One pixel of the old computer is one stitch, in its letters and in its screens. */
 
 export const WOOL = {
-  night: "#160d3a", indigo: "#2b1a72", violet: "#5638c9", peri: "#8f8cff", frost: "#dcdbff", snow: "#fbfaff",
-  berry: "#c2183c", wine: "#7d0f34", mustard: "#ffc145", pine: "#1c7a63", vga: "#0000aa",
+  night: "#2a0d1f", plum: "#54102f", berry: "#c8193c", wine: "#7d0f2c", rose: "#f2a0a4", blush: "#ffe4dc", snow: "#fffaf4", mustard: "#ffbf3f", pine: "#17604d",
 } as const;
 
 /** The colour of each stitch, or null where there is none. */
@@ -77,29 +75,20 @@ export function knitRows(ink: CanvasRenderingContext2D, chart: Chart, cell: Cell
   }
 }
 
-/** True where a letter of the old computer has a pixel. */
-export function letterAt(text: string, x: number, y: number): boolean {
-  const code = text.charCodeAt(x >> 3) - 32;
-  return y >= 0 && y < 16 && code >= 0 && code < 95 && Boolean((GLYPHS[code * 16 + y]! >> (7 - (x & 7))) & 1);
-}
-
-/** Breaks a text into lines of at most `letters` letters, between words. */
-export function wrap(text: string, letters: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines.at(-1);
-    if (last !== undefined && last.length + 1 + word.length <= letters) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-/** Goes from one colour to the next as knitters do: by mixing stitches, not by mixing dye. */
-export function blend(stops: readonly string[], part: number, x: number, y: number): string {
-  const place = Math.min(0.9999, Math.max(0, part)) * (stops.length - 1);
-  const at = Math.floor(place);
-  return stops[place - at > (BAYER[(y & 3) * 4 + (x & 3)]! + 0.5) / 16 ? at + 1 : at]!;
+/** A word as a chart of at most `cols` stitches wide and `rows` high, in the letters of the headings. */
+export async function lettering(text: string, cols: number, rows: number): Promise<(x: number, y: number) => boolean> {
+  const font = (size: number) => `${size}px "Bagel Fat One"`;
+  await document.fonts.load(font(rows), text);
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [cols, rows];
+  const ink = canvas.getContext("2d", { willReadFrequently: true })!;
+  ink.letterSpacing = "1px";
+  let size = rows * 1.2;
+  do ink.font = font(size -= 0.5); while (size > 6 && ink.measureText(text).width > cols);
+  [ink.textAlign, ink.textBaseline] = ["center", "middle"];
+  ink.fillText(text, cols / 2, rows / 2 + 0.5);
+  const { data } = ink.getImageData(0, 0, cols, rows);
+  return (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && data[(y * cols + x) * 4 + 3]! > 110;
 }
 
 /** Small pictures for the wool, drawn as knitters write them down. */
@@ -126,11 +115,19 @@ export function band(x: number, y: number, motif: Motif, ground: string, lines: 
   return inMotif(motif, ((x % width) + width) % width, y - top) ? lines : ground;
 }
 
-/** The wool that stands in for each colour of the old screens. */
-const YARN: Record<string, string> = {
-  "#000000": "#221a3f", "#0000aa": "#2a35c9", "#00aa00": "#2c8a62", "#00aaaa": "#35a3b5", "#aa0000": "#b81f35", "#aa00aa": "#8b2fa8", "#aa5500": "#b06a26", "#aaaaaa": "#c6c2ee",
-  "#555555": "#6a638f", "#5555ff": "#8f8cff", "#55ff55": "#8fdc9b", "#55ffff": "#9be4ee", "#ff5555": "#f0667a", "#ff55ff": "#f093e0", "#ffff55": "#ffd765", "#ffffff": "#fbfaff",
-};
+/** From the darkest to the lightest colour of an old screen: the warm colours that the site shows instead. */
+export const TONES = [[0.165, 0.063, 0.125], [0.47, 0.1, 0.2], [0.88, 0.5, 0.26], [1, 0.84, 0.62], [1, 0.98, 0.957]] as const;
+export const LIGHT = [0.3, 0.5, 0.2] as const;
+const warm = new Map<number, string>();
+function inWool(colour: number): string {
+  const known = warm.get(colour);
+  if (known) return known;
+  const light = [16, 8, 0].reduce((sum, shift, i) => sum + (((colour >> shift) & 255) / 255) * LIGHT[i]!, 0) * (TONES.length - 1);
+  const at = Math.min(TONES.length - 2, Math.floor(light));
+  const made = `#${TONES[at]!.map((from, i) => Math.round((from + (TONES[at + 1]![i]! - from) * (light - at)) * 255).toString(16).padStart(2, "0")).join("")}`;
+  warm.set(colour, made);
+  return made;
+}
 
 /** The old screen as a chart, one stitch for each block of 8 x 8 pixels. The colour that isn't the background wins when there is enough of it. */
 export async function chartOf(src: string): Promise<Chart> {
@@ -154,7 +151,7 @@ export async function chartOf(src: string): Promise<Chart> {
       seen.set(colour, (seen.get(colour) ?? 0) + 1);
     }
     const [most, next] = [...seen].sort((a, b) => b[1] - a[1]);
-    colours.push(`#${(next && next[1] >= 14 ? next : most!)[0].toString(16).padStart(6, "0")}`);
+    colours.push(inWool((next && next[1] >= 14 ? next : most!)[0]));
   }
-  return { cols, rows, at: (x, y) => YARN[colours[y * cols + x]!] ?? colours[y * cols + x]! };
+  return { cols, rows, at: (x, y) => colours[y * cols + x]! };
 }

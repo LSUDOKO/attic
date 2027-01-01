@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ShelfItem } from "../server/shelf";
 import type { WordRun, WordStep } from "../server/word";
+import { ART } from "./art";
 import { asPicture } from "./attempts";
 import { Square } from "./Knit";
 import { call, Problem } from "./parts";
@@ -71,10 +72,12 @@ export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
       </form>
       <div className="stack" ref={stage}>
         <div className="word-screen" data-gone={isGone}>
-          {run && !running && run.state === "found" && screen ? (
+          {!run && !asking ? (
+            <div className="word-idle"><img src={ART.look} width={760} height={760} alt="Mothilda looks through a magnifying glass." /></div>
+          ) : run && !running && run.state === "found" && screen ? (
             <Square src={asPicture(screen)!.src} part={1} word={run.word} ms={900} name={`The last screen as a knitted square, with the word ${run.word}`} />
           ) : (
-            <Screen name="The old program" quiet picture={isGone ? null : asPicture(screen ?? chosen.screen)} mark={run?.word} wait={isGone ? "That computer is gone. Only the disk is left." : "Starting an old computer..."} />
+            <Screen name="The old program" quiet picture={isGone ? null : asPicture(screen)} mark={run?.word} wait={isGone ? "That computer is gone. Only the disk is left." : "Starting an old computer..."} />
           )}
         </div>
         {run ? (
@@ -83,7 +86,7 @@ export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
               <li key={name} data-state={state}>{state === "done" ? SAYS[name][1] : SAYS[name][0]}{state === "failed" && ": it ended here"}{atMs !== null && <span> {(atMs / 1000).toFixed(1)} s</span>}</li>
             ))}
           </ol>
-        ) : <p className="caption">{chosen.title}, as it is now. It runs on a computer that we start for you.</p>}
+        ) : <p className="caption">{chosen.title} is a real program from a real old disk. We start a computer for you, and you see every step.</p>}
         <p role="status" className="word-answer">{run?.answer ?? ""}</p>
       </div>
     </div>

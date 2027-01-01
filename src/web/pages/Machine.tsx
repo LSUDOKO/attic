@@ -4,7 +4,7 @@ import type { KEY_NAMES } from "../../types";
 import { Computer, type Power, useGlassWidth } from "../Computer";
 import { keyNumber } from "../keys";
 import { type LiveState, type Shown, useLive, useMinutesLeft } from "../live";
-import { Screen } from "../Screen";
+import { OriginalColours, Screen } from "../Screen";
 
 const POWER: Record<LiveState, Power> = { connecting: "starting", running: "on", reconnecting: "lost", over: "off", refused: "off" };
 
@@ -130,6 +130,7 @@ export function Machine({ query, name, instead }: { query: string; name: string;
         </div>
       </Computer>
       <div className="row machine-status">
+        <OriginalColours />
         {live && minutes !== null && <p>About {minutes === 1 ? "1 minute" : `${minutes} minutes`} left.</p>}
         {/* The line above changes all the time. Only the last minute is worth an interruption. */}
         <p role="status" className="hidden">{live && minutes === 1 ? "This computer switches off in about a minute." : ""}</p>

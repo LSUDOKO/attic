@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Row } from "../../corpus/evaluate";
 import type { Verdict } from "../types";
-import { BAND, band, blend, type Chart, chartOf, inMotif, knitRows, letterAt, MOTIFS, type Motif, prepare, WOOL, wrap } from "./stitches";
+import { BAND, band, type Chart, chartOf, inMotif, knitRows, lettering, MOTIFS, type Motif, prepare, WOOL } from "./stitches";
 
 /** The knitted things on the pages. Every one of them is made from real data, or is only decoration and hidden from screen readers. */
 
@@ -30,87 +30,14 @@ export function spinWool(): void {
     style.setProperty(`--wool-${name}`, `url(${canvas.toDataURL()})`);
     style.setProperty(`--wool-${name}-size`, `${chart.cols * cell.w}px ${chart.rows * cell.h}px`);
   };
-  for (const name of ["berry", "night", "violet", "peri", "snow", "mustard"] as const) tile(name, { cols: 8, rows: 8, at: () => WOOL[name] });
+  for (const name of ["berry", "night", "plum", "snow", "mustard"] as const) tile(name, { cols: 8, rows: 8, at: () => WOOL[name] });
   const nordic = (name: string, motif: Motif, ground: string, lines: string, dots: string) => {
     // As wide as the zigzag and the picture together, so that both go on without a seam.
     tile(name, { cols: 8 * (MOTIFS[motif][0]!.length + 5), rows: BAND, at: (x, y) => band(x, y, motif, ground, lines, dots) });
   };
   nordic("nordic", "flake", WOOL.berry, WOOL.snow, WOOL.mustard);
-  nordic("floppies", "floppy", WOOL.indigo, WOOL.peri, WOOL.mustard);
-  nordic("moths", "moth", WOOL.violet, WOOL.snow, WOOL.mustard);
-}
-
-/** A wall of wool behind a part of the page, with its heading knitted in. The heading stays a real heading. */
-export function Wall({ title, children, stops = [WOOL.night, WOOL.indigo, WOOL.violet, WOOL.peri], edge = "flake", className = "" }: {
-  title: string;
-  children: ReactNode;
-  stops?: readonly string[];
-  edge?: Motif;
-  className?: string;
-}) {
-  const wall = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [width, setWidth] = useState(0);
-  const [lines, setLines] = useState<string[]>([]);
-  const knitted = useRef(false);
-  const cell = width < 720 ? { w: 4, h: 3.5 } : width < 1500 ? { w: 6, h: 5 } : { w: 7, h: 6 };
-
-  useLayoutEffect(() => {
-    const measure = new ResizeObserver(() => {
-      setWidth(wall.current!.clientWidth);
-    });
-    measure.observe(wall.current!);
-    return () => measure.disconnect();
-  }, []);
-  useLayoutEffect(() => {
-    if (width) setLines(wrap(title, Math.max(6, Math.floor(heading.current!.clientWidth / (cell.w * 8)))));
-  }, [width, title]);
-  useLayoutEffect(() => {
-    if (!width || lines.length === 0) return;
-    const [outer, inner] = [wall.current!.getBoundingClientRect(), heading.current!.getBoundingClientRect()];
-    const left = Math.round((inner.left - outer.left) / cell.w);
-    const top = Math.round((inner.top - outer.top) / cell.h);
-    const cols = Math.ceil(width / cell.w);
-    const rows = Math.ceil(outer.height / cell.h);
-    const isLetter = (x: number, y: number) => {
-      const row = y - top;
-      const line = lines[Math.floor(row / 17)];
-      return line !== undefined && row >= 0 && x >= left && letterAt(line, x - left, row % 17);
-    };
-    const chart: Chart = {
-      cols, rows,
-      at(x, y) {
-        if (isLetter(x, y)) return WOOL.snow;
-        if (isLetter(x - 1, y - 1)) return WOOL.night;
-        if (y >= rows - BAND) return band(x, y - rows + BAND, edge, WOOL.berry, WOOL.snow, WOOL.mustard);
-        // Loose snow, one stitch each.
-        if (((x * 7919 + y * 104_729 + x * y * 31) >>> 0) % 211 === 0) return WOOL.frost;
-        return blend(stops, y / (rows - BAND), x, y);
-      },
-    };
-    const ink = prepare(canvas.current!, chart, cell);
-    canvas.current!.style.width = `${cols * cell.w}px`;
-    canvas.current!.style.height = `${rows * cell.h}px`;
-    let done = 0;
-    const again = knitted.current;
-    knitted.current = true;
-    return over(again ? 0 : 900, (part) => {
-      const now = Math.round(rows * part);
-      knitRows(ink, chart, cell, done, now);
-      done = now;
-    });
-  }, [width, lines]);
-
-  return (
-    <section className={`wall ${className}`} ref={wall}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="wall-inside">
-        <h1 className="knitted" ref={heading} style={{ height: lines.length ? lines.length * 17 * cell.h : undefined }}><span className="hidden">{title}</span></h1>
-        {children}
-      </div>
-    </section>
-  );
+  nordic("floppies", "floppy", WOOL.plum, WOOL.rose, WOOL.mustard);
+  nordic("moths", "moth", WOOL.pine, WOOL.snow, WOOL.mustard);
 }
 
 const SQUARE = { w: 4, h: 3.5 };
@@ -120,28 +47,23 @@ export const KNITTED: Record<Verdict, number> = { dead: 0.16, starts: 0.45, resp
 /** The program's own screen as a knitted square. It grows with every attempt that is kept, and is pulled out again when one is rolled back. */
 export function Square({ src, part, word, ms = 700, name }: { src: string | null; part: number; word?: string | null; ms?: number; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [chart, setChart] = useState<Chart | null>(null);
+  const [chart, setChart] = useState<(Chart & { isLetter: Awaited<ReturnType<typeof lettering>> | null }) | null>(null);
   const now = useRef(0);
   useEffect(() => {
     let current = true;
-    if (src) chartOf(src).then((made) => current && setChart(made), () => {});
+    // The word that proved it is stitched across.
+    if (src) Promise.all([chartOf(src), word ? lettering(word, 72, 17) : null]).then(([made, isLetter]) => current && setChart({ ...made, isLetter }), () => {});
     return () => void (current = false);
-  }, [src]);
+  }, [src, word]);
   useEffect(() => {
     if (!chart) return;
-    const { cols, rows } = chart;
-    // The word that proved it is stitched across, in the old computer's own letters.
-    const text = word?.slice(0, 10) ?? "";
-    // Ten letters only fit when they stand closer together.
-    const pitch = text.length > 9 ? 7 : 8;
-    const from = Math.floor((cols - text.length * pitch) / 2);
-    const isLetter = (x: number, y: number) => x >= 0 && letterAt(text, Math.floor(x / pitch) * 8 + (x % pitch), y);
+    const { cols, rows, isLetter } = chart;
     const top = rows - 23;
     const whole: Chart = {
       cols, rows,
       at(x, y) {
-        if (x < 2 || y < 2 || x >= cols - 2 || y >= rows - 2) return part === 1 && word ? WOOL.mustard : WOOL.peri;
-        if (text && y >= top && y < top + 19) return isLetter(x - from, y - top - 2) ? WOOL.snow : WOOL.berry;
+        if (x < 2 || y < 2 || x >= cols - 2 || y >= rows - 2) return part === 1 && word ? WOOL.mustard : WOOL.rose;
+        if (isLetter && y >= top && y < top + 19) return isLetter(x - 4, y - top - 1) ? WOOL.snow : WOOL.berry;
         return chart.at(x, y);
       },
     };
@@ -156,7 +78,7 @@ export function Square({ src, part, word, ms = 700, name }: { src: string | null
       needle(ink, cols * SQUARE.w, first * SQUARE.h);
       if (part < began && at < 1) loose(ink, cols * SQUARE.w, first * SQUARE.h, at);
     });
-  }, [chart, part, word]);
+  }, [chart, part]);
   return (
     <div className="square">
       <canvas ref={canvas} role="img" aria-label={name} style={{ aspectRatio: `${80 * SQUARE.w} / ${50 * SQUARE.h}` }} />
@@ -193,7 +115,7 @@ const SWEATER: [number, number][] = [
 const NECK = 8;
 const HEM = 7;
 const COLOURS = [
-  [WOOL.berry, WOOL.snow], [WOOL.violet, WOOL.mustard], [WOOL.peri, WOOL.indigo], [WOOL.mustard, WOOL.berry], [WOOL.snow, WOOL.berry], [WOOL.indigo, WOOL.peri], [WOOL.pine, WOOL.snow],
+  [WOOL.berry, WOOL.snow], [WOOL.plum, WOOL.mustard], [WOOL.rose, WOOL.wine], [WOOL.mustard, WOOL.berry], [WOOL.snow, WOOL.berry], [WOOL.wine, WOOL.rose], [WOOL.pine, WOOL.snow],
 ] as const;
 const SAID: Record<Verdict, string> = { dead: "didn't start", starts: "only started", responds: "answers the keyboard", remembers: "remembers" };
 
@@ -240,7 +162,7 @@ export function Sweater({ rows }: { rows: Row[] }) {
         const y = line - NECK;
         const [column, rib] = [Math.floor(x / PATCH), x % 4 < 2 ? WOOL.berry : WOOL.wine];
         if (y < 0) return !narrow && column > 2 && column < 6 ? rib : null;
-        if (y >= high * PATCH) return at.has(`${column} ${high - 1}`) ? (x % 4 < 2 ? WOOL.snow : WOOL.frost) : null;
+        if (y >= high * PATCH) return at.has(`${column} ${high - 1}`) ? (x % 4 < 2 ? WOOL.snow : WOOL.blush) : null;
         const i = at.get(`${Math.floor(x / PATCH)} ${Math.floor(y / PATCH)}`);
         return i === undefined ? null : patch(i, result(rows[i]!), x % PATCH, y % PATCH);
       },

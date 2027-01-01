@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Verdict } from "../types";
+import { WoolColours } from "./Screen";
 
 /** The pieces that every page is made of. */
 
@@ -16,6 +17,7 @@ export function Page({ title, children, menu = true, wide = false }: { title: st
   const section = SECTIONS[here.split("/")[1]!];
   return (
     <>
+      <WoolColours />
       <a className="skip" href="#content">Skip to the page</a>
       {menu && (
         <nav aria-label="Main">
