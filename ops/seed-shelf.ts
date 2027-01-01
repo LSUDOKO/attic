@@ -6,6 +6,7 @@ import { readDisk, writeChanges } from "../src/engine/disk";
 import { intake } from "../src/intake";
 import { memoryFor, memoryFromEnv } from "../src/repair/memory";
 import { answersOf, repair, type RepairOptions } from "../src/repair/loop";
+import { modelAdvisor, modelFromEnv } from "../src/repair/model";
 import type { ProofPlan } from "../src/repair/proof";
 import { RepairStore } from "../src/repair/store";
 import { type About, Shelf } from "../src/server/shelf";
@@ -15,6 +16,7 @@ import { DISK_FOLDER, localWorkshop, RECIPE_FILE } from "../src/workshop/local";
 
 /**
  * Run this before Attic itself starts, after `bun corpus/download.ts tde mined bwbasic eliza foxcalc sudoku86 vitetris`.
+ * With a model, `doszip` and `fed` too. Without one they stop before saving is proved.
  * Repairs programs that we may show, and puts each on the public shelf with its real repair log.
  * With names, only those: `bun ops/seed-shelf.ts shop-ledger`.
  */
@@ -52,6 +54,9 @@ const FREE: Record<string, { title?: string; author?: string; what: string; hint
   eliza: { what: "One of the first programs that you could talk to.", hint: "Type a sentence about how you feel and press Enter." },
   foxcalc: { what: "A calculator with buttons on the screen. It needs a small memory helper that was missing, so it would not start.", hint: "Type 12+30 and press Enter." },
   sudoku86: { what: "Sudoku, made to run on the very first PCs.", hint: "Use the arrow keys to move, and the digits to fill a square." },
+  // Nobody wrote down how these two save. A model has to work it out, and its failed tries are in the public log.
+  doszip: { what: "A file manager with a text editor of its own.", hint: "The arrow keys move the bar. Press F4 on a text file to change it, and F10 to leave." },
+  fed: { what: "A text editor. It needs a small memory helper that was missing, so it would not start.", hint: "Type something. Ctrl+W and Enter saves it, and Ctrl+O opens a file." },
   vitetris: { title: "Vitetris", what: "The game of falling blocks.", hint: "Press Enter to start. The arrow keys move and turn the blocks." },
 };
 // The first one is also on the start page.
@@ -76,6 +81,7 @@ const root = resolve(readSettings(process.env).ATTIC_DATA);
 await mkdir(root, { recursive: true });
 const store = new RepairStore(join(root, "attic.sqlite"));
 const shelf = new Shelf(root);
+const model = modelFromEnv(process.env);
 const memory = memoryFor(memoryFromEnv(process.env, fetch, (error) => console.log(error instanceof Error ? error.message : "The memory failed")), true);
 for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.filter((entry) => only.length === 0 || only.includes(entry.slug))) {
   if (await shelf.about(slug)) {
@@ -89,6 +95,7 @@ for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.fil
   store.start({ id, title: about.title, story: "", isPublic: true });
   const outcome = await repair({
     workshop, plan, savesNothing, memory, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
+    advisor: model ? modelAdvisor({ ...model, onProblem: (problem) => console.log(problem) }) : undefined,
     onAttempt: (attempt) => store.addAttempt(id, attempt),
   });
   store.finish(id, outcome);

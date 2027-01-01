@@ -78,6 +78,18 @@ test("the Bench loses the internet before it runs anything", async () => {
   await expect(fly({ offline: false }).start()).rejects.toThrow(BENCH);
 });
 
+test("with a model the shelf gets two more programs, and the model's address but no key", async () => {
+  const seeds = async (env: Record<string, string>) => {
+    const cloud = fly();
+    await cloud.start(env);
+    return cloud.calls.filter(({ text }) => text.includes("seed-shelf.ts")).map(({ body }) => body.command as string);
+  };
+  const [without, withModel] = [await seeds({}), await seeds({ ATTIC_MODEL: "a-model" })];
+  expect(without.join()).not.toContain("ATTIC_MODEL");
+  expect(withModel).toHaveLength(without.length + 2);
+  for (const command of withModel) expect(command).toContain(`ATTIC_MODEL='a-model' ATTIC_MODEL_URL="http://sprite.internal/v1/gateway/anthropic/c-model"`);
+});
+
 test("no key reaches a Sprite", async () => {
   const cloud = fly();
   await cloud.start();
