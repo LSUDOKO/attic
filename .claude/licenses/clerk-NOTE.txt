@@ -1,1 +1,0 @@
-The clerk-* skills are published by Clerk (https://github.com/clerk/skills) and marked "license: MIT" in each SKILL.md. The source repository copy had no separate licence file.
