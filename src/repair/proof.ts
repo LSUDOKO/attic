@@ -4,7 +4,7 @@ import { type Answer, type Evidence, KeyStep, type MachineConfig, type RunJob } 
 
 /** Where the word goes in the keys. Whoever wrote the plan never learns what replaced it. */
 export const TOKEN = "{{TOKEN}}";
-const hasToken = (step: KeyStep) => JSON.stringify(step).toUpperCase().includes("TOKEN}}");
+export const hasToken = (step: KeyStep) => JSON.stringify(step).toUpperCase().includes("TOKEN}}");
 
 /** How to make a record and how to find it again. It comes from the owner, the corpus list or the model. */
 export const ProofPlan = z.strictObject({
@@ -73,8 +73,8 @@ export class Proof {
   }
 }
 
-async function playRound(run: (job: RunJob) => Promise<Evidence>, job: Pick<RunJob, "config" | "answers" | "probe">, plan: ProofPlan): Promise<ProofRound> {
-  const token = makeToken(plan.token);
+/** One word, saved and looked for. A round alone is never a `Proof`, so a word that somebody chose can't change a verdict. */
+export async function playRound(run: (job: RunJob) => Promise<Evidence>, job: Pick<RunJob, "config" | "answers" | "probe">, plan: ProofPlan, token = makeToken(plan.token)): Promise<ProofRound> {
   const steps = plan.save.map((step) => (step.type === "text" ? { ...step, text: step.text.replace(TOKEN, token) } : step));
 
   const save = await run({ ...job, steps, saves: true, limitMs: limitFor(steps) });
@@ -111,7 +111,7 @@ function checkOpen(open: Evidence, steps: number, token: string): string | null 
 }
 
 // DOS cuts a name to 8 letters and 3 more, so the start of the word is enough to be suspicious.
-function inName({ files, folders }: Evidence, token: string): boolean {
+export function inName({ files, folders }: Pick<Evidence, "files" | "folders">, token: string): boolean {
   return [...files, ...folders].some((path) => path.toUpperCase().replace(/[^A-Z0-9]/g, "").includes(token.slice(0, 5)));
 }
 

@@ -99,6 +99,12 @@ export class RepairStore {
     return row && restingScreen(JSON.parse(row.body));
   }
 
+  /** How this repair showed that the program remembers. Null when it never did. */
+  proof(repairId: string): Attempt["proof"] {
+    const row = this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? AND json_extract(body, '$.verdict') = 'remembers' LIMIT 1").get(repairId);
+    return row && (JSON.parse(row.body) as Attempt).proof;
+  }
+
   attempts(repairId: string): Attempt[] {
     return this.db.query<{ body: string }, [string]>("SELECT body FROM attempts WHERE repairId = ? ORDER BY number").all(repairId).map((row) => JSON.parse(row.body));
   }
