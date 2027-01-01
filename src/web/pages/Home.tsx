@@ -97,10 +97,10 @@ function Totals() {
       <h2>Measured on free programs</h2>
       {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Reading the results...</Waiting> : (
         <>
-          <p>Attic was run on {total} free DOS programs, first with ordinary settings and then with its known fixes. {data.model ? "" : "No model has been measured yet."}</p>
+          <p>Attic was run on {total} free DOS programs, first with ordinary settings{data.model ? ", then with its known fixes, and then with an AI model as well." : " and then with its known fixes. No model has been measured yet."}</p>
           <ul className="plain verdicts">
-            {counts.filter(([verdict]) => verdict === "dead" || verdict === "remembers").toReversed().map(([verdict, before, after]) => (
-              <li key={verdict}><Result verdict={verdict} /><p>{before} of {total} with ordinary settings.<br />{after} of {total} with known fixes.</p></li>
+            {counts.filter(([verdict]) => verdict === "dead" || verdict === "remembers").toReversed().map(([verdict, before, after, withModel]) => (
+              <li key={verdict}><Result verdict={verdict} /><p>{before} of {total} with ordinary settings.<br />{after} of {total} with known fixes.{withModel !== null && <><br />{withModel} of {total} with a model too.</>}</p></li>
             ))}
           </ul>
         </>

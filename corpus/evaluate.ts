@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { intake } from "../src/intake";
@@ -11,7 +11,7 @@ import { FILES, PROGRAMS, type Program } from "./index";
 
 /** Runs every program with ordinary settings, with known fixes only, and with the full agent. Writes every result, good or bad. */
 export type Result = { verdict: Verdict; attempts: number; seconds: number; stopped: string; changes: number; why: string; /** Why the model had nothing more to suggest. */ lastWord?: string };
-export type Row = { id: string; title: string; kind: string; goal: Verdict; defaults: Result; fixes: Result; agent: Result | null };
+export type Row = { id: string; title: string; kind: string; goal: Verdict; defaults: Result; fixes: Result; agent: Result | null; modelFailures?: number };
 export type Evaluation = {
   ranAt: string; engine: string; computer: string; model: string | null; rows: Row[];
   /** Questions to the model that got no usable answer. They would look as if the model had no idea. */
@@ -28,7 +28,9 @@ function resultOf(attempts: Attempt[], stopped: string, lastWord: string | null 
   return { verdict: best.verdict, attempts: attempts.length, seconds: Math.round(attempts.reduce((sum, attempt) => sum + attempt.tookMs, 0) / 1000), stopped, changes: attempts.filter((attempt) => attempt.kept && attempt.change).length, why, ...(lastWord && { lastWord }) };
 }
 
-async function measure(program: Program, model: ReturnType<typeof modelFromEnv>, onProblem: (problem: string) => void): Promise<Row> {
+async function measure(program: Program, model: ReturnType<typeof modelFromEnv>): Promise<Row> {
+  let modelFailures = 0;
+  const onProblem = (problem: string) => console.log(`${program.id}, model failure ${++modelFailures}: ${problem}`);
   const disk = intake(await filesIn(join(FILES, program.id)));
   const command = program.program.toUpperCase();
   const root = await mkdtemp(join(tmpdir(), "attic-measure-"));
@@ -47,7 +49,7 @@ async function measure(program: Program, model: ReturnType<typeof modelFromEnv>,
     return {
       id: program.id, title: program.title, kind: program.kind, goal: goalOf(program),
       // The first attempt is always the program with ordinary settings, so it isn't run a second time.
-      defaults: resultOf(first, "one attempt"), fixes: resultOf(known.attempts, known.stopped), agent: full && resultOf(full.attempts, full.stopped, full.lastWord),
+      defaults: resultOf(first, "one attempt"), fixes: resultOf(known.attempts, known.stopped), agent: full && resultOf(full.attempts, full.stopped, full.lastWord), ...(modelFailures && { modelFailures }),
     };
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -93,21 +95,23 @@ if (import.meta.main) {
   const model = modelFromEnv(process.env);
   const todo = PROGRAMS.filter(({ id }) => only.length === 0 || only.includes(id));
   const rows: Row[] = [];
-  const queue = [...todo];
-  let modelFailures = 0;
-  const onProblem = (problem: string) => console.log(`model failure ${++modelFailures}: ${problem}`);
+  // A full run takes a while. With ATTIC_ROWS=FILE each row is kept as it comes, and the same command goes on after a crash.
+  const kept = process.env.ATTIC_ROWS;
+  if (kept && (await Bun.file(kept).exists())) rows.push(...(await Bun.file(kept).text()).trim().split("\n").map((line) => JSON.parse(line) as Row));
+  const queue = todo.filter(({ id }) => !rows.some((row) => row.id === id));
   // DOS programs keep real time, so too many at once would slow each other down.
   await Promise.all(Array.from({ length: Math.max(2, Math.floor(navigator.hardwareConcurrency / 4)) }, async () => {
     for (let program = queue.shift(); program; program = queue.shift()) {
-      const row = await measure(program, model, onProblem);
+      const row = await measure(program, model);
       rows.push(row);
+      if (kept) await appendFile(kept, JSON.stringify(row) + "\n");
       console.log(`${rows.length}/${todo.length} ${row.id}: ${row.defaults.verdict} -> ${row.fixes.verdict}${row.agent ? ` -> ${row.agent.verdict}` : ""} (${row.fixes.attempts} attempts, ${row.fixes.stopped}) ${row.fixes.why}`);
     }
   }));
   rows.sort((a, b) => todo.findIndex(({ id }) => id === a.id) - todo.findIndex(({ id }) => id === b.id));
   if (only.length > 0) process.exit(0);
   const emulators = (await import("emulators/package.json")).version;
-  const evaluation: Evaluation = { ranAt: new Date().toISOString(), engine: `emulators ${emulators}, Bun ${Bun.version}`, computer: process.env.ATTIC_COMPUTER ?? `${process.platform}, ${navigator.hardwareConcurrency} cores`, model: model && [model.model, process.env.ATTIC_MODEL_THROUGH].filter(Boolean).join(", through "), modelFailures, rows };
+  const evaluation: Evaluation = { ranAt: new Date().toISOString(), engine: `emulators ${emulators}, Bun ${Bun.version}`, computer: process.env.ATTIC_COMPUTER ?? `${process.platform}, ${navigator.hardwareConcurrency} cores`, model: model && [model.model, process.env.ATTIC_MODEL_THROUGH].filter(Boolean).join(", through "), modelFailures: rows.reduce((sum, row) => sum + (row.modelFailures ?? 0), 0), rows };
   await Bun.write(new URL("../docs/evaluation.json", import.meta.url), JSON.stringify(evaluation, null, 2) + "\n");
   await Bun.write(new URL("../docs/EVALUATION.md", import.meta.url), report(evaluation));
 }

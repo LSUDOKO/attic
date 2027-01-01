@@ -13,6 +13,7 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 | `remembers` means a random word came back after a restart, twice, with two different words | [src/repair/proof.ts](src/repair/proof.ts) | `bun test tests/judge.test.ts` | `remembers: a random word came back after a restart, twice` |
 | The model can't decide that a program works, even when it says so | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `a model that obeys the screen, and says it works, changes nothing` |
 | The model never sees the random word | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `a plan from the model still has to pass the proof, and it never sees the word` |
+| When the model gives up, its reason is kept, and the verdict stays what code said | [src/repair/loop.ts](src/repair/loop.ts) | `bun test tests/model.test.ts` | `when the model gives up, its reason is kept and the verdict stays` |
 | The model gets no tools, and words on an old screen stay marked as evidence | [src/repair/model.ts](src/repair/model.ts) | `bun test tests/model.test.ts` | `text on the screen can't leave the evidence, and gets the model no tools` |
 | It repairs, rolls back what didn't help, and keeps what did | [src/repair/loop.ts](src/repair/loop.ts) | `bun test tests/repair.test.ts` | `TOOFAST is slowed down until it runs` |
 | It never tries the same machine twice, and stops at its limits | [src/repair/loop.ts](src/repair/loop.ts) | `bun test tests/repair.test.ts` | `it stops, and says why` |
@@ -28,6 +29,7 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 | Everything else works with voice turned off | [src/voice/deepgram.ts](src/voice/deepgram.ts) | `bun test tests/voice.test.ts` | `with Deepgram turned off, everything else works and the voice routes say so` |
 | A poisoned record in the repair memory changes nothing, and nothing from a private repair is sent (stand-in for Pinecone) | [src/repair/memory.ts](src/repair/memory.ts) | `bun test tests/memory.test.ts` | `a poisoned record changes nothing`, and `nothing from a private repair is sent, unless the owner turns that on` |
 | The owner can delete a repair with its disk and the family's copy, and nothing of another repair goes | [src/server/app.ts](src/server/app.ts) | `bun test tests/delete.test.ts` | `everything about a repair goes, and nothing about another one` |
+| Only the owner can send a brought disk to Box, as it was brought (stand-in for Box) | [src/server/app.ts](src/server/app.ts) | `bun test tests/box.test.ts` | `the owner can send the disk as it was brought, and nobody else can` |
 | Whoever has the family link can take the files home, and nobody else can | [src/server/app.ts](src/server/app.ts) | `bun test tests/export.test.ts` | `nothing outside the family's disk can be fetched, and nothing without the link` |
 
 ## Fly.io, against a stand-in only
@@ -55,10 +57,20 @@ bun corpus/evaluate.ts mined eliza
 
 On our machine that gives `dead -> remembers` for `mined` and `responds -> responds` for `eliza`.
 
+The model column needs a model. With Claude Code signed in on your computer:
+
+```bash
+bun ops/claude-code-model.ts &
+bun corpus/download.ts fed
+ATTIC_MODEL=claude-opus-5-6 ATTIC_MODEL_URL=http://127.0.0.1:8791 bun corpus/evaluate.ts fed
+```
+
+On our machine that gives `dead -> responds -> remembers`, in up to 5 minutes.
+
 ## Known limits, worst first
 
-1. It has not run on Fly.io, with a real model or on a real family's disk.
-2. 14 of the 30 measured programs fell short of what they can do. All 8 that improved needed the same fix, and the numbers are not blind. [README.md](README.md#the-result-so-far) says why.
+1. It has not run on Fly.io, or on a real family's disk. The real model was asked through Claude Code on a laptop, not through a Sprites connector.
+2. 8 of the 30 measured programs fell short of what they can do. The numbers are not blind, and they move a little from run to run. [README.md](README.md#the-result) says why.
 3. Without a model, someone has to tell Attic which keys save a record. If nobody does, it stops at `responds`.
 4. A word that a program keeps as its "last search" looks the same as a saved record, so the proof could be fooled that way.
 5. A program that opens DOS while it saves can't be proved, even if it is honest.

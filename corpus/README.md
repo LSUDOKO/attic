@@ -30,4 +30,6 @@ On December 27, 2026, **before Attic had run any of them**:
 
 The engine and the known fixes were also changed after the first run, because of what it showed. The pull request that changed this file lists how.
 
+**Changed on January 1, 2027, before the model column was measured.** We first watched a real model work on `fed`, `mbedit`, `doszip`, `gnuchess`, `nethack` and `bolitare`. After that we told it two rules that only the code knew (the word may not be in the keys that reopen the record, and the name of a file proves nothing), and a second question now says which rule the first answer broke. The second rule came straight from what we saw in `doszip`. So that column isn't blind either. The keys for saving were not touched. Three runs before the published one were stopped or crashed before the end, one of them at 16 of 30 because the disk was full. Their rows are not used. In those, FreeDOS Edit failed with ordinary settings and with known fixes, and in the published run it passed.
+
 `savesNothing` marks games and a calculator that have nothing for a person to save. They can reach `responds` at most.

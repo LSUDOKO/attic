@@ -1,7 +1,5 @@
 # Architecture
 
-`[CHECK]` marks something taken from documentation that we have not run.
-
 ## Parts
 
 ```mermaid
@@ -29,7 +27,7 @@ One Bun program with three roles, chosen by `ATTIC_ROLE`.
 | `bench` | Runs the old computer being repaired | None | None | None, internal only |
 | `family` | Runs the repaired computer for the family | None | None | Open to anyone who has the link. A long random name in it is the only lock |
 
-Three Sprites is the Free plan's limit `[CHECK]`. Each hand-over makes a new Family Sprite, so a second family needs a bigger plan. On a laptop, `ATTIC_ROLE=all` runs everything in one place and uses folder copies instead of checkpoints.
+Three Sprites is the Free plan's limit. Each hand-over makes a new Family Sprite, so a second family needs a bigger plan. On a laptop, `ATTIC_ROLE=all` runs everything in one place and uses folder copies instead of checkpoints.
 
 The attempt log lives on the Desk because a restore wipes the Bench's disk.
 
@@ -150,7 +148,8 @@ Known limits: a word that a program keeps as "last search" looks the same as a r
 - `ATTIC_MODEL` names the model. A refusal or an answer that was cut off counts as "no idea", and the loop goes on without it.
 - The model has **no tools**. Text from the old program's screen and files is untrusted, so mark it as data and never follow it.
 - Production goes through the Anthropic connector: `http://sprite.internal/v1/gateway/anthropic/<connection_id>/v1/messages`, with no key.
-- Tests use a scripted stand-in. Read the current Anthropic docs before choosing a model or writing the call.
+- Tests use a scripted stand-in. `ops/claude-code-model.ts` answers the same requests with Claude Code, on a computer that is signed in to it. The model column in [EVALUATION.md](EVALUATION.md) came from there.
+- When the model gives up, its reason is kept with the repair and shown as its own words. Nothing is decided by it.
 
 ## Repair memory and Box
 
@@ -166,7 +165,7 @@ Both are optional, and off until a connector is set up. Neither has run against 
 ## Desk to Bench
 
 - The Desk calls the Bench over Fly.io's internal network, using a service grant for the service `bench`.
-- Checkpoint, restore and fork go through the Sprites API. A custom API connector for `https://api.sprites.dev` holds the token, so it never touches a Sprite `[CHECK on a real account]`.
+- Checkpoint, restore and fork go through the Sprites API. A custom API connector for `https://api.sprites.dev` holds the token, so it never touches a Sprite. We have not run this on a real account yet.
 - Restores are limited to 30 a minute. A restore restarts the Sprite, so wait until the service is ready again.
 - `src/server/bench.ts` is all that the Bench answers: `GET /bench/boot`, and `POST /bench/load`, `/change`, `/run` and `/hand-over`. It has no pages. `boot` changes at every start, which is how the Desk sees that a restore is over.
 - The family gets a fork of the Bench with another label, so the Desk can't reach it any more.
