@@ -2,9 +2,9 @@
 
 **Your family's old program still has its disk. Nothing opens it any more. Attic gets it running again, and won't say "fixed" until it has proved it.**
 
-![The page of a finished repair. The program is Doszip Commander, a free DOS file manager. The AI model's first way to test saving failed. Its second one says: saving the text made the program add a backup file to the list, so the file we wanted moved down one place.](docs/screenshots/readme-model.png)
+![Six attempts to repair an old editor, oldest first. 1: it did not start, "Load error: no DPMI". 2: Attic lent it the missing memory helper, and it ran. 3 to 5: the AI model's ideas for saving were wrong, and one was rolled back. 6: the model tried Ctrl+W. The program saved a random word, restarted from nothing and found the word again, twice.](docs/screenshots/readme-model.png)
 
-*A real repair of a free DOS program that other people wrote, recorded on January 1, 2027. Nobody told Attic how this file manager saves. The model's first idea failed. Then it saw that a backup file had pushed its note one line down the list, and the second idea was proved.*
+*A real repair, recorded on January 1, 2027, oldest attempt first. FED is a free DOS editor that other people wrote. It wouldn't start, and nobody told Attic which keys save in it.*
 
 A shop's billing software. A school project. A game somebody's uncle wrote in 1993. Attic is a personal agent for whoever still has that disk:
 

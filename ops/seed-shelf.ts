@@ -5,7 +5,7 @@ import { FILES, PROGRAMS } from "../corpus/index";
 import { readDisk, writeChanges } from "../src/engine/disk";
 import { intake } from "../src/intake";
 import { memoryFor, memoryFromEnv } from "../src/repair/memory";
-import { answersOf, repair, type RepairOptions } from "../src/repair/loop";
+import { answersOf, LIMITS, repair, type RepairOptions } from "../src/repair/loop";
 import { modelAdvisor, modelFromEnv } from "../src/repair/model";
 import type { ProofPlan } from "../src/repair/proof";
 import { RepairStore } from "../src/repair/store";
@@ -95,6 +95,8 @@ for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.fil
   store.start({ id, title: about.title, story: "", isPublic: true });
   const outcome = await repair({
     workshop, plan, savesNothing, memory, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
+    // ops/deploy.ts gives each program ten minutes, with its download. A repair that is cut off would stand in the public log as unfinished.
+    limits: { ...LIMITS, minutes: 8 },
     advisor: model ? modelAdvisor({ ...model, onProblem: (problem) => console.log(problem) }) : undefined,
     onAttempt: (attempt) => store.addAttempt(id, attempt),
   });
