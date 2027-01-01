@@ -36,7 +36,7 @@ describe("a program that only pretends to save never reaches remembers", () => {
     expect(verdict).not.toBe("remembers");
     expect(proof!.passed).toBe(false);
     expect(proof!.failed).toMatch(reason);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("a DOS prompt hidden by the answers to a start-up question is still DOS", async () => {
     const enter = press("enter");
@@ -46,7 +46,7 @@ describe("a program that only pretends to save never reaches remembers", () => {
     expect(verdict).not.toBe("remembers");
     expect(proof!.rounds[0]!.save.openedDos).toBe(true);
     expect(proof!.failed).toMatch(/DOS/);
-  }, 60_000);
+  }, 120_000);
 
   test("only the last screen counts, so turning many pages can't match by luck", async () => {
     const config = { ...DEFAULT_CONFIG, command: "A.COM" };

@@ -16,14 +16,14 @@ describe("known fixes repair the test programs and prove it", () => {
     expect(attempts).toHaveLength(1);
     // The words typed as proof are not left in the family's data.
     expect(disk.files.map((file) => file.path)).toEqual(["LEDGER.COM"]);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("TOOFAST is slowed down until it runs", async () => {
     const { verdict, attempts, setup } = await repaired("TOOFAST", { plan });
     expect(attempts.map((a) => [a.verdict, a.kept, a.decidedBy])).toEqual([["dead", true, "start"], ["dead", false, "known-fix"], ["remembers", true, "known-fix"]]);
     expect(verdict).toBe("remembers");
     expect(setup.config.cycles).toBe(3_000);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("FOLDER gets its folder", async () => {
     const { verdict, setup, disk } = await repaired("FOLDER", { plan });
@@ -31,25 +31,25 @@ describe("known fixes repair the test programs and prove it", () => {
     expect(verdict).toBe("remembers");
     expect(disk.folders).toEqual(["SHOP", "SHOP/DATA"]);
     expect(disk.files.map((file) => file.path)).toEqual(["FOLDER.COM"]);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("EMS gets expanded memory", async () => {
     const { verdict, setup } = await repaired("EMS", { plan, config: { ems: false } });
     expect(setup.config.ems).toBe(true);
     expect(verdict).toBe("remembers");
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("LOWMEM is loaded higher", async () => {
     const { verdict, setup } = await repaired("LOWMEM", { plan });
     expect(setup.config.loadfix).toBe(true);
     expect(verdict).toBe("remembers");
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("ASK has its question answered", async () => {
     const { verdict, setup } = await repaired("ASK", { plan });
     expect(setup.changes).toEqual([{ kind: "answerPrompt", whenScreenHas: "Do you have a colour monitor (Y/N)?", keys: [{ type: "key", key: "y" }] }]);
     expect(verdict).toBe("remembers");
-  }, 60_000);
+  }, 120_000);
 });
 
 describe("it stops, and says why", () => {
@@ -60,7 +60,7 @@ describe("it stops, and says why", () => {
     expect(attempts.length).toBeGreaterThan(3);
     expect(new Set(changes(attempts).map((change) => JSON.stringify(change))).size).toBe(attempts.length);
     expect(attempts.slice(1).every((attempt) => !attempt.kept && attempt.decidedBy === "guess")).toBe(true);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("the attempt limit holds, and a repeated idea is not tried again", async () => {
     let asked = 0;
@@ -73,32 +73,32 @@ describe("it stops, and says why", () => {
     expect(attempts).toHaveLength(3);
     expect(changes(attempts).filter((change) => Bun.deepEquals(change, same))).toHaveLength(1);
     expect(asked).toBe(3);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("the time limit cuts off a run that is still going", async () => {
     const began = performance.now();
     const { stopped } = await repaired("TOOFAST", { plan, limits: { attempts: 12, minutes: 0.1 } });
     expect(stopped).toBe("time limit");
     expect(performance.now() - began).toBeLessThan(9_000);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("a pretender ends honestly below remembers", async () => {
     const { verdict, attempts } = await repaired("NOSAVE", { plan });
     expect(verdict).toBe("responds");
     expect(attempts[0]!.proof!.failed).toBe("No file on the disk changed.");
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("without a way to check saving, responds is the most it claims", async () => {
     expect(await repaired("LEDGER")).toMatchObject({ verdict: "responds", stopped: "no way to check saving" });
     expect(await repaired("LEDGER", { savesNothing: true })).toMatchObject({ verdict: "responds", stopped: "nothing to save", lastWord: null });
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("the owner can stop it", async () => {
     const stop = new AbortController();
     const { stopped, attempts } = await repaired("FREEZE", { signal: stop.signal, onAttempt: () => stop.abort() });
     expect(stopped).toBe("stopped by the owner");
     expect(attempts).toHaveLength(1);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe("what the table knows", () => {

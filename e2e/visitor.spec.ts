@@ -145,7 +145,7 @@ test("a visitor hides a word, and it is found on a new computer", async ({ page 
   await page.goto("/");
   await page.getByRole("link", { name: "Hide a word with her" }).click();
   const word = page.getByLabel("Your word");
-  await word.fill("moth 1947 y");
+  await word.fill("mo-thy 7");
   await expect(word).toHaveValue("MOTHY");
   await page.getByRole("button", { name: "Hide my word" }).press("Enter");
   await expect(page.getByText("That computer is gone. Only the disk is left.").or(page.getByText("She found your word"))).toBeVisible({ timeout: 60_000 });

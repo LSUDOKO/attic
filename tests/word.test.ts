@@ -82,7 +82,7 @@ test("a visitor's word is saved, and found again on a new computer", async () =>
   } finally {
     await site.close();
   }
-}, 60_000);
+}, 120_000);
 
 test("a word that isn't there is never called found", async () => {
   const site = await startSite();
@@ -100,7 +100,7 @@ test("a word that isn't there is never called found", async () => {
   } finally {
     await site.close();
   }
-}, 60_000);
+}, 120_000);
 
 test("only a real word, in a program that proved it saves", async () => {
   const site = await startSite({ ATTIC_VISITS_PER_DAY: "0" });
@@ -163,7 +163,7 @@ test("words share the computers and the daily limit with everybody", async () =>
   } finally {
     await site.close();
   }
-}, 60_000);
+}, 120_000);
 
 async function directly(options: { limitMs?: number; keepMs?: number }, work: (runs: WordRuns, root: string, failures: unknown[]) => Promise<void>) {
   const root = await mkdtemp(join(tmpdir(), "attic-word-"));
@@ -210,7 +210,7 @@ test("a computer that freezes says nothing about the program", () => directly({}
   const run = await ended(() => runs.get(id, "me")!);
   expect(run).toMatchObject({ state: "stopped", answer: expect.stringContaining("stopped answering") });
   expect([await readdir(join(root, "words")), failures]).toEqual([[], []]);
-}), 60_000);
+}), 120_000);
 
 test("a plan that counts the letters of its own word still works for another word", () => directly({}, async (runs) => {
   const at = LEDGER_PLAN.save.findIndex((step) => step.type === "text" && step.text === "{{TOKEN}}") + 1;

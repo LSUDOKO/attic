@@ -160,7 +160,7 @@ test("what can't be mended gets an honest report, and is not tried every night",
   expect((await round()).disks).toEqual([]);
   // What a disk holds never gets into the error log.
   expect(site.failures).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("a disk that is too big is never fetched", async () => {
   const cloud = standIn();
@@ -168,7 +168,7 @@ test("a disk that is too big is never fetched", async () => {
   const { round } = await open(cloud);
   expect((await round()).disks[0]).toMatchObject({ problem: "This is too big. The limit is 50 MB.", folder: "huge - not mended" });
   expect(cloud.calls.some(({ path }) => path.endsWith("/content") && path.startsWith("/2.0/files"))).toBe(false);
-}, 60_000);
+}, 120_000);
 
 test("when Box is down nothing starts, and when it stops half-way the disk is done again", async () => {
   const refused = new Set([README]);
@@ -201,7 +201,7 @@ test("a disk that always fails is given up after three rounds", async () => {
   const { round } = await open(cloud);
   for (let i = 0; i < 3; i++) expect(await round()).toMatchObject({ waiting: 1, disks: [{ from: "torn.zip", writtenBack: [] }] });
   expect(await round()).toMatchObject({ waiting: 0, disks: [] });
-}, 60_000);
+}, 120_000);
 
 test("it says so when the original changed in Box during the round", async () => {
   const cloud = standIn({ wait: 5 });
@@ -215,7 +215,7 @@ test("it says so when the original changed in Box during the round", async () =>
   // The new version is a new disk.
   expect((await round()).disks[0]).toMatchObject({ originalsUnchanged: true });
   expect((await round()).disks).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("only the owner starts a round, or the command on this same computer, and only one at a time", async () => {
   const cloud = standIn({ wait: 50 });

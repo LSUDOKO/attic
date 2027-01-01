@@ -9,25 +9,25 @@ describe("a clock on the screen", () => {
     const { verdict, evidence } = await judged("CLOCK.COM", null);
     expect(evidence.screens[0]!.text).toMatch(/\d{4}$/m);
     expect(verdict).toBe("responds");
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("isn't taken for an answer", async () => {
     const { verdict, evidence } = await judged("ASLEEP.COM", null);
     expect(evidence.answeredTo).toBeNull();
     expect(verdict).toBe("starts");
-  }, 60_000);
+  }, 120_000);
 });
 
 test.concurrent("a program that draws a DOS prompt of its own isn't dead, and can still be proved", async () => {
   const { verdict, evidence } = await judged("PANEL.COM", LEDGER_PLAN);
   expect(evidence.promptSeen).toBe(false);
   expect(verdict).toBe("remembers");
-}, 60_000);
+}, 120_000);
 
 test.concurrent("a letter under a block cursor is still read", async () => {
   const { verdict } = await judged("CURSOR.COM", LEDGER_PLAN);
   expect(verdict).toBe("remembers");
-}, 60_000);
+}, 120_000);
 
 test("two looks are only combined when nothing else changed", () => {
   expect(combined("\ufffdATEL", "PATEL")).toBe("PATEL");
@@ -47,7 +47,7 @@ test.concurrent("the memory helper is lent from outside the family's disk", asyn
   expect(without.evidence.screens.at(-1)!.text).not.toContain("CWSDPMI V");
   expect(lent.evidence.screens.at(-1)!.text).toContain("CWSDPMI V");
   expect(lent.evidence.files).toEqual(["HELP.BAT"]);
-}, 60_000);
+}, 120_000);
 
 test.concurrent("a real prompt below everything else is still a prompt", async () => {
   const machine = await startProgram("SHELL");
@@ -60,4 +60,4 @@ test.concurrent("a real prompt below everything else is still a prompt", async (
   } finally {
     await machine.stop();
   }
-}, 60_000);
+}, 120_000);

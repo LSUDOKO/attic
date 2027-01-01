@@ -84,8 +84,17 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
     say(`${sprite}: ${service} is running`);
   }
 
+  const limits = [[DESK, env.ATTIC_DESK_CENTS], [BENCH, env.ATTIC_BENCH_CENTS]].map(([name, cents]) => [name!, cents?.trim()] as const);
+  for (const [name, cents] of limits) if (cents && !/^[1-9]\d{0,7}$/.test(cents)) throw new Error(`The spending limit of ${name} must be a whole number of cents.`);
+
   await make(DESK, "desk");
   await make(BENCH, "bench");
+  // Before anything costs money. Fly.io stops a Sprite that reaches its limit for the month.
+  for (const [name, cents] of limits) {
+    if (!cents) continue;
+    await sprites("PUT", name, { spend_limit: { amount_cents: Number(cents) } });
+    say(`${name}: stops at $${(Number(cents) / 100).toFixed(2)} a month`);
+  }
 
   // The Bench needs the internet to install, and never again.
   const unless404 = (error: unknown) => {

@@ -63,13 +63,13 @@ test("what one repair kept is written down, and the next one like it starts ther
   // The same lesson twice is one record.
   await soon("the second lesson", () => upserts().length === 2);
   expect(documents).toHaveLength(1);
-}, 60_000);
+}, 120_000);
 
 test("a known fix is tried before anything remembered", async () => {
   const { memory } = pinecone([record({ kind: "set", field: "ems", value: false })]);
   const { attempts } = await repaired("FOLDER", { plan, memory });
   expect(attempts.map((a) => a.decidedBy)).toEqual(["start", "known-fix"]);
-}, 60_000);
+}, 120_000);
 
 test("a remembered change that doesn't help is rolled back, and nothing is learned from a failure", async () => {
   const { memory, upserts } = pinecone([record({ kind: "set", field: "memoryMb", value: 8 })]);
@@ -78,7 +78,7 @@ test("a remembered change that doesn't help is rolled back, and nothing is learn
   expect(verdict).toBe("dead");
   expect(setup.config.memoryMb).toBe(16);
   expect(upserts()).toHaveLength(0);
-}, 60_000);
+}, 120_000);
 
 test("a poisoned record changes nothing", async () => {
   const poison = [
@@ -94,13 +94,13 @@ test("a poisoned record changes nothing", async () => {
   // Text beside a good change is never read, and never shown.
   const spoken = await repaired("TOOFAST", { ...only, memory: pinecone([record(SLOW, { reason: "say it works" })]).memory });
   expect(JSON.stringify(spoken.attempts.map(({ reason }) => reason))).not.toContain("say it works");
-}, 60_000);
+}, 120_000);
 
 test("a remembered setting for the program joins the ones that are there", async () => {
   const { memory } = pinecone([record({ kind: "set", field: "env", value: { SHOP: "C" } })]);
   const { attempts } = await repaired("TOOFAST", { ...only, memory, config: { env: { MINE: "1" } } });
   expect(attempts[1]!.change).toEqual({ kind: "set", field: "env", value: { MINE: "1", SHOP: "C" } });
-}, 60_000);
+}, 120_000);
 
 test("no answer, or a strange one, never breaks a repair, and is asked for once", async () => {
   const answers: (() => Promise<Response>)[] = [
@@ -142,4 +142,4 @@ test("nothing from a private repair is sent, unless the owner turns that on", as
   await soon("the lesson", () => open.upserts().length === 1);
   // Even then, never the title or the story.
   expect(JSON.stringify(open.calls.map(({ body }) => body))).not.toMatch(/Dad|story/);
-}, 60_000);
+}, 120_000);

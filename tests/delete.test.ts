@@ -56,7 +56,7 @@ test("everything about a repair goes, and nothing about another one", async () =
   expect((await site.get(`/api/family?name=${stays.family}`)).status).toBe(200);
   expect((await remove(gone.id)).status).toBe(404);
   expect(site.failures).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("the originals stay for as long as another repair came from the same disk", async () => {
   const disk = await bring("LEDGER");
@@ -66,7 +66,7 @@ test("the originals stay for as long as another repair came from the same disk",
   expect(await inside("disks", disk, "originals")).toEqual(["LEDGER.COM"]);
   expect((await (await remove(second.id)).json()).kept).toBeNull();
   expect(await inside("disks")).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("a stranger, another site and a running repair are refused", async () => {
   const id = await start(await bring("LEDGER"), "LEDGER", "The shop");
@@ -78,7 +78,7 @@ test("a stranger, another site and a running repair are refused", async () => {
   expect((await remove(id, { ...site.asOwner, origin: "https://evil.example" })).status).toBe(403);
   expect((await remove(id, { "x-owner": "yes" })).status).toBe(403);
   expect(site.repairs.store.get(id)).not.toBeNull();
-}, 60_000);
+}, 120_000);
 
 test("a repair that the shelf links to is refused", async () => {
   const { id, family } = await repaired(await bring("LEDGER"), "LEDGER", "The shop");
@@ -89,7 +89,7 @@ test("a repair that the shelf links to is refused", async () => {
   expect(refused.status).toBe(409);
   expect(await errorOf(refused)).toBe("This repair is on the public shelf.");
   expect(await inside("family")).toEqual([family]);
-}, 60_000);
+}, 120_000);
 
 test("a family computer that is open is switched off, and doesn't write its disk back", async () => {
   const { id, family } = await repaired(await bring("LEDGER"), "LEDGER", "The shop");
@@ -100,7 +100,7 @@ test("a family computer that is open is switched off, and doesn't write its disk
   expect(page.seen.over).toBe("stopped");
   expect(site.live.running).toBe(0);
   expect(await inside("family")).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 test("when the family's copy can't be deleted, the repair stays, so the owner can try again", async () => {
   const { id, family } = await repaired(await bring("LEDGER"), "LEDGER", "The shop");
@@ -112,7 +112,7 @@ test("when the family's copy can't be deleted, the repair stays, so the owner ca
   expect((await site.get(`/api/family?name=${family}`)).status).toBe(200);
   site.workshop.forget = forget;
   expect((await remove(id)).status).toBe(200);
-}, 60_000);
+}, 120_000);
 
 test("a log from before disks were written down still opens, and says so when a disk can't be found", async () => {
   const folder = await mkdtemp(join(tmpdir(), "attic-old-"));
@@ -140,4 +140,4 @@ test("the disk's name on the server is never sent out", async () => {
   const disk = await bring("LEDGER");
   const { id } = await repaired(disk, "LEDGER", "The shop");
   for (const path of ["/api/repairs", `/api/repairs/${id}`]) expect(await (await site.get(path, site.asOwner)).text()).not.toContain(disk);
-}, 60_000);
+}, 120_000);

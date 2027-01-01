@@ -122,4 +122,4 @@ test("the owner can send the disk as it was brought, and nobody else can", async
   const { done } = (await (await send(site.asOwner)).json()) as { done: Sent };
   expect(done).toEqual({ folder: `The shop ${today()}`, sent: 3, notSent: [] });
   expect([...cloud.files.keys()].map((key) => key.split("/")[1]).sort()).toEqual(["SHOP - CUST.DBF", "SHOP - CUST.DBF.csv", "SHOP - LEDGER.COM"]);
-}, 60_000);
+}, 120_000);

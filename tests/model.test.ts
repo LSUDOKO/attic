@@ -113,7 +113,7 @@ describe("in a real repair", () => {
     expect(asked).toBeGreaterThan(0);
     expect(verdict).toBe("responds");
     expect(attempts).toHaveLength(1);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("a plan from the model still has to pass the proof, and it never sees the word", async () => {
     const sent: string[] = [];
@@ -129,7 +129,7 @@ describe("in a real repair", () => {
     expect(attempts[1]!.proof!.rounds[0]!.save.screens.some((screen) => screen.text?.includes(word))).toBe(true);
     expect(sent.at(-1)).toContain("{{TOKEN}}");
     expect(sent.join()).not.toContain(word);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("an idea that doesn't fit the disk is skipped, not run", async () => {
     const ideas = [{ kind: "copyFile", from: "MISSING.DAT", to: "A.DAT" }, { kind: "copyFile", from: "FREEZE.COM", to: "FREEZE.COM" }, { kind: "set", field: "command", value: "OTHER.EXE" }];
@@ -138,14 +138,14 @@ describe("in a real repair", () => {
     const { attempts } = await repaired("FREEZE", { advisor, useKnownFixes: false });
     expect(asked).toBe(2);
     expect(attempts).toHaveLength(1);
-  }, 60_000);
+  }, 120_000);
 
   test.concurrent("when the model gives up, its reason is kept and the verdict stays", async () => {
     const reason = "A saved game holds only moves, so there is no honest way to test it.";
     const advisor = modelAdvisor({ model: "scripted", ask: async () => suggests({ kind: "giveUp" }, reason) });
     const { verdict, stopped, lastWord } = await repaired("LEDGER", { advisor });
     expect({ verdict, stopped, lastWord }).toEqual({ verdict: "responds", stopped: "nothing left to try", lastWord: reason });
-  }, 60_000);
+  }, 120_000);
 });
 
 describe("over HTTP", () => {

@@ -16,8 +16,8 @@ const SAYS: Record<WordStep["name"], [doing: string, done: string]> = {
   opened: ["Opening what was saved", "She opened what was saved"],
   found: ["Looking for your word", "She found your word"],
 };
-/** These run quickly and have a screen with something on it. */
-const FIRST = ["pico", "tde", "bwbasic", "doszip"];
+/** These refuse the fewest ordinary words, because a word that is on the disk already proves nothing. */
+const FIRST = ["fed", "bwbasic", "doszip", "mined"];
 
 /** A visitor picks a word, and sees it saved in a real old program and found again on a new computer. */
 export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
