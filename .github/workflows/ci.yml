@@ -11,11 +11,17 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # Many tests wait for real DOS programs, and these machines have few cores.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - run: bun run typecheck
+      - run: bun test --parallel=2 --shard=${{ matrix.part }}/4 tests
