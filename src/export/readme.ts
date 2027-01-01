@@ -32,7 +32,8 @@ export const isResult = (folder: string) => / - (?:mended|runs, saving not prove
 /** What the owner reads first. Code writes it from the log of the repair, so it can't claim anything that didn't happen. */
 export function readme({ from, problem, repair, attempts, spreadsheets, unreadable, leftOut, originalsUnchanged }: Findings): string {
   const proof = repair?.verdict === "remembers" ? attempts.findLast(({ kept, verdict }) => kept && verdict === "remembers")?.proof : null;
-  const changes = repair?.setup?.changes ?? [];
+  // From the log, because a changed setting is not in the list of changes to the disk.
+  const changes = attempts.flatMap(({ kept, change }) => (kept && change ? [changeInWords(change)] : []));
   const part = (title: string, lines: string[]) => (lines.length > 0 ? ["", title.toUpperCase(), ...lines] : []);
   return [
     `${from} - what Attic found`,
@@ -45,7 +46,7 @@ export function readme({ from, problem, repair, attempts, spreadsheets, unreadab
       "Nobody knew these words before. Attic made them up at random each time.",
     ] : []),
     ...part(`What Attic tried, in ${times(attempts.length, "attempt")}`, attempts.map((attempt) => `${attempt.number}. ${whatWasTried(attempt)} ${whatHappened(attempt)} ${attempt.kept ? "Kept." : "Rolled back."}`)),
-    ...part("What is different now", isUsable(repair) ? (changes.length > 0 ? changes.map((change) => `- ${changeInWords(change)}.`) : ["Nothing had to be changed."]) : []),
+    ...part("What is different now", isUsable(repair) ? (changes.length > 0 ? changes.map((change) => `- ${change}.`) : ["Nothing had to be changed."]) : []),
     ...part("How to start it", isUsable(repair) ? howToStart(repair!) : []),
     ...part("What is in this folder", [
       ...(isUsable(repair) ? [

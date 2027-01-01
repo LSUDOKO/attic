@@ -40,19 +40,25 @@ export function checksumOf(files: { path: string; contents: Uint8Array }[]): str
   return hash(sorted.map(({ path, contents }) => `${hash(contents)}  ${path}\n`).join(""));
 }
 
+export type FreeProgram = {
+  title: string; program: string; plan?: ProofPlan; savesNothing: boolean;
+  /** Nothing else was there, not even a folder around it, whose name could be the family's own. */
+  exact: boolean;
+};
+
 /**
  * The free program that this disk is, or null. Every file must be the very one on our list and nothing may be added,
  * so a family's own disk can never pass for one, whatever it is called.
  */
-export async function freeProgram(files: DiskFile[]): Promise<{ title: string; program: string; plan?: ProofPlan; savesNothing: boolean } | null> {
+export async function freeProgram(files: DiskFile[]): Promise<FreeProgram | null> {
   // A zip often holds the folder itself.
   const folder = `${files[0]?.path.split("/")[0]}/`;
   for (const top of files.every(({ path }) => path.startsWith(folder)) ? ["", folder] : [""]) {
-    const disk = files.map(({ path, contents }) => ({ path: path.slice(top.length), contents }));
-    const sum = checksumOf(disk);
+    const sum = checksumOf(files.map(({ path, contents }) => ({ path: path.slice(top.length), contents })));
+    const exact = top === "";
     const found = PROGRAMS.find(({ sha256, sha256Dos }) => sum === sha256 || sum === sha256Dos);
-    if (found) return { title: found.title, program: top + found.program.toUpperCase(), plan: found.plan, savesNothing: found.savesNothing };
-    for (const { title, program, files, plan } of LEDGERS) if (checksumOf(await files()) === sum) return { title, program: top + program, plan, savesNothing: false };
+    if (found) return { title: found.title, program: top + found.program.toUpperCase(), plan: found.plan, savesNothing: found.savesNothing, exact };
+    for (const { title, program, files, plan } of LEDGERS) if (checksumOf(await files()) === sum) return { title, program: top + program, plan, savesNothing: false, exact };
   }
   return null;
 }

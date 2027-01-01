@@ -26,14 +26,14 @@ const FOLDERS = "/2.0/folders";
 const FILES = "/2.0/files";
 const UPLOAD = "/upload/files/content";
 const Folder = z.object({ id: z.string().min(1) });
+const PAGE = 1_000;
 // A bookmark has neither a fingerprint nor contents, so it is left out.
 const Item = z.discriminatedUnion("type", [
   z.object({ type: z.literal("file"), id: z.string().regex(/^\d+$/), name: z.string(), sha1: z.string().toLowerCase().regex(/^[0-9a-f]{40}$/), size: z.int().min(0) }),
   z.object({ type: z.literal("folder"), id: z.string().regex(/^\d+$/), name: z.string() }),
   z.object({ type: z.literal("web_link") }),
 ]);
-const Page = z.object({ total_count: z.int().min(0), limit: z.int().min(1), entries: z.array(Item) });
-const PAGE = 1_000;
+const Page = z.object({ total_count: z.int().min(0), limit: z.int().min(1).default(PAGE), entries: z.array(Item) });
 // The connector's sign-in to Box can lapse for some seconds. Box did nothing yet when it answers one of these, so asking again is safe.
 const NOT_YET = new Set([401, 429]);
 const TRIES = 6;

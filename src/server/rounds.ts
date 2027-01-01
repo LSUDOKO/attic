@@ -263,13 +263,15 @@ export class Rounds {
     if (repairs.running) throw new Busy("Another repair is running.");
     const kept = await keepDisk(disk);
     const id = repairs.start({
-      title: record.title, story: "", isPublic: free !== null, savesNothing: free?.savesNothing ?? false, plan: free?.plan, programs, disk: disk.files,
+      title: record.title, story: "", isPublic: free?.exact ?? false, savesNothing: free?.savesNothing ?? false, plan: free?.plan, programs, disk: disk.files,
       config: firstConfig(program), advisor: advisorFor?.(""), memory: memory ?? undefined, limits: LIMITS_IN_ROUND,
     });
     repairs.store.setDisk(id, kept);
     record.repairId = id;
     const stop = () => repairs.stop(id);
     signal.addEventListener("abort", stop);
+    // It may have been stopped while the copy was made.
+    if (signal.aborted) stop();
     await repairs.finished();
     signal.removeEventListener("abort", stop);
     record.attempts = repairs.store.attempts(id).length;

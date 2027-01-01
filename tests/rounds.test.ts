@@ -7,6 +7,7 @@ import { readDisk } from "../src/engine/disk";
 import { MENDED_DISK, README, SETTINGS } from "../src/export/readme";
 import { writeZip } from "../src/export/zip";
 import { intake } from "../src/intake";
+import { DEFAULT_CONFIG } from "../src/types";
 import { type Cloud, standIn, table } from "./cloud";
 import { programFile } from "./programs";
 import { type Site, startSite } from "./site";
@@ -78,6 +79,20 @@ test("a zip in the folder comes back mended, with a report, and a second round d
   expect((await list()).rounds.map(({ disks }) => disks.length)).toEqual([0, 1]);
 }, 120_000);
 
+test("a changed setting is in the report and in the settings file", async () => {
+  const cloud = standIn();
+  cloud.drop("Attic/Fast.zip", zip(await programFile("TOOFAST")));
+  const { site, round } = await open(cloud);
+  const disk = (await round()).disks[0]!;
+  expect(disk).toMatchObject({ verdict: "remembers", folder: "Fast - mended" });
+  const { cycles } = site.repairs.store.get(disk.repairId!)!.setup!.config;
+  expect(cycles).not.toBe(DEFAULT_CONFIG.cycles);
+  expect(cloud.files.get(`Attic/Fast - mended/${README}`)).toContain(`WHAT IS DIFFERENT NOW\r\n- Set the speed to ${cycles.toLocaleString("en")} cycles.`);
+  const settings = cloud.files.get(`Attic/Fast - mended/${SETTINGS}`)!.split("\r\n");
+  expect(settings).toContain(`cycles=${cycles}`);
+  expect(settings.slice(-4)).toEqual(["mount c .", "c:", "C:\\TOOFAST.COM", ""]);
+}, 120_000);
+
 test("a family's own disk is never shown, whatever it is called", async () => {
   const cloud = standIn();
   cloud.drop("attic/Shop Ledger.zip", PRIVATE);
@@ -104,14 +119,18 @@ test("a family's own disk is never shown, whatever it is called", async () => {
 
 test("a new Sprite reads in Box what was done, and only a changed disk is done again", async () => {
   const cloud = standIn();
-  cloud.drop("Attic/Dad's floppy/SHOP/FOLDER.COM", (await programFile("FOLDER")).contents);
+  cloud.drop("Attic/Dad's floppy/SMITH/FOLDER.COM", (await programFile("FOLDER")).contents);
   const first = await open(cloud);
-  expect((await first.round()).disks[0]).toMatchObject({ folder: "Dad's floppy - mended", title: "Shop Ledger", verdict: "remembers", files: 1 });
+  const one = (await first.round()).disks[0]!;
+  // The program is free, but the name of the folder around it is the family's.
+  expect(one).toMatchObject({ folder: "Dad's floppy - mended", title: "Shop Ledger", verdict: "remembers", files: 1, isPublic: false });
+  for (const path of ["/api/box/rounds", "/api/repairs"]) expect(await (await first.site.get(path)).text()).not.toMatch(/SMITH|Ledger/);
+  expect((await first.site.get(`/api/repairs/${one.repairId}`)).status).toBe(404);
   await first.site.close();
 
   const { round } = await open(cloud);
   expect(await round()).toMatchObject({ disks: [], waiting: 0 });
-  cloud.drop("Attic/Dad's floppy/SHOP/CUST.DBF", table());
+  cloud.drop("Attic/Dad's floppy/SMITH/CUST.DBF", table());
   const again = (await round()).disks[0]!;
   expect(again).toMatchObject({ title: "Dad's floppy", files: 2, isPublic: false, originalsUnchanged: true });
   expect((await round()).disks).toEqual([]);
