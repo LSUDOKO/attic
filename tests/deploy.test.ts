@@ -19,18 +19,20 @@ function fly({ sprites = {} as Record<string, { labels: string[] }>, shelf = "",
     if (route === `GET /v1/sprites/${name}`) return sprites[name] ? Response.json({ name, ...sprites[name], url: `https://${name}-b35zb.sprites.app/` }) : Response.json({ code: "not_found" }, { status: 404 });
     if (route.startsWith("GET /v1/sprites/")) return Response.json({ data: { runtime: { ready: true } } });
     if (route === "GET /v1/oauth/connections") return Response.json({ connections: providers.map((provider) => ({ id: provider === "anthropic" ? "c-model" : `c-${provider}`, provider })) });
-    if (route.endsWith("custom_api")) return Response.json({ connection: { id: "c-sprites", provider: "custom_api" } }, { status: 201 });
     if (route.endsWith("/exec")) {
       const failed = body.command.includes("! curl") && !offline;
       return new Response(`${JSON.stringify({ type: "exec", exit_status: failed ? 1 : 0, stdout: body.command.startsWith("ls") ? shelf : "ok", stderr: "" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
     }
+    // As the real one answered on January 1, 2027: 200, and the failure inside the list.
+    if (route.endsWith("/services/bench/stop") && !calls.some((call) => call.route === `POST /v1/sprites/${BENCH}/exec`)) return new Response(`${JSON.stringify({ type: "error", code: "sprite_not_running" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
+    if (route.endsWith("/services/bench/stop") && !shelf) return new Response(`${JSON.stringify({ type: "error", code: "service_not_found" })}\n`, { headers: { "content-type": "application/x-ndjson" } });
     return init.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({});
   };
   const said: string[] = [];
   return {
     calls, said,
     start: (env: Record<string, string> = {}) => deploy({
-      sprites: spritesApi({ api: "https://api.sprites.dev", token: TOKEN, send, pollMs: 1 }), code: new Uint8Array([1, 2]), token: TOKEN, env: { ...PRIVATE, ...env },
+      sprites: spritesApi({ api: "https://api.sprites.dev", token: TOKEN, send, pollMs: 1 }), code: new Uint8Array([1, 2]), env: { ...PRIVATE, ...env },
       say: (line) => said.push(line), visit: async () => Response.json({ ok: true }), pollMs: 1, readyMs: 50,
     }),
     at: (route: string) => calls.findIndex((call) => call.route === route),
@@ -42,11 +44,13 @@ test("only the Desk is public, and only the Desk can reach the Bench", async () 
   const cloud = fly();
   expect(await cloud.start({ ATTIC_MODEL: "a-model" })).toEqual({ url: `https://${DESK}-b35zb.sprites.app/` });
   expect(cloud.calls.filter(({ text }) => text.includes('"public"')).map(({ route }) => route)).toEqual([`PUT /v1/sprites/${DESK}`]);
-  expect(cloud.find("POST /v1/service-grants").body).toMatchObject({ service_name: "bench", source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } });
+  const grants = cloud.calls.filter(({ route }) => route === "POST /v1/service-grants").map(({ body }) => body);
+  expect(grants.map((grant) => grant.service_name)).toEqual(["bench", "sprite.checkpoint", "sprite.restore"]);
+  for (const grant of grants) expect(grant).toMatchObject({ source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } });
   expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env).toEqual({
     NODE_ENV: "production", PORT: "8080", ATTIC_ROLE: "desk", ATTIC_IP_HEADER: "fly-client-ip", ATTIC_MODEL: "a-model", ATTIC_URL: `https://${DESK}-b35zb.sprites.app`,
     ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`,
-    ATTIC_SPRITES_API: "http://sprite.internal/v1/gateway/custom_api/c-sprites", ATTIC_MODEL_URL: "http://sprite.internal/v1/gateway/anthropic/c-model",
+    ATTIC_MODEL_URL: "http://sprite.internal/v1/gateway/anthropic/c-model",
   });
 });
 
@@ -93,12 +97,10 @@ test("with a model the shelf gets two more programs, and the model's address but
 test("no key reaches a Sprite", async () => {
   const cloud = fly();
   await cloud.start();
-  for (const { route, text } of cloud.calls) {
-    if (route === "POST /v1/oauth/connections/custom_api") continue;
+  for (const { text } of cloud.calls) {
     for (const secret of Object.values(PRIVATE).filter((value) => value !== "1")) expect(text).not.toContain(secret);
     expect(text).not.toContain("ATTIC_LOCAL_OWNER");
   }
-  expect(cloud.find("POST /v1/oauth/connections/custom_api").body.access_policy).toEqual({ allow_all: false, sprite_labels: ["desk"], name_prefix: DESK });
 });
 
 test("a second time, the shelf and the Sprites stay as they are", async () => {

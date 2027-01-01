@@ -1,5 +1,7 @@
 # For judges
 
+The live site is https://attic-desk-caw63.sprites.app. On the start page, pick a word and watch it being saved, thrown away with its computer, and found on a new one. The [Box page](https://attic-desk-caw63.sprites.app/box) lists the rounds that really ran.
+
 Each row is one claim, the code behind it and a command that checks it. Run `bun install --frozen-lockfile` first. You need [Bun](https://bun.sh) 1.4.4 or later, and no keys. Look for the test name in the output.
 
 Most of these tests start real DOS programs in the emulator, so a file can take up to about a minute.
@@ -39,19 +41,26 @@ Most of these tests start real DOS programs in the emulator, so a file can take 
 | A Box round mends a new disk, puts the result next to it and leaves the original alone (stand-in for Box) | [src/server/rounds.ts](src/server/rounds.ts) | `bun test tests/rounds.test.ts` | `a zip in the folder comes back mended, with a report, and a second round does nothing` |
 | A family's disk in Box is never shown to visitors, and only the owner starts a round | [src/server/rounds.ts](src/server/rounds.ts) | `bun test tests/rounds.test.ts` | `a family's own disk is never shown, whatever it is called` |
 
-## Fly.io, against a stand-in only
+## Fly.io
 
-Attic has not run on Fly.io yet. These tests check what our code sends, against a stand-in that answers as the published API description says. They don't show that Fly.io does what we expect.
+Seen on the real Fly.io on January 1, 2027:
+
+- a save of the Bench took 0.35 seconds, and going back to it 2.8 seconds
+- a whole Box round took 47 seconds: one disk, two attempts, `remembers`, four files written back, the original unchanged
+- a visitor's word was found on a new computer after about 15 seconds
+- the Desk was refused when it tried to run a command on the Bench, and the Bench could not reach the internet
+
+The tests below check what our code sends, against a stand-in. The first three differences that we met on the real one are in them now.
 
 | Claim | File | Command | Test to look for |
 |---|---|---|---|
 | A whole repair works through checkpoints and restores | [src/workshop/sprite.ts](src/workshop/sprite.ts) | `bun test tests/sprite.test.ts` | `a whole repair works across two Sprites, with real restores in between` |
-| The family gets a fork with another label and a secret link | [src/workshop/sprite.ts](src/workshop/sprite.ts) | `bun test tests/sprite.test.ts` | `the family gets a fork that the Desk can't reach, with a secret link` |
-| A fork never holds another family's files | [src/server/bench.ts](src/server/bench.ts) | `bun test tests/sprite.test.ts` | `a fork holds one family only, never the one before` |
+| The family gets a fork with another label and a secret link (not run on Fly.io yet) | [src/workshop/sprite.ts](src/workshop/sprite.ts) | `bun test tests/sprite.test.ts` | `the family gets a fork that the Desk can't reach, with a secret link` |
+| A fork never holds another family's files (not run on Fly.io yet) | [src/server/bench.ts](src/server/bench.ts) | `bun test tests/sprite.test.ts` | `a fork holds one family only, never the one before` |
 | The deploy script sends no key to a Sprite | [ops/deploy.ts](ops/deploy.ts) | `bun test tests/deploy.test.ts` | `no key reaches a Sprite` |
 | The Bench is cut off from the internet before it runs anything | [ops/deploy.ts](ops/deploy.ts) | `bun test tests/deploy.test.ts` | `the Bench loses the internet before it runs anything` |
 
-"Real restores" in the first test name means that the disk is really put back. The Sprites API in it is the stand-in.
+"Real restores" in the first test name means that the disk is really put back. Fly.io in it is the stand-in.
 
 ## The numbers
 

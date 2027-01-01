@@ -1,8 +1,13 @@
 import type { DiskFile, Evidence } from "../types";
 import type { Workshop } from "./index";
+import type { Control } from "./sprite-env";
 import { type ApiOptions, SpriteFailed, spritesApi } from "./sprites-api";
 
-export type SpriteOptions = ApiOptions & {
+export type SpriteOptions = Omit<ApiOptions, "api"> & {
+  /** Saves the Bench and takes it back. */
+  control: Control;
+  /** Only for a family's own Sprite, which needs more than a service grant can give. Without it there is none. */
+  api?: string;
   /** The Bench's internal address, and the name of its Sprite. */
   benchUrl: string;
   bench: string;
@@ -11,9 +16,9 @@ export type SpriteOptions = ApiOptions & {
 const RUN_EXTRA_MS = 60_000;
 const familySprite = (name: string) => `attic-family-${name.slice(-12)}`;
 
-/** Repairs on another Sprite. Going back is a real restore of that Sprite, and the family gets a real fork of it. */
-export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, pollMs = 500, startMs = 120_000 }: SpriteOptions): Workshop {
-  const sprites = spritesApi({ api, token, send, pollMs, startMs });
+/** Repairs on another Sprite. Going back is a real restore of that Sprite. With the API, the family gets a real fork of it. */
+export function spriteWorkshop({ control, api, token, benchUrl, bench, send = fetch, pollMs = 500, startMs = 120_000 }: SpriteOptions): Workshop {
+  const sprites = api ? spritesApi({ api, token, send, pollMs, startMs }) : null;
   const benchRoot = benchUrl.replace(/\/+$/, "");
   let count = 0;
 
@@ -25,9 +30,9 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
     return answer.json();
   }
 
-  async function checkpoint(label: string): Promise<string> {
+  async function checkpoint(): Promise<string> {
     const id = `attic-${Date.now().toString(36)}-${++count}`;
-    await sprites("POST", `${bench}/checkpoint`, { id, comment: label.slice(0, 200) });
+    await control("checkpoint", bench, id);
     return id;
   }
 
@@ -42,7 +47,7 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
 
     async restore(id) {
       const { boot } = await ask("boot");
-      await sprites("POST", `${bench}/restore`, { id });
+      await control("restore", bench, id);
       // The old program can still answer for a moment, so wait for a new one.
       const end = performance.now() + startMs;
       for (;;) {
@@ -61,10 +66,13 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
       return answer.done as Evidence;
     },
 
+    canHandOver: sprites !== null,
+
     async handOver(name, recipe) {
+      if (!sprites) throw new SpriteFailed("There is no Sprites API here to make a family Sprite with");
       const { url: path } = await ask("hand-over", { name, recipe });
       const family = familySprite(name);
-      await sprites("POST", `${bench}/fork`, { id: await checkpoint("for the family"), new_sprite_name: family });
+      await sprites("POST", `${bench}/fork`, { id: await checkpoint(), new_sprite_name: family });
       // A fork has the Bench's labels, so until this is done the Desk could still reach it.
       await sprites("PUT", family, { labels: ["family"] });
       const { process } = (await sprites("GET", `${bench}/services/bench`)).data;
@@ -82,6 +90,7 @@ export function spriteWorkshop({ api, token, benchUrl, bench, send = fetch, poll
 
     async forget(name) {
       if (!/^[a-z0-9-]{20,64}$/.test(name)) throw new Error("Not a family name");
+      if (!sprites) throw new SpriteFailed("There is no Sprites API here to delete it with");
       await sprites("DELETE", familySprite(name)).catch((error) => {
         if (!(error instanceof SpriteFailed && error.status === 404)) throw error;
       });

@@ -2,6 +2,8 @@
 
 **Your family's old program still has its disk. Nothing opens it any more. Attic gets it running again, and won't say "fixed" until it has proved it.**
 
+**[Open Attic](https://attic-desk-caw63.sprites.app)** and hide a word in a real old program. No account needed. It sleeps when nobody is there, so the first page can take some seconds.
+
 ![The start page: "Moths eat holes. This one mends them." Mothilda, a knitted moth with gold glasses, darns a big ugly Christmas sweater in a warm attic.](docs/screenshots/start.png)
 
 A shop's billing software. A school project. A game somebody's uncle wrote in 1993. Attic is a personal agent for whoever still has that disk:
@@ -30,15 +32,15 @@ You don't have to believe any of this. Pick a word on the start page. Mothilda t
 3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
 4. checks that the original still has the same fingerprint
 
-**Say what you remember.** Put a voice note next to the disk: `Shop.zip` and `Shop.m4a`, or a recording inside the disk's folder. Deepgram turns it into text, and the model gets it as a hint. `READ ME FIRST.txt` says what was heard, so the family can correct it, and `Listen first.mp3` reads the result out. If the recording can't be used, the repair goes on and the report says why. A disk with a voice note is always private. This is tested against stand-ins for Box and Deepgram only.
+**Say what you remember.** Put a voice note next to the disk: `Shop.zip` and `Shop.m4a`, or a recording inside the disk's folder. Deepgram turns it into text, and the model gets it as a hint. `READ ME FIRST.txt` says what was heard, so the family can correct it, and `Listen first.mp3` reads the result out. If the recording can't be used, the repair goes on and the report says why. A disk with a voice note is always private. This one is tested against stand-ins for Box and Deepgram only.
 
 The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
 
 ![The Box page, with a finished round.](docs/screenshots/box.png)
 
-*This round ran against our stand-in for Box, on one computer.*
+*A real round on January 1, 2027: a real Box folder, repaired on Fly.io in 47 seconds.* It is on the [live Box page](https://attic-desk-caw63.sprites.app/box) too.
 
-**Status, January 1, 2027.** All of this runs today on one computer, with a real model: Claude Opus 5.6, asked through Claude Code. It has **not run on Fly.io yet**. That code is tested against a stand-in, built from Fly.io's published API description. Sign-in, voice, repair memory and Box rounds have met only stand-ins too. No family's own disk has been through it.
+**Status, January 1, 2027.** Attic runs on Fly.io. These have run there for real: repairs with checkpoints and restores between two Sprites, the word demo, a whole Box round, and Deepgram both ways (a spoken word, a report read out). Pinecone holds the repair memory there, but nothing from a model is in it yet. **Not on the live site yet:** the model, because its account had no credit at the first start, so Doszip and FED only answer the keyboard there. The results below with a model come from one computer, with Claude Opus 5.6 asked through Claude Code. Bringing a disk on the website needs sign-in, which is off, so disks come in through Box. No family's own disk has been through it.
 
 ## The result
 
@@ -95,15 +97,14 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 | Sprite feature | What Attic does with it |
 |---|---|
 | Checkpoint and restore | Saves the old computer before the first change, and goes back to it before each attempt |
-| Fork | Turns the repaired computer into the family's own copy |
-| Sleep and wake | The family's computer sleeps until someone opens the link |
+| Fork | Turns the repaired computer into the family's own copy. Built and tested against a stand-in, and off on the live site |
+| Sleep and wake | Nobody there, nothing to pay. The next visitor wakes it |
 | Persistent disk | Records typed today are there next year |
 | Network rules | Unknown old files run on a Sprite that can't reach the internet |
-| Service grants | Only the website's Sprite can talk to the one that runs them |
+| Service grants | Only the website's Sprite can talk to the one that runs them, save it and take it back. It can't run a command there, and no Sprite holds a token |
 
 | Connector | Job | Without it |
 |---|---|---|
-| Sprites API (custom API) | Checkpoint, restore and fork, with the token on no Sprite | Needed |
 | Claude (Anthropic) | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
 | Deepgram | The owner says what they remember, on the page or in a voice note next to a disk in Box, and hears the report. A visitor can say the word to hide | Typing and reading |
 | Pinecone | Remembers how a program saves, once that is proved. The next program that starts on a similar screen gets those keys first | The model works it out again each time, or nobody does |

@@ -12,6 +12,11 @@ export function policyFor({ signIn, errors }: Allowed): string {
   ].join("; ");
 }
 
+/** Fly.io's proxy sends everything as it gets it, so text is packed here. The page's code gets three times smaller. */
+export const takesPacked = (request: Request) => /\bgzip\b/.test(request.headers.get("accept-encoding") ?? "");
+export const packed = (path: string) => `gzip ${path}`;
+const isText = (type: string) => /^text\/|javascript|svg/.test(type);
+
 /** Builds the page once, at start-up, so every file can be sent with strict headers. */
 export async function buildPage(allowed: Allowed = {}, site?: string): Promise<Map<string, Response>> {
   const build = await Bun.build({
@@ -25,15 +30,16 @@ export async function buildPage(allowed: Allowed = {}, site?: string): Promise<M
   for (const file of build.outputs) {
     const path = `/${file.path.replace(/^\.?\//, "")}`;
     const isPage = path.endsWith(".html");
-    files.set(isPage ? "/" : path, new Response(isPage && site ? (await file.text()).replace("</title>", `</title><meta property="og:image" content="${Bun.escapeHTML(share)}"><meta name="twitter:card" content="summary_large_image">`) : await file.arrayBuffer(), {
-      headers: {
-        "content-type": file.type || "application/octet-stream",
-        // Names of the other files change with their contents, so they can be kept for ever.
-        "cache-control": isPage ? "no-cache" : "public, max-age=31536000, immutable",
-        "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), geolocation=(), microphone=(self)",
-        ...(isPage && { "content-security-policy": policyFor(allowed), "x-frame-options": "DENY" }),
-      },
-    }));
+    const contents = isPage && site ? (await file.text()).replace("</title>", `</title><meta property="og:image" content="${Bun.escapeHTML(share)}"><meta name="twitter:card" content="summary_large_image">`) : await file.arrayBuffer();
+    const headers = {
+      "content-type": file.type || "application/octet-stream",
+      // Names of the other files change with their contents, so they can be kept for ever.
+      "cache-control": isPage ? "no-cache" : "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), geolocation=(), microphone=(self)",
+      ...(isPage && { "content-security-policy": policyFor(allowed), "x-frame-options": "DENY" }),
+    };
+    files.set(isPage ? "/" : path, new Response(contents, { headers }));
+    if (isText(headers["content-type"])) files.set(packed(isPage ? "/" : path), new Response(Bun.gzipSync(contents), { headers: { ...headers, "content-encoding": "gzip", vary: "accept-encoding" } }));
   }
   return files;
 }

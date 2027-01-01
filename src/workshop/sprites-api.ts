@@ -43,7 +43,11 @@ export function spritesApi({ api, token, send = fetch, pollMs = 500, startMs = 1
       const isList = answer.headers.get("content-type")?.includes("ndjson");
       const events = !text.trim() ? [] : isList ? text.split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [JSON.parse(text)];
       const failed = events.find((event) => event.error || event.type === "error");
-      if (failed) throw new SpriteFailed(`${method} ${where} failed: ${String(failed.code ?? failed.error?.code ?? "error").replace(/[^\w.-]/g, "").slice(0, 60)}`);
+      if (failed) {
+        const code = String(failed.code ?? failed.error?.code ?? "error").replace(/[^\w.-]/g, "").slice(0, 60);
+        // Inside a list, the real API says "service_not_found" and answers 200.
+        throw new SpriteFailed(`${method} ${where} failed: ${code}`, code.endsWith("not_found") ? 404 : undefined);
+      }
       return events.at(-1);
     }
   };

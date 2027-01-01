@@ -53,6 +53,8 @@ export function localWorkshop(root: string, bench = "bench"): Workshop {
 
     run: (job) => runJob(disk, job),
 
+    canHandOver: true,
+
     async handOver(name, recipe) {
       if (!NAME.test(name)) throw new Error("Not a family name");
       const target = familyFolder(root, name);
