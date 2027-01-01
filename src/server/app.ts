@@ -174,7 +174,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     return json({ id }, 201);
   }
 
-  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, memory, onFailure });
+  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, voice, memory, onFailure });
   const isPublicRepair = (id: string) => store.get(id)?.isPublic === true;
   const roundKey = Buffer.from(crypto.randomUUID() + crypto.randomUUID());
   if (rounds) {

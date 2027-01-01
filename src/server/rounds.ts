@@ -4,12 +4,14 @@ import type { Disk as WholeDisk } from "../engine/disk";
 import { homeConf } from "../engine/config";
 import { type Box, BoxFailed, type BoxFile, type BoxItem, clean, flatName, newFolder, ROOT, sha1Of, stamp } from "../export/box";
 import { dbfToCsv } from "../export/dbf";
-import { endingFor, isResult, isUsable, MENDED_DISK, README, readme, SETTINGS } from "../export/readme";
+import { endingFor, isResult, isUsable, LISTEN, MENDED_DISK, README, readme, type Recording, SETTINGS } from "../export/readme";
 import { writeZip } from "../export/zip";
 import { type Disk, intake, MAX_BYTES, MAX_FILES, Refused } from "../intake";
 import { LIMITS, type RepairOptions } from "../repair/loop";
 import type { Memory } from "../repair/memory";
-import { type Change, type DiskFile, firstConfig, type Verdict } from "../types";
+import { type Change, type DiskFile, firstConfig, isDosPath, type Verdict } from "../types";
+import { MAX_RECORDING, type Voice } from "../voice/deepgram";
+import { reportFor } from "../voice/report";
 import { isDiskChange } from "../workshop";
 import { Busy, type Repairs } from "./repairs";
 
@@ -38,6 +40,8 @@ export type RoundsOptions = {
   /** Keeps the originals on the Desk and returns their id. */
   keepDisk(disk: Disk): Promise<string>;
   advisorFor?(story: string): RepairOptions["advisor"];
+  /** Writes down what the family says in a recording next to a disk. */
+  voice?: Voice | null;
   memory?: Memory | null;
   onFailure(error: unknown): void;
 };
@@ -53,9 +57,13 @@ const AGAIN = `Attic tries the same disk ${MAX_TRIES} times at most.`;
 const NOTE = "attic-note.json";
 const Note = z.object({ attic: z.literal(1), source: z.string().max(100), print: z.string().max(100) });
 const MAX_NOTE = 10_000;
+const SOUNDS: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", webm: "audio/webm", aac: "audio/aac", flac: "audio/flac" };
+/** As much as the owner could have typed. */
+const MAX_STORY = 2_000;
 
-/** A disk in the folder: one file, or a folder of loose files. `print` changes when anything in it does. */
-type Found = { item: BoxItem; source: string; print: string; files: { path: string; file: BoxFile }[]; tooMany: boolean };
+type Placed = { path: string; file: BoxFile };
+/** A disk in the folder: one file, or a folder of loose files. `print` changes when anything in it does, or in the recordings that belong to it. */
+type Found = { item: BoxItem; source: string; print: string; files: Placed[]; recordings: Placed[]; tooMany: boolean };
 type Home = { id: string; todo: Found[] };
 
 /** Looks in the owner's Box folder, repairs what is new there, and puts the results next to it. */
@@ -101,7 +109,7 @@ export class Rounds {
     const items = await box.list(id, signal);
     const all: Found[] = [];
     for (const item of items) {
-      const found = await this.found(item, signal);
+      const found = await this.found(item, items, signal);
       if (found) all.push(found);
     }
     const triesOf = ({ source, print }: Found) => store.boxDisk(source, print).tries;
@@ -123,28 +131,37 @@ export class Rounds {
   }
 
   /** Null for anything that isn't a disk, and for a folder with nothing in it yet. */
-  private async found(item: BoxItem, signal: AbortSignal): Promise<Found | null> {
+  private async found(item: BoxItem, around: BoxItem[], signal: AbortSignal): Promise<Found | null> {
     const source = `${item.type}:${item.id}`;
-    if (item.type === "file") return /\.(?:zip|img|ima|flp|dsk|vfd)$/i.test(item.name) ? { item, source, print: item.sha1, files: [{ path: item.name, file: item }], tooMany: false } : null;
+    if (item.type === "file") {
+      if (!/\.(?:zip|img|ima|flp|dsk|vfd)$/i.test(item.name)) return null;
+      const name = stem(item).toLowerCase();
+      const recordings = around.filter((each) => each.type === "file").filter((each) => typeOf(each.name) && stem(each).toLowerCase() === name).map((file) => ({ path: file.name, file })).sort(byPath);
+      // Without a recording it is the same as before there were any, so nothing that is done is done again.
+      const print = recordings.length > 0 ? sha1Of(JSON.stringify([item.sha1, ...recordings.map(({ file }) => [file.id, file.sha1])])) : item.sha1;
+      return { item, source, print, files: [{ path: item.name, file: item }], recordings, tooMany: false };
+    }
     if (isResult(item.name)) return null;
-    const files: Found["files"] = [];
+    const all: Placed[] = [];
     const folders = [{ id: item.id, path: "" }];
     // The list grows while it is read.
     for (const { id, path } of folders) {
-      if (files.length > MAX_FILES || folders.length > MAX_FOLDERS) break;
+      if (all.length > MAX_FILES || folders.length > MAX_FOLDERS) break;
       for (const each of await this.options.box.list(id, signal)) {
         if (each.type === "folder") folders.push({ id: each.id, path: `${path}${each.name}/` });
-        else files.push({ path: path + each.name, file: each });
+        else all.push({ path: path + each.name, file: each });
       }
     }
+    const [files, recordings] = [all.filter(({ file }) => !isRecording(file)), all.filter(({ file }) => isRecording(file)).sort(byPath)];
     if (files.length === 0) return null;
-    const print = sha1Of(JSON.stringify(files.map(({ path, file }) => [path, file.id, file.sha1]).sort()));
-    return { item, source, print, files, tooMany: files.length > MAX_FILES || folders.length > MAX_FOLDERS };
+    const print = sha1Of(JSON.stringify(all.map(({ path, file }) => [path, file.id, file.sha1]).sort()));
+    return { item, source, print, files, recordings, tooMany: all.length > MAX_FILES || folders.length > MAX_FOLDERS };
   }
 
   private async isUnchanged(home: string, { item, print }: Found, signal: AbortSignal): Promise<boolean> {
-    const now = (await this.options.box.list(home, signal)).find(({ type, id }) => type === item.type && id === item.id);
-    return now !== undefined && (await this.found(now, signal))?.print === print;
+    const around = await this.options.box.list(home, signal);
+    const now = around.find(({ type, id }) => type === item.type && id === item.id);
+    return now !== undefined && (await this.found(now, around, signal))?.print === print;
   }
 
   // ---- The round itself ----
@@ -185,12 +202,15 @@ export class Rounds {
 
   /** Fills the record on the way, so that it is right however far this gets. True when the result is whole in Box. */
   private async mend(home: string, found: Found, record: RoundDisk, signal: AbortSignal): Promise<boolean> {
-    const { box, repairs: { store } } = this.options;
+    const { box, voice, repairs: { store }, onFailure } = this.options;
     let disk: Disk | null = null;
+    const [said, ...others] = found.recordings;
+    let recording: Recording | null = said ? { name: said.path, others: others.length, heard: "", isCut: false, problem: "the disk itself could not be opened" } : null;
     try {
       disk = await this.bring(found, signal);
       record.files = disk.files.length;
-      const id = await this.repair(disk, record, signal);
+      if (recording) recording = { ...recording, problem: null, ...(await this.listen(said!.file, signal)) };
+      const id = await this.repair(disk, recording, record, signal);
       const { verdict, stopped } = store.get(id)!;
       if (stopped === null || ["failed", "interrupted", "stopped by the owner"].includes(stopped)) {
         record.problem = `The repair was cut short, so nothing was written back. ${AGAIN}`;
@@ -224,8 +244,19 @@ export class Rounds {
       await box.upload(folder.id, name, contents, signal);
       record.writtenBack.push(name);
     };
+    let isSpoken = false;
+    if (recording && voice && repair) {
+      try {
+        await put(LISTEN, await voice.speak(reportFor(repair, attempts), signal));
+        isSpoken = true;
+      } catch (error) {
+        // The same is in the written report, so this may fail.
+        signal.throwIfAborted();
+        onFailure(error);
+      }
+    }
     await put(README, readme({
-      from: found.item.name, problem: record.problem, repair, attempts, spreadsheets: spreadsheets.map(({ name }) => name), unreadable, leftOut: disk?.leftOut ?? [], originalsUnchanged,
+      from: found.item.name, problem: record.problem, recording, isSpoken, repair, attempts, spreadsheets: spreadsheets.map(({ name }) => name), unreadable, leftOut: disk?.leftOut ?? [], originalsUnchanged,
     }));
     if (disk && isUsable(repair)) {
       await put(MENDED_DISK, writeZip(mendedDisk(disk.files, repair!.setup!.changes)));
@@ -250,7 +281,23 @@ export class Rounds {
     return intake(raw);
   }
 
-  private async repair(disk: Disk, record: RoundDisk, signal: AbortSignal): Promise<string> {
+  /** What the family says about the disk. It is only a hint, so whatever goes wrong here, the repair goes on. */
+  private async listen(file: BoxFile, signal: AbortSignal): Promise<Partial<Recording>> {
+    const { box, voice, onFailure } = this.options;
+    if (!voice) return { problem: "voice isn't set up on this Attic" };
+    // Asked of Box first, so nothing huge is ever fetched.
+    if (file.size > MAX_RECORDING) return { problem: `it is bigger than ${MAX_RECORDING / 1024 / 1024} MB` };
+    try {
+      const heard = (await voice.listen(new Uint8Array(await box.download(file, signal)), typeOf(file.name)!, signal)).replace(/\s+/g, " ").trim();
+      return heard ? { heard: heard.slice(0, MAX_STORY), isCut: heard.length > MAX_STORY } : { problem: "no words were heard in it" };
+    } catch (error) {
+      signal.throwIfAborted();
+      onFailure(error);
+      return { problem: error instanceof BoxFailed ? "Box didn't hand it over" : "the voice service didn't answer" };
+    }
+  }
+
+  private async repair(disk: Disk, recording: Recording | null, record: RoundDisk, signal: AbortSignal): Promise<string> {
     const { repairs, keepDisk, advisorFor, memory } = this.options;
     const programs = disk.programs.filter(({ kind }) => kind === "dos").map(({ path }) => path);
     // A file that was left out may be the family's own, so then this isn't the free program any more.
@@ -262,9 +309,11 @@ export class Rounds {
     // Before the copy is made, so that no copy stays behind without a repair.
     if (repairs.running) throw new Busy("Another repair is running.");
     const kept = await keepDisk(disk);
+    const story = recording?.heard ?? "";
     const id = repairs.start({
-      title: record.title, story: "", isPublic: free?.exact ?? false, savesNothing: free?.savesNothing ?? false, plan: free?.plan, programs, disk: disk.files,
-      config: firstConfig(program), advisor: advisorFor?.(""), memory: memory ?? undefined, limits: LIMITS_IN_ROUND,
+      // With a recording it is private, even a free program. The model hears the story too, and its reasons could repeat it to everybody.
+      title: record.title, story, isPublic: free?.exact === true && !recording, savesNothing: free?.savesNothing ?? false, plan: free?.plan, programs, disk: disk.files,
+      config: firstConfig(program), advisor: advisorFor?.(story), memory: memory ?? undefined, limits: LIMITS_IN_ROUND,
     });
     repairs.store.setDisk(id, kept);
     record.repairId = id;
@@ -304,6 +353,10 @@ export function mendedDisk(originals: DiskFile[], changes: Change[]): WholeDisk 
 }
 
 const stem = ({ type, name }: BoxItem) => (type === "file" ? name.replace(/\.\w+$/, "") : name);
+const byPath = (a: Placed, b: Placed) => (a.path < b.path ? -1 : 1);
+const typeOf = (name: string): string | undefined => SOUNDS[name.match(/\.(\w+)$/)?.[1]!.toLowerCase() ?? ""];
+/** Old programs have .WAV sounds of their own. One with a DOS name stays on the disk, or the program could miss it. */
+const isRecording = ({ name }: BoxFile) => typeOf(name) !== undefined && !(/\.wav$/i.test(name) && isDosPath(name.toUpperCase()));
 const titleOf = (item: BoxItem) => clean(stem(item)).slice(0, 80).trim() || "Old disk";
 
 function readJson(text: string): unknown {
