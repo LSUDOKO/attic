@@ -21,7 +21,25 @@ An AI model may suggest what to try. It never decides that a program works, and 
 
 30 free DOS programs that other people wrote. Every one of them is in [docs/EVALUATION.md](docs/EVALUATION.md), with the ones that fell short.
 
-@@TABLE@@
+| | Ordinary settings | With known fixes | With a model too |
+|---|---|---|---|
+| `remembers` | 6 | 9 | 13 |
+| `responds` | 13 | 15 | 12 |
+| `starts` | 3 | 6 | 5 |
+| `dead` | 8 | 0 | 0 |
+| **Got as far as it could** | **13 of 30** | **17 of 30** | **22 of 30** |
+
+"As far as it could" is `remembers` for the 19 programs that can save something, and `responds` for the other 11.
+
+**What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. It also got one game, Bolitaire, to answer the keyboard. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
+
+Read the numbers with care:
+
+- **8 of 30 still fell short.** 6 of the 19 programs that can save something never reached `remembers`.
+- **They are not blind.** We chose the programs before Attic had run any of them. But we corrected some save keys, the engine and the known fixes after the first run, and made the model's instructions clearer after watching it on six of these programs. [corpus/README.md](corpus/README.md) says what changed.
+- **They move a little.** A model isn't the same twice, and FreeDOS Edit sometimes passes with ordinary settings and sometimes doesn't.
+- **All known fixes that helped were one fix.** The 8 programs that didn't start were missing the same memory helper, CWSDPMI.
+- The model was Claude Opus 5.6 through Claude Code on a laptop, with 5 minutes or 12 attempts for each program.
 
 ## Try it
 

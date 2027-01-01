@@ -1,8 +1,9 @@
 {
-  "ranAt": "2026-12-27T09:52:47.886Z",
-  "engine": "emulators 8.5.3, Bun 1.4.5",
-  "computer": "linux, 4 cores",
-  "model": null,
+  "ranAt": "2027-01-01T11:12:38.550Z",
+  "engine": "emulators 8.5.3, Bun 1.4.4",
+  "computer": "linux, 16 cores",
+  "model": "claude-opus-5-6, through Claude Code on a laptop",
+  "modelFailures": 0,
   "rows": [
     {
       "id": "edit-freedos",
@@ -10,22 +11,29 @@
       "kind": "editor",
       "goal": "remembers",
       "defaults": {
-        "verdict": "responds",
+        "verdict": "remembers",
         "attempts": 1,
-        "seconds": 16,
+        "seconds": 38,
         "stopped": "one attempt",
         "changes": 0,
-        "why": "No file on the disk changed."
+        "why": ""
       },
       "fixes": {
-        "verdict": "responds",
+        "verdict": "remembers",
         "attempts": 1,
-        "seconds": 16,
-        "stopped": "nothing left to try",
+        "seconds": 38,
+        "stopped": "remembers",
         "changes": 0,
-        "why": "No file on the disk changed."
+        "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 2,
+        "seconds": 62,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "msedit",
@@ -35,7 +43,7 @@
       "defaults": {
         "verdict": "responds",
         "attempts": 1,
-        "seconds": 13,
+        "seconds": 14,
         "stopped": "one attempt",
         "changes": 0,
         "why": "No file on the disk changed."
@@ -43,12 +51,20 @@
       "fixes": {
         "verdict": "responds",
         "attempts": 1,
-        "seconds": 13,
+        "seconds": 14,
         "stopped": "nothing left to try",
         "changes": 0,
         "why": "No file on the disk changed."
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 3,
+        "seconds": 47,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "No file on the disk changed.",
+        "lastWord": "This looks like an unfinished version of the editor: you can type in it, but the usual keys for the menus and for saving did nothing, and its help key only says \"Not implemented yet. Sorry!\". I found no way to save a text with the keyboard, and changing the computer's settings is unlikely to add a missing feature."
+      }
     },
     {
       "id": "fed",
@@ -66,12 +82,19 @@
       "fixes": {
         "verdict": "responds",
         "attempts": 2,
-        "seconds": 7,
+        "seconds": 8,
         "stopped": "no way to check saving",
         "changes": 1,
         "why": "- --d help (read only) - line 1 - col 1  - 0x54 (84)"
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 4,
+        "seconds": 65,
+        "stopped": "remembers",
+        "changes": 1,
+        "why": ""
+      }
     },
     {
       "id": "tde",
@@ -81,7 +104,7 @@
       "defaults": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 28,
+        "seconds": 30,
         "stopped": "one attempt",
         "changes": 0,
         "why": ""
@@ -89,12 +112,19 @@
       "fixes": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 28,
+        "seconds": 30,
         "stopped": "remembers",
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 30,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "e3",
@@ -104,7 +134,7 @@
       "defaults": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 25,
+        "seconds": 29,
         "stopped": "one attempt",
         "changes": 0,
         "why": ""
@@ -112,12 +142,19 @@
       "fixes": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 25,
+        "seconds": 29,
         "stopped": "remembers",
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 26,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "pico",
@@ -135,12 +172,19 @@
       "fixes": {
         "verdict": "remembers",
         "attempts": 2,
-        "seconds": 27,
+        "seconds": 28,
         "stopped": "remembers",
         "changes": 1,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 2,
+        "seconds": 27,
+        "stopped": "remembers",
+        "changes": 1,
+        "why": ""
+      }
     },
     {
       "id": "freemacs",
@@ -158,12 +202,19 @@
       "fixes": {
         "verdict": "starts",
         "attempts": 4,
-        "seconds": 103,
+        "seconds": 104,
         "stopped": "nothing left to try",
         "changes": 1,
         "why": "The keys for making a record stopped working at step 5."
       },
-      "agent": null
+      "agent": {
+        "verdict": "starts",
+        "attempts": 8,
+        "seconds": 208,
+        "stopped": "time limit",
+        "changes": 1,
+        "why": "The keys for making a record stopped working at step 5."
+      }
     },
     {
       "id": "elvis",
@@ -173,7 +224,7 @@
       "defaults": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 29,
+        "seconds": 30,
         "stopped": "one attempt",
         "changes": 0,
         "why": ""
@@ -181,12 +232,19 @@
       "fixes": {
         "verdict": "remembers",
         "attempts": 1,
-        "seconds": 29,
+        "seconds": 30,
         "stopped": "remembers",
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 30,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "mbedit",
@@ -209,7 +267,14 @@
         "changes": 0,
         "why": "*** reading macro file ***                 - mbedit V8.64 - 06.04.06 - M.Braun"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 7,
+        "seconds": 195,
+        "stopped": "time limit",
+        "changes": 0,
+        "why": "The program did not run long enough to type anything."
+      }
     },
     {
       "id": "ospedit",
@@ -232,7 +297,14 @@
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 31,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "setedit",
@@ -250,12 +322,19 @@
       "fixes": {
         "verdict": "remembers",
         "attempts": 2,
-        "seconds": 61,
+        "seconds": 62,
         "stopped": "remembers",
         "changes": 1,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 2,
+        "seconds": 63,
+        "stopped": "remembers",
+        "changes": 1,
+        "why": ""
+      }
     },
     {
       "id": "mined",
@@ -278,7 +357,14 @@
         "changes": 1,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 2,
+        "seconds": 32,
+        "stopped": "remembers",
+        "changes": 1,
+        "why": ""
+      }
     },
     {
       "id": "dn2",
@@ -301,7 +387,14 @@
         "changes": 0,
         "why": "F1 Help on help  Tab Next reference  ENTER Open  Esc Cancel  Alt-F1 Go back"
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 3,
+        "seconds": 97,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "doszip",
@@ -324,7 +417,14 @@
         "changes": 0,
         "why": "F1 Help  F2 Ren  F3 View  F4 Edit  F5 Copy  F6 Move  F7 Mkdir  F8 Del  F10 Exit"
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 2,
+        "seconds": 40,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "pbox",
@@ -347,7 +447,14 @@
         "changes": 1,
         "why": "Choose a master password:"
       },
-      "agent": null
+      "agent": {
+        "verdict": "starts",
+        "attempts": 12,
+        "seconds": 56,
+        "stopped": "attempt limit",
+        "changes": 1,
+        "why": "The keys for making a record stopped working at step 4."
+      }
     },
     {
       "id": "foxcalc",
@@ -370,7 +477,14 @@
         "changes": 1,
         "why": "ESC - OFF"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 2,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 1,
+        "why": "ESC - OFF"
+      }
     },
     {
       "id": "bwbasic",
@@ -393,7 +507,14 @@
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 1,
+        "seconds": 34,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "paint2",
@@ -416,7 +537,15 @@
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 8,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "",
+        "lastWord": "This is a drawing program that seems to be used only with the mouse, and its buttons show no tool for writing text. The check needs typed words to be saved and found again, and I can only press keys, so there is nothing useful left for me to try; someone should test drawing and saving a picture by hand."
+      }
     },
     {
       "id": "sudoku86",
@@ -439,7 +568,14 @@
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "fmines",
@@ -462,7 +598,15 @@
         "changes": 1,
         "why": "FancyMiner v1.00 Copyright (C) Mateusz Viste 2010"
       },
-      "agent": null
+      "agent": {
+        "verdict": "starts",
+        "attempts": 2,
+        "seconds": 8,
+        "stopped": "nothing left to try",
+        "changes": 1,
+        "why": "FancyMiner v1.00 Copyright (C) Mateusz Viste 2010",
+        "lastWord": "This is a Minesweeper-style picture game that now gets past its earlier start-up error, but I see no sign that it has a place to type in and save a record. Winning a game can't be planned as fixed key presses, so I have no honest save-and-reopen test to suggest; someone should try playing it by hand."
+      }
     },
     {
       "id": "hangman",
@@ -485,7 +629,14 @@
         "changes": 0,
         "why": "Copyright (C) Mateusz Viste \"Fox\" 2007"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Copyright (C) Mateusz Viste \"Fox\" 2007"
+      }
     },
     {
       "id": "eliza",
@@ -508,7 +659,14 @@
         "changes": 0,
         "why": "Please tell me your problem."
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Please tell me your problem."
+      }
     },
     {
       "id": "bolitare",
@@ -531,7 +689,14 @@
         "changes": 1,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 3,
+        "seconds": 14,
+        "stopped": "nothing to save",
+        "changes": 2,
+        "why": ""
+      }
     },
     {
       "id": "nethack",
@@ -554,7 +719,14 @@
         "changes": 0,
         "why": "Who are you? 2"
       },
-      "agent": null
+      "agent": {
+        "verdict": "remembers",
+        "attempts": 3,
+        "seconds": 93,
+        "stopped": "remembers",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "gnuchess",
@@ -577,7 +749,15 @@
         "changes": 0,
         "why": "Enter Level:"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 3,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "Enter Level:",
+        "lastWord": "The chess game starts and reacts to keys, and I see nothing that needs repairing. As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
+      }
     },
     {
       "id": "senet",
@@ -590,7 +770,7 @@
         "seconds": 5,
         "stopped": "one attempt",
         "changes": 0,
-        "why": "You cannot make that move [try square 7]"
+        "why": "You cannot make that move [try square 9]"
       },
       "fixes": {
         "verdict": "responds",
@@ -598,9 +778,16 @@
         "seconds": 5,
         "stopped": "nothing to save",
         "changes": 0,
-        "why": "You cannot make that move [try square 7]"
+        "why": "You cannot make that move [try square 9]"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 5,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Player  : Select a piece to move [Space or Enter to confirm] [ESC to quit]"
+      }
     },
     {
       "id": "vitetris",
@@ -623,7 +810,14 @@
         "changes": 0,
         "why": "Softdrop Speed  1 2 3 5 20"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 5,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Softdrop Speed  1 2 3 5 20"
+      }
     },
     {
       "id": "row4",
@@ -646,7 +840,14 @@
         "changes": 0,
         "why": "Four in a row"
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 4,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": "Four in a row"
+      }
     },
     {
       "id": "psrinvad",
@@ -656,7 +857,7 @@
       "defaults": {
         "verdict": "responds",
         "attempts": 1,
-        "seconds": 6,
+        "seconds": 7,
         "stopped": "one attempt",
         "changes": 0,
         "why": ""
@@ -664,12 +865,19 @@
       "fixes": {
         "verdict": "responds",
         "attempts": 1,
-        "seconds": 6,
+        "seconds": 7,
         "stopped": "nothing to save",
         "changes": 0,
         "why": ""
       },
-      "agent": null
+      "agent": {
+        "verdict": "responds",
+        "attempts": 1,
+        "seconds": 7,
+        "stopped": "nothing to save",
+        "changes": 0,
+        "why": ""
+      }
     },
     {
       "id": "zmiy",
@@ -692,7 +900,15 @@
         "changes": 0,
         "why": "SCORE: 0                          LEVEL: 1                            SPEED: 1"
       },
-      "agent": null
+      "agent": {
+        "verdict": "starts",
+        "attempts": 1,
+        "seconds": 7,
+        "stopped": "nothing left to try",
+        "changes": 0,
+        "why": "SCORE: 0                          LEVEL: 1                            SPEED: 1",
+        "lastWord": "This looks like a snake game, and it already starts and shows its score line. There is no sign that it saves names or scores, so I see no record to make and find again after a restart."
+      }
     }
   ]
 }
