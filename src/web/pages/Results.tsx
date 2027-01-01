@@ -63,7 +63,7 @@ function Measurements({ ranAt, engine, computer, model, rows }: Evaluation) {
           <dt>Computer</dt><dd>{computer}, {engine}</dd>
           <dt>Model</dt><dd>{model ?? "not run"}</dd>
         </dl>
-        <p>The programs come from the FreeDOS project and were chosen before Attic had run any of them. “Ordinary settings” is the first attempt, with nothing changed. “With a model” would be the known fixes and a model together.</p>
+        <p>The programs come from the FreeDOS project and were chosen before Attic had run any of them. “Ordinary settings” is the first attempt, with nothing changed. “With a model” is the known fixes and a model together. The model suggests, and code still decides.</p>
         <p>These numbers are not from a blind test. In the first run, 1 program remembered. After it we corrected or added the keys for saving in six programs, and changed the emulator code and the known fixes because of what we had seen. Then we measured again.</p>
       </section>
 
