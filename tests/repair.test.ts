@@ -90,7 +90,7 @@ describe("it stops, and says why", () => {
 
   test.concurrent("without a way to check saving, responds is the most it claims", async () => {
     expect(await repaired("LEDGER")).toMatchObject({ verdict: "responds", stopped: "no way to check saving" });
-    expect(await repaired("LEDGER", { savesNothing: true })).toMatchObject({ verdict: "responds", stopped: "nothing to save" });
+    expect(await repaired("LEDGER", { savesNothing: true })).toMatchObject({ verdict: "responds", stopped: "nothing to save", lastWord: null });
   }, 60_000);
 
   test.concurrent("the owner can stop it", async () => {
@@ -143,7 +143,7 @@ test("the attempt log survives a restart, and notices what was interrupted", asy
   first.addAttempt("a", attempt);
   expect(() => first.addAttempt("a", attempt)).toThrow();
   first.start({ id: "b", title: "Done", story: "", isPublic: true });
-  first.finish("b", { verdict: "responds", stopped: "nothing to save", setup: { config: { ...DEFAULT_CONFIG, command: "A.EXE" }, changes: [] } });
+  first.finish("b", { verdict: "responds", stopped: "nothing to save", lastWord: null, setup: { config: { ...DEFAULT_CONFIG, command: "A.EXE" }, changes: [] } });
   first.close();
   const again = new RepairStore(path);
   expect(again.get("a")).toMatchObject({ stopped: "interrupted", verdict: null });

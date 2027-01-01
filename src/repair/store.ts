@@ -14,11 +14,13 @@ export type RepairRow = {
   finishedAt: number | null;
   verdict: Verdict | null;
   stopped: StopReason | "interrupted" | "failed" | null;
+  /** Why the model had nothing more to suggest, in its own words. */
+  lastWord: string | null;
   setup: Setup | null;
   familyUrl: string | null;
 };
 /** One repair in the list. Its screen is fetched on its own, because pictures would make a long list heavy. */
-export type RepairSummary = Omit<RepairRow, "setup"> & { attempts: number; rolledBack: number; hasScreen: boolean };
+export type RepairSummary = Omit<RepairRow, "setup" | "lastWord"> & { attempts: number; rolledBack: number; hasScreen: boolean };
 type Stored = Omit<RepairRow, "setup" | "isPublic"> & { setup: string | null; isPublic: number; disk: string | null };
 
 /** The attempt log. It lives on the Desk, because a restore wipes the Bench. */
@@ -30,9 +32,11 @@ export class RepairStore {
     this.db.run("PRAGMA journal_mode = WAL");
     this.db.run(`CREATE TABLE IF NOT EXISTS repairs (
       id TEXT PRIMARY KEY, title TEXT NOT NULL, story TEXT NOT NULL, isPublic INTEGER NOT NULL, startedAt INTEGER NOT NULL, finishedAt INTEGER,
-      verdict TEXT, stopped TEXT, setup TEXT, familyUrl TEXT, disk TEXT)`);
-    // Logs from before the disk was written down.
-    if (!this.db.query("SELECT 1 FROM pragma_table_info('repairs') WHERE name = 'disk'").get()) this.db.run("ALTER TABLE repairs ADD COLUMN disk TEXT");
+      verdict TEXT, stopped TEXT, setup TEXT, familyUrl TEXT, disk TEXT, lastWord TEXT)`);
+    // Logs from before these were written down.
+    for (const column of ["disk", "lastWord"]) {
+      if (!this.db.query("SELECT 1 FROM pragma_table_info('repairs') WHERE name = ?").get(column)) this.db.run(`ALTER TABLE repairs ADD COLUMN ${column} TEXT`);
+    }
     this.db.run(`CREATE TABLE IF NOT EXISTS attempts (
       repairId TEXT NOT NULL REFERENCES repairs(id), number INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (repairId, number))`);
     // Whatever was running when the last process stopped can't be running now.
@@ -47,9 +51,9 @@ export class RepairStore {
     this.db.query("INSERT INTO attempts (repairId, number, body) VALUES (?, ?, ?)").run(repairId, attempt.number, JSON.stringify(attempt));
   }
 
-  finish(id: string, outcome: Pick<Outcome, "verdict" | "setup" | "stopped"> | null) {
-    this.db.query("UPDATE repairs SET finishedAt = $at, verdict = $verdict, stopped = $stopped, setup = $setup WHERE id = $id").run({
-      id, at: Date.now(), verdict: outcome?.verdict ?? null, stopped: outcome?.stopped ?? "failed", setup: outcome ? JSON.stringify(outcome.setup) : null,
+  finish(id: string, outcome: Pick<Outcome, "verdict" | "setup" | "stopped" | "lastWord"> | null) {
+    this.db.query("UPDATE repairs SET finishedAt = $at, verdict = $verdict, stopped = $stopped, setup = $setup, lastWord = $lastWord WHERE id = $id").run({
+      id, at: Date.now(), verdict: outcome?.verdict ?? null, stopped: outcome?.stopped ?? "failed", lastWord: outcome?.lastWord ?? null, setup: outcome ? JSON.stringify(outcome.setup) : null,
     });
   }
 

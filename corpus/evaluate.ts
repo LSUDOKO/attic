@@ -10,7 +10,7 @@ import { filesIn } from "./download";
 import { FILES, PROGRAMS, type Program } from "./index";
 
 /** Runs every program with ordinary settings, with known fixes only, and with the full agent. Writes every result, good or bad. */
-export type Result = { verdict: Verdict; attempts: number; seconds: number; stopped: string; changes: number; why: string };
+export type Result = { verdict: Verdict; attempts: number; seconds: number; stopped: string; changes: number; why: string; /** Why the model had nothing more to suggest. */ lastWord?: string };
 export type Row = { id: string; title: string; kind: string; goal: Verdict; defaults: Result; fixes: Result; agent: Result | null };
 export type Evaluation = {
   ranAt: string; engine: string; computer: string; model: string | null; rows: Row[];
@@ -21,11 +21,11 @@ export type Evaluation = {
 const LIMITS = { attempts: 12, minutes: 5 };
 const goalOf = (program: Program): Verdict => (program.savesNothing ? "responds" : "remembers");
 
-function resultOf(attempts: Attempt[], stopped: string): Result {
+function resultOf(attempts: Attempt[], stopped: string, lastWord: string | null = null): Result {
   const best = attempts.findLast((attempt) => attempt.kept)!;
   const words = (best.evidence.screens.at(-1)?.text ?? "").split("\n").map((line) => line.replace(/[^ -~]+/g, " ").trim()).filter((line) => /[a-z]{2}/i.test(line));
   const why = best.verdict === "remembers" ? "" : best.proof?.failed ?? (best.evidence.hung ? "The screen stayed empty, or it stopped answering." : words.at(-1)?.slice(0, 100) ?? "");
-  return { verdict: best.verdict, attempts: attempts.length, seconds: Math.round(attempts.reduce((sum, attempt) => sum + attempt.tookMs, 0) / 1000), stopped, changes: attempts.filter((attempt) => attempt.kept && attempt.change).length, why };
+  return { verdict: best.verdict, attempts: attempts.length, seconds: Math.round(attempts.reduce((sum, attempt) => sum + attempt.tookMs, 0) / 1000), stopped, changes: attempts.filter((attempt) => attempt.kept && attempt.change).length, why, ...(lastWord && { lastWord }) };
 }
 
 async function measure(program: Program, model: ReturnType<typeof modelFromEnv>, onProblem: (problem: string) => void): Promise<Row> {
@@ -47,7 +47,7 @@ async function measure(program: Program, model: ReturnType<typeof modelFromEnv>,
     return {
       id: program.id, title: program.title, kind: program.kind, goal: goalOf(program),
       // The first attempt is always the program with ordinary settings, so it isn't run a second time.
-      defaults: resultOf(first, "one attempt"), fixes: resultOf(known.attempts, known.stopped), agent: full && resultOf(full.attempts, full.stopped),
+      defaults: resultOf(first, "one attempt"), fixes: resultOf(known.attempts, known.stopped), agent: full && resultOf(full.attempts, full.stopped, full.lastWord),
     };
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -84,7 +84,7 @@ ${rows.map((row) => `| ${cell(row.title)} | ${row.kind} | ${columns.map(([, pick
 
 ## Where it fell short
 
-${missed.length === 0 ? "Nowhere." : `| Program | Reached | Why it stopped | What was seen |\n|---|---|---|---|\n${missed.map((row) => { const last = row.agent ?? row.fixes; return `| ${cell(row.title)} | ${last.verdict} | ${last.stopped} | ${cell(last.why)} |`; }).join("\n")}`}
+${missed.length === 0 ? "Nowhere." : `| Program | Reached | Why it stopped | What was seen | What the model said |\n|---|---|---|---|---|\n${missed.map((row) => { const last = row.agent ?? row.fixes; return `| ${cell(row.title)} | ${last.verdict} | ${last.stopped} | ${cell(last.why)} | ${cell(last.lastWord ?? "")} |`; }).join("\n")}`}
 `;
 }
 

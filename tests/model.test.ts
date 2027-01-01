@@ -129,6 +129,13 @@ describe("in a real repair", () => {
     expect(asked).toBe(2);
     expect(attempts).toHaveLength(1);
   }, 60_000);
+
+  test.concurrent("when the model gives up, its reason is kept and the verdict stays", async () => {
+    const reason = "A saved game holds only moves, so there is no honest way to test it.";
+    const advisor = modelAdvisor({ model: "scripted", ask: async () => suggests({ kind: "giveUp" }, reason) });
+    const { verdict, stopped, lastWord } = await repaired("LEDGER", { advisor });
+    expect({ verdict, stopped, lastWord }).toEqual({ verdict: "responds", stopped: "nothing left to try", lastWord: reason });
+  }, 60_000);
 });
 
 describe("over HTTP", () => {

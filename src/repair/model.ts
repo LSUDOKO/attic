@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Change, type Evidence, KEY_NAMES, KeyStep, type MachineConfig } from "../types";
-import type { Advisor, Attempt, Idea } from "./loop";
+import type { Advisor, Attempt, GaveUp, Idea } from "./loop";
 import { ProofPlan, TOKEN } from "./proof";
 
 /** One request to the Messages API. Tests put a scripted answer here. */
@@ -103,7 +103,7 @@ export function modelAdvisor({ ask, model, story, onProblem = () => {} }: ModelO
   };
 }
 
-function readIdea(raw: unknown, config: MachineConfig, needsPlan: boolean): Idea | null | "unusable" {
+function readIdea(raw: unknown, config: MachineConfig, needsPlan: boolean): Idea | GaveUp | "unusable" {
   const reply = Reply.safeParse(raw);
   if (!reply.success || reply.data.stop_reason !== "end_turn") return "unusable";
   let json: unknown;
@@ -115,7 +115,7 @@ function readIdea(raw: unknown, config: MachineConfig, needsPlan: boolean): Idea
   const suggestion = Suggestion.safeParse(json);
   if (!suggestion.success) return "unusable";
   const { reason, action } = suggestion.data;
-  if (action.kind === "giveUp") return null;
+  if (action.kind === "giveUp") return { gaveUp: reason };
   if (action.kind === "plan") {
     const { kind: _, ...rest } = action;
     const plan = ProofPlan.safeParse(rest);

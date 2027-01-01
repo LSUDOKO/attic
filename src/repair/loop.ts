@@ -30,11 +30,16 @@ export type Attempt = {
 export type Setup = { config: MachineConfig; changes: Change[] };
 
 export type StopReason = "remembers" | "nothing to save" | "no way to check saving" | "attempt limit" | "time limit" | "nothing left to try" | "stopped by the owner";
-export type Outcome = { verdict: Verdict; setup: Setup; attempts: Attempt[]; stopped: StopReason };
+export type Outcome = {
+  verdict: Verdict; setup: Setup; attempts: Attempt[]; stopped: StopReason;
+  /** Why the model had nothing more to suggest, in its own words. An explanation only: nothing is decided by it. */
+  lastWord: string | null;
+};
 
 /** What the model may answer: one change to the machine, or a way to make and find a record. */
 export type Idea = { reason: string; change: Change } | { reason: string; plan: ProofPlan };
-export type Advisor = (question: { situation: Situation; setup: Setup; attempts: Attempt[]; needsPlan: boolean; signal: AbortSignal }) => Promise<Idea | null>;
+export type GaveUp = { gaveUp: string };
+export type Advisor = (question: { situation: Situation; setup: Setup; attempts: Attempt[]; needsPlan: boolean; signal: AbortSignal }) => Promise<Idea | GaveUp | null>;
 
 export type RepairOptions = {
   workshop: Workshop;
@@ -98,12 +103,13 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
   const failures = new Set<string>();
   const remembered = new Map<string, Change[]>();
   let memoryWorks = true;
+  let lastWord: string | null = null;
   // Runs leave their own keys and words in the program's data, so the disk always ends up clean, with only the kept changes.
   const finish = async (stopped: StopReason): Promise<Outcome> => {
     await prepare(setup);
     // Not waited for. What was learned is worth nothing to this repair.
     if (memory && best && best.verdict !== "dead") void memory.learn(lessonsFrom(attempts, files));
-    return { verdict: best?.verdict ?? "dead", setup, attempts, stopped };
+    return { verdict: best?.verdict ?? "dead", setup, attempts, stopped, lastWord: stopped === "nothing left to try" ? lastWord : null };
   };
 
   // Every run is cut short when the time is up, so one slow program can't stretch the limit.
@@ -171,10 +177,15 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
     if (change) return { decidedBy: "memory", reason: "An earlier repair that ended on a screen like this one kept this change.", change, plan: null };
     if (advisor) {
       const needsPlan = from.verdict !== "dead";
+      lastWord = null;
       // An idea that was already tried gets one more chance to be a new one.
       for (let asked = 0; asked < 2; asked++) {
         const idea = await advisor({ situation, setup, attempts, needsPlan, signal: stop });
         if (!idea) break;
+        if ("gaveUp" in idea) {
+          lastWord = idea.gaveUp;
+          break;
+        }
         if ("plan" in idea) {
           if (!tried.has(fingerprint(setup, idea.plan))) return { decidedBy: "model", reason: idea.reason, change: null, plan: idea.plan };
         } else if (isNew(idea)) return { ...idea, decidedBy: "model", plan: null };

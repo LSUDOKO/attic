@@ -20,7 +20,7 @@ function add(title: string, isPublic: boolean, attempts: Attempt[], end: "finish
   const { store } = site.repairs;
   store.start({ id, title, story: "[story]", isPublic });
   for (const each of attempts) store.addAttempt(id, each);
-  if (end === "finished") store.finish(id, { verdict: attempts.findLast(({ kept }) => kept)?.verdict ?? "dead", stopped: "attempt limit", setup });
+  if (end === "finished") store.finish(id, { verdict: attempts.findLast(({ kept }) => kept)?.verdict ?? "dead", stopped: "attempt limit", lastWord: null, setup });
   return id;
 }
 const list = async (headers = {}) => (await (await site.get("/api/repairs", headers)).json()) as RepairSummary[];

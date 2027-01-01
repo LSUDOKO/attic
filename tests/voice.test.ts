@@ -28,7 +28,7 @@ function withRepair(isPublic: boolean) {
   const store = new RepairStore(join(site!.root, "attic.sqlite"));
   store.start({ id, title: "Shop", story: "", isPublic });
   for (const each of LOG) store.addAttempt(id, each);
-  store.finish(id, { verdict: "remembers", stopped: "remembers", setup: { config: LOG[0]!.before, changes: [] } });
+  store.finish(id, { verdict: "remembers", stopped: "remembers", lastWord: null, setup: { config: LOG[0]!.before, changes: [] } });
   store.close();
   return id;
 }
