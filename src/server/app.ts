@@ -21,6 +21,7 @@ import { Busy, type RepairEvent, Repairs } from "./repairs";
 import type { Settings } from "./settings";
 import { Shelf } from "./shelf";
 import { type RepairRow, RepairStore } from "../repair/store";
+import { alreadyThere, Word, WordRuns } from "./word";
 import { readDisk } from "../engine/disk";
 import { MAX_RECORDING, type Voice, VoiceFailed } from "../voice/deepgram";
 import { reportFor } from "../voice/report";
@@ -96,6 +97,7 @@ export async function startApp(options: AppOptions): Promise<App> {
   const repairs = new Repairs(store, workshop, onFailure);
   const shelf = new Shelf(root);
   const live = new LiveMachines(settings.ATTIC_MACHINES);
+  const words = await WordRuns.open(root, onFailure);
 
   const visitsToday = new DailyCap(settings.ATTIC_VISITS_PER_DAY);
   const reads = new RateLimit(300, 60_000);
@@ -193,6 +195,34 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") return;
     const { url } = await workshop.handOver(familyName(title), { title, config: outcome.setup.config, answers: answersOf(outcome.setup), ...(story && { story }) });
     store.setFamilyUrl(id, url);
+  }
+
+  // ---- A visitor's own word ----
+
+  /** Anyone may try one word in a program that has proved it saves. It runs here, like every computer that visitors use. */
+  async function tryWord(slug: string, request: Request, who: string): Promise<Response> {
+    const visitor = cookieOf(request, VISITOR_COOKIE);
+    if (!visitor) return problem(403, "Open Attic's page first, then try again.");
+    const body = z.strictObject({ word: Word }).safeParse(await smallJson(request));
+    if (!body.success) return problem(400, "Use one word of 3 to 8 letters, from A to Z.");
+    const { word } = body.data;
+    const about = await shelf.about(slug);
+    if (!about) return problem(404, "That program isn't on the shelf.");
+    const proof = about.verdict === "remembers" && about.repairId ? store.proof(about.repairId) : null;
+    if (!proof || proof.plan.token.letters === "digits") return problem(409, "Attic can't try a word in this program. It hasn't seen it save one.");
+    if (word.length > proof.plan.token.length) return problem(422, `This program has room for ${proof.plan.token.length} letters. Pick a shorter word.`);
+    const machine = await shelf.repaired(slug);
+    if (alreadyThere(word, machine.disk, proof.rounds)) return problem(422, `“${word}” is already somewhere on this disk or on its screens, so finding it would prove nothing. Pick another word.`);
+
+    // Nothing waits from here on, so two requests can't both get past the same check.
+    if (words.isBusy(visitor)) return problem(409, "Your last word is still on its way. Wait until it is done.");
+    const giveBack = live.borrow();
+    const tooMany = !starts.take(who) ? "You started a lot of computers just now. Wait a minute." : !visitsToday.take() ? "Too many computers were started today. You can still watch the recorded repair." : null;
+    if (tooMany) {
+      giveBack();
+      return problem(429, tooMany);
+    }
+    return json({ id: words.start({ visitor, slug, word, plan: proof.plan, ...machine }, giveBack) }, 202);
   }
 
   // ---- Voice ----
@@ -355,6 +385,13 @@ export async function startApp(options: AppOptions): Promise<App> {
     }
     if (route === "GET /api/shelf") return json(await shelf.list());
     if (route === "GET /api/results") return json(evaluation);
+    const slug = path.match(/^\/api\/shelf\/([a-z0-9-]+)\/word$/)?.[1];
+    if (slug && request.method === "POST") return tryWord(slug, request, who);
+    const wordId = path.match(/^\/api\/words\/([a-f0-9-]{36})$/)?.[1];
+    if (wordId && request.method === "GET") {
+      const run = words.get(wordId, cookieOf(request, VISITOR_COOKIE));
+      return run ? json(run) : problem(404, "That try isn't here. Attic forgets a word after ten minutes.");
+    }
     if (route === "POST /api/family/box") return sendHome(url.searchParams.get("name") ?? "");
     if (request.method === "GET" && /^\/api\/family(\/files?)?$/.test(path)) {
       const machine = await familyMachine(url.searchParams.get("name") ?? "");
@@ -425,6 +462,7 @@ export async function startApp(options: AppOptions): Promise<App> {
         } catch (error) {
           if (error instanceof Refused) return problem(422, error.message);
           if (error instanceof Busy) return problem(409, error.message);
+          if (error instanceof Full) return problem(503, "All computers are in use. Try again in a minute.");
           if (error instanceof BoxFailed) {
             onFailure(error);
             return problem(502, "Box didn't answer, so nothing was sent. You can still download the files.");
@@ -514,6 +552,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       clearInterval(tidy);
       if (repairs.running) repairs.stop(repairs.running);
       await live.stopAll();
+      await words.finished();
       await repairs.finished();
       await server.stop(true);
       store.close();

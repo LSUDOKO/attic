@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { type Disk, readDisk } from "../engine/disk";
 import { Recipe } from "../workshop";
 import { DISK_FOLDER, RECIPE_FILE } from "../workshop/local";
 import { VERDICTS } from "../types";
@@ -72,7 +73,16 @@ export class Shelf {
       // Two tabs can get here together. The first copy wins.
       await rename(fresh, folder).catch(() => rm(fresh, { recursive: true, force: true }));
     }
-    return { folder, recipe: Recipe.parse(await Bun.file(join(original, RECIPE_FILE)).json()) as Recipe };
+    return { folder, recipe: await this.recipe(slug) };
+  }
+
+  /** The repaired disk as it stands on the shelf, and how to start it. */
+  async repaired(slug: string): Promise<{ disk: Disk; recipe: Recipe }> {
+    return { disk: await readDisk(join(this.root, "shelf", slug, DISK_FOLDER)), recipe: await this.recipe(slug) };
+  }
+
+  private async recipe(slug: string): Promise<Recipe> {
+    return Recipe.parse(await Bun.file(join(this.root, "shelf", slug, RECIPE_FILE)).json()) as Recipe;
   }
 
   /** Forgets copies nobody has touched for a day. `inUse` protects the ones that are open. */

@@ -28,14 +28,14 @@ export async function startSite(env: Record<string, string> = {}, options: Parti
     post: (path: string, body: unknown, headers: Record<string, string> = asOwner) =>
       fetch(url + path, { method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body) }),
     /** Puts one of our own test programs on the shelf without repairing it first. */
-    async shelve(program: Program, slug = program.toLowerCase()) {
+    async shelve(program: Program, slug = program.toLowerCase(), repairId: string | null = null) {
       const machine = join(root, "made", slug);
       await writeChanges(join(machine, "disk"), { files: [await programFile(program)], folders: [], deleted: [] });
       const config = { ...DEFAULT_CONFIG, command: `${program}.COM` };
       await Bun.write(join(machine, "recipe.json"), JSON.stringify({ title: program, config, answers: [] }));
       await app.shelf.add(slug, {
         title: program, what: "One of our test programs.", author: "The Attic authors", year: "2026", licence: "GPL-2.0-only", source: "tests/programs/shop.asm",
-        hint: "Press 1 to add a record.", verdict: "remembers", repairId: null, screen: null,
+        hint: "Press 1 to add a record.", verdict: "remembers", repairId, screen: null,
       }, machine);
     },
     async close() {
