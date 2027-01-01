@@ -66,6 +66,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
         </div>
         {finished && known && attempts.length === 1 && repair.verdict !== null && repair.verdict !== "dead" && <p>It started as it was. Nothing had to be changed.</p>}
         {finished && known && repair.stopped && <p>{whyStopped(repair.stopped)}</p>}
+        {finished && known && repair.lastWord && <p>The AI model's reason, in its own words: “{repair.lastWord}”</p>}
         <div className="row">
           {finished && known && (repair.familyUrl || item) && <a className="button" href={repair.familyUrl ?? `/play/${item!.slug}`}>Use it</a>}
           {known && attempts.some((attempt) => attempt.proof) && <a href={`/proof/${id}`}>See the proof</a>}

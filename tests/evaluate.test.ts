@@ -13,6 +13,6 @@ test("the report names every failure, and says when no model ran", () => {
   const text = report(evaluation);
   expect(text).toContain("| `remembers` | 0 | 1 | not run |");
   expect(text).toContain("| **Got as far as it could** | 0 | 1 | not run |");
-  expect(text).toContain("| Bad | dead | nothing left to try | Needs \\| a mouse |");
+  expect(text).toContain("| Bad | dead | nothing left to try | Needs \\| a mouse | - |");
   expect(text.split("Where it fell short")[1]).not.toContain("Good");
 });

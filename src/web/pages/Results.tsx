@@ -40,6 +40,7 @@ function Measurements({ ranAt, engine, computer, model, rows }: Evaluation) {
   const nothingToSave = rows.filter((row) => row.goal === "responds").length;
   const last = (row: Row) => row.agent ?? row.fixes;
   const short = rows.filter((row) => last(row).verdict !== row.goal);
+  const modelSpoke = short.some((row) => last(row).lastWord);
   return (
     <>
       <section className="stack">
@@ -83,10 +84,10 @@ function Measurements({ ranAt, engine, computer, model, rows }: Evaluation) {
           <>
             <p>{short.length} of {rows.length} programs. “What was seen” is what the save check found, or the last words on the program's own screen.</p>
             <Table
-              name="Where it fell short" columns={["Program", "Reached", "What stopped it", "What was seen"]}
+              name="Where it fell short" columns={["Program", "Reached", "What stopped it", "What was seen", ...(modelSpoke ? ["What the model said"] : [])]}
               rows={short.map((row) => {
-                const { verdict, stopped, why } = last(row);
-                return { key: row.id, cells: [row.title, <Result verdict={verdict} />, STOPPED[stopped as StopReason] ?? stopped, why ? <code>{why}</code> : "No words that Attic could read."] };
+                const { verdict, stopped, why, lastWord } = last(row);
+                return { key: row.id, cells: [row.title, <Result verdict={verdict} />, STOPPED[stopped as StopReason] ?? stopped, why ? <code>{why}</code> : "No words that Attic could read.", ...(modelSpoke ? [lastWord ?? "-"] : [])] };
               })}
             />
           </>
