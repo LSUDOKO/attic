@@ -27,6 +27,8 @@ const Env = z.object({
   ATTIC_SPRITES_API: text,
   /** Only when no connector holds the token. */
   ATTIC_SPRITES_TOKEN: text,
+  /** The folder at the top of the Box account where the owner drops old disks. */
+  ATTIC_BOX_FOLDER: z.string().trim().max(100).regex(/^[^/\\\p{C}]*$/u).default("Attic").transform((name) => name || "Attic"),
   ATTIC_VISITS_PER_DAY: z.coerce.number().int().min(0).default(500),
   ATTIC_MACHINES: z.coerce.number().int().min(1).max(64).default(6),
 });

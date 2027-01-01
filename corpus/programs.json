@@ -143,6 +143,7 @@
     "files": 7,
     "bytes": 156423,
     "sha256": "ebf20ad1a763c5ea7d3a78fd9938268f89f323f373a7c6f73e0c45140d69c101",
+    "sha256Dos": "0960652939e5579c1b6a2ac2e504840ec18116c7808845ce708ea0c885f7a177",
     "program": "EDIT/FED/FED.EXE",
     "savesNothing": false
   },
@@ -515,6 +516,7 @@
     "files": 89,
     "bytes": 2932655,
     "sha256": "590123ac46588273abc3f514675f56d10bcfe04a1f7beb77c195c76ed32d04a1",
+    "sha256Dos": "bda2fcdfd0c011092a8c5d2cf4e2ba5e73b2c6acf9ab577205ab7c114024229a",
     "program": "EDIT/SETEDIT/BIN/SETEDIT.EXE",
     "savesNothing": false,
     "plan": {
@@ -610,6 +612,7 @@
     "files": 3,
     "bytes": 1519060,
     "sha256": "e019b188ec3376b12dd43e74289268b8fa9ef401f58444e6d6476f70a49347cd",
+    "sha256Dos": "21aa19dc4fb57141b1cd08eb4a0f3075c726bda0a16d27cb53e51d34e7507511",
     "program": "EDIT/MINED/MINED.EXE",
     "savesNothing": false,
     "plan": {
@@ -682,6 +685,7 @@
     "files": 8,
     "bytes": 209936,
     "sha256": "47356fe9b6be6f2eaadb7f146683d85e5e8531586a775d47d7662ac5b6f68b94",
+    "sha256Dos": "8f16c6abd8e27dc0a228836667d4aa906c33722cd08edb6b6fde370216081b25",
     "program": "BIN/DZ.EXE",
     "savesNothing": false
   },
@@ -894,6 +898,7 @@
     "files": 15,
     "bytes": 5621405,
     "sha256": "a7762e7aec5749c1144f87ae0f8b2b783f0a41b5c45ed023cc5ef82c07d5d4e9",
+    "sha256Dos": "4952280b94d38c51fabb12921620f5e9b5d6fe8674c54e6801798308945a9341",
     "program": "GAMES/NETHACK/nethack.exe",
     "savesNothing": false
   },

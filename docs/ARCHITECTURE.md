@@ -167,7 +167,22 @@ Both are optional, and off until a connector is set up. Neither has run against 
 
 **Memory** (`src/repair/memory.ts`, Pinecone). When a repair ends at `responds` or `remembers`, Attic stores each change that was kept, with the last screen of the failure it got past and the kind of program. A later repair that fails asks for the three most similar failures, once for each failure, after the known fixes and before the model. What comes back must be on the closed list of changes, or it is dropped. It is only a suggestion: it is run, judged and rolled back like any other, and it can't touch the verdict. The log calls it "Remembered from an earlier repair". Asking sends the old screen away just as storing does, so a private repair does neither unless `ATTIC_MEMORY_PRIVATE=1`. Every disk that the owner brings is private, so without that setting only the shelf repairs use the memory. If Pinecone doesn't answer, the repair goes on without it.
 
-**Box** (`src/export/box.ts`). Two buttons put the files of a disk, and a CSV of each readable `.dbf`, in one new folder in the connected Box account. Each then says how many went and which did not.
+**A Box round** (`src/server/rounds.ts`). Box is the way in and the way out. The owner drops a `.zip`, a floppy image or a folder of loose files into one folder in Box, "Attic" unless `ATTIC_BOX_FOLDER` says otherwise. A round:
+
+1. makes that folder if it isn't there, and lists it
+2. picks at most 2 disks that are new, and takes each in with the same limits as an upload. Every download is checked against the sha1 that Box gave
+3. runs the normal repair, for 8 minutes at most, with no copy for the family, because on Fly.io each of those is a Sprite that costs money
+4. makes a new folder next to the original with `READ ME FIRST.txt`, `mended disk.zip`, `attic.conf` for DOSBox, a CSV of each readable table, and `attic-note.json`
+5. asks Box for the original's sha1 again, and says whether it is the same
+
+- **The folder's name tells the truth:** it ends in "mended", "runs, saving not proved" or "not mended". A disk that can't be mended or even opened gets the report with the reason, and no zip.
+- **The zip** is the originals and the file changes that were kept. It has no test words. Most repairs change settings of the computer and not files, so those are in `attic.conf`. Nobody has tried that file in a normal DOSBox yet.
+- **Memory.** A disk is known by its id in Box and its sha1, or the ids, paths and sha1s of everything in a folder. The Desk's log holds what is done. The note in Box says the same, and is read back when the log doesn't know a disk, so a new Sprite does nothing twice. The note is uploaded last: a result without one was cut short, and is made again in another folder. A changed disk is a new one. One that fails 3 times is left alone.
+- **Attic only reads and adds.** There is no code to change, delete or share anything in Box.
+- **Starting one.** The owner does, or `ops/box-round.ts` on the same Sprite. The command does no work itself: it asks the Attic that is running, with a key that is written to `box-round.key` at each start and opens nothing else. So one program writes the log and uses the Bench. Nothing looks at Box in between, because that would keep the Sprite awake.
+- **Who sees what.** A disk is public only when every file on it is exactly one of the free programs in `corpus/`, by checksum, or our own test programs. The title then comes from our list too. A family's table next to it makes it private, and so does a folder around it, because that name is theirs. Visitors get only the number of private disks. The names of files and folders in Box are for the owner.
+
+**Box buttons** (`src/export/box.ts`). Two buttons put the files of a disk, and a CSV of each readable `.dbf`, in one new folder in the connected Box account. Each then says how many went and which did not.
 
 - On a repair page, the owner sends the disk as it was brought, before any repair. This is the one that works on Fly.io, because the Desk has the connector.
 - On the family's page, whoever has the link sends the files with everything saved since. This shows only where one place does everything (`ATTIC_ROLE=all`). The Family Sprite has no internet and no connectors, and `docs/SPRITES.md` says why it stays that way.
@@ -213,6 +228,8 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
 | `POST /api/repairs/:id/box` | the owner, with Box set up | Sends the disk as it was brought to a new folder in Box. One at a time, 5 an hour |
 | `POST /api/family/box` | whoever has the family link, with Box set up | Sends those files to a new folder in Box. One at a time, 5 an hour |
+| `GET /api/box/rounds` | anyone, free programs only | What the last 50 Box rounds did. Private disks are a number. The owner sees every disk |
+| `POST /api/box/round` | the owner, or `ops/box-round.ts` with its key, with Box set up | Starts a round and answers when it is over. Refused while a round or a repair runs |
 | `GET /api/owner` | the owner | Which repair is running |
 | `DELETE /api/session` | anyone | Sign out |
 | `POST /api/session`, `/api/disks`, `/api/listen`, `/api/repairs`, `/api/repairs/:id/stop` | the owner | Sign in, bring a disk, tell its story, start or stop a repair |
@@ -228,6 +245,8 @@ Limits: 300 requests and 20 new computers a minute for each address, 500 visits 
 | Zip bombs, `../` paths | Limits: 50 MB in total, 2,000 files, 8.3 names, no links, no path escapes |
 | A visitor reaches private data | The Desk serves visitors only shelf programs. The repaired disk is on the Family Sprite. The attempts of a private repair stay on the Desk, for the owner only |
 | A visitor runs up the bill | One machine per visitor, a 10-minute limit, a daily cap, then recorded playback |
+| A family's disk in Box becomes public | Only an exact match of every file with a free program on our list is shown, and that is checked again each time it is asked for |
+| A stranger starts Box rounds | The owner, or a 72-character random key in a file that only the Desk's user can read. It is new at each start |
 | Screen text runs as code in the page | Always render as text |
 | Owner pages open to anyone | Clerk session **and** a match with `ATTIC_OWNER_ID`. With no keys set, owner pages stay shut in production. On your own computer, `ATTIC_LOCAL_OWNER=1` opens them |
 | Private details in Sentry or logs | Send error types and ids only |
@@ -243,9 +262,9 @@ src/
   server/     routes, sessions, limits, sign-in
   web/        pages
   voice/      Deepgram
-  export/     old tables as CSV, files to Box
+  export/     old tables as CSV, zip files, files to Box and the report there
 corpus/       list of free programs: source, licence, checksum (not the files), and the evaluation
 tests/        fixtures and tests
 e2e/          the whole app in a browser
-ops/          fill the shelf, deploy to Fly.io
+ops/          fill the shelf, start a Box round, deploy to Fly.io
 ```

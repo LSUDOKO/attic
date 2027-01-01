@@ -16,7 +16,7 @@ const SHOWN = ["mined", "tde", "bwbasic", "eliza", "foxcalc", "sudoku86", "vitet
 const FOR_A_MODEL = ["doszip", "fed"];
 
 /** The only settings that go to a Sprite. All are public values or limits. Keys stay in connectors. */
-const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "ATTIC_MEMORY_PRIVATE", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
+const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "ATTIC_MEMORY_PRIVATE", "ATTIC_BOX_FOLDER", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
 const GATEWAY = "http://sprite.internal/v1/gateway";
 /** Fly.io's proxy writes this one itself, over anything a visitor sends. See docs/SPRITES.md. */
 const VISITOR = "fly-client-ip";

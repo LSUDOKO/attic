@@ -4,14 +4,14 @@ import { changeInWords, STOPPED } from "../repair/words";
 import type { Verdict } from "../types";
 import { MAX_SPOKEN } from "./deepgram";
 
-const RESULT: Record<Verdict, string> = {
+export const RESULT: Record<Verdict, string> = {
   remembers: "It works, and it remembers.",
   responds: "It starts, and it answers the keyboard.",
   starts: "It starts, but it doesn't answer the keyboard.",
   dead: "It still doesn't start.",
 };
 const spoken = (text: string) => text.replace(/C:\\(\S+)/g, (_, path: string) => path.replaceAll("\\", ", ")).replace(/[“”]/g, "");
-const times = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export const times = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** A finished repair in words to listen to. Code writes it from the log, so it can't claim anything that didn't happen. */
 export function reportFor(repair: Pick<RepairRow, "title" | "verdict" | "stopped">, attempts: Attempt[]): string {
