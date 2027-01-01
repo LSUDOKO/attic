@@ -91,14 +91,14 @@ export function HomePage() {
       <section className="box-section">
         <div className="page pair">
           <div className="stack">
-            <h2>Put the old disk in Box. Go to bed.</h2>
-            <p>You don't have to learn anything new. Drop the old disk in a Box folder called Attic. Mothilda finds it, mends it, and puts these next to it:</p>
+            <h2>Old disk in Box. Mended disk in Box.</h2>
+            <p>You don't have to learn anything new. Drop the old disk in one Box folder. On her next round Mothilda takes a copy, mends it, and puts these next to it:</p>
             <ul>
               <li>the disk, mended</li>
               <li>every old table as a spreadsheet</li>
               <li>a letter that says what was wrong, what she changed, and the proof</li>
             </ul>
-            <p>She never changes the disk you put there. She checks that at the end, too.</p>
+            <p>The disk you put there stays as it is. She checks that at the end, too.</p>
             <p><a className="button" href="/box">See how the Box folder works</a></p>
           </div>
           <img src={ART.box} width={800} height={800} alt="A cardboard box from an attic, full of floppy disks, with a knitted red ribbon." loading="lazy" />
