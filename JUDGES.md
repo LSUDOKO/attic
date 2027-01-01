@@ -59,8 +59,8 @@ On our machine that gives `dead -> remembers` for `mined` and `responds -> respo
 
 ## Known limits, worst first
 
-1. It has not run on Fly.io, with a real model or on a real family's disk.
-2. 14 of the 30 measured programs fell short of what they can do. All 8 that improved needed the same fix, and the numbers are not blind. [README.md](README.md#the-result-so-far) says why.
+1. It has not run on Fly.io, or on a real family's disk. The real model was asked through Claude Code on a laptop, not through a Sprites connector.
+@@LIMIT2@@
 3. Without a model, someone has to tell Attic which keys save a record. If nobody does, it stops at `responds`.
 4. A word that a program keeps as its "last search" looks the same as a saved record, so the proof could be fooled that way.
 5. A program that opens DOS while it saves can't be proved, even if it is honest.
