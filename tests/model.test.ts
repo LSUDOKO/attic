@@ -71,6 +71,16 @@ describe("a bad answer is harmless", () => {
     expect((await propose([suggests({ kind: "plan", ...plan })], question("Hello", { needsPlan: true }))).idea).toBeNull();
   });
 
+  test("the second question says which rule the first answer broke", async () => {
+    const plan = { ...LEDGER_PLAN, open: [{ type: "text", text: "{{TOKEN}}" }] };
+    const { idea, bodies, problems } = await propose([suggests({ kind: "plan", ...plan }), suggests({ kind: "plan", ...LEDGER_PLAN })], question("Hello", { needsPlan: true }));
+    expect(idea).toMatchObject({ plan: LEDGER_PLAN });
+    expect(JSON.stringify(bodies[0])).not.toContain("could not be used");
+    expect(bodies[1].messages).toHaveLength(1);
+    expect(bodies[1].messages[0].content.at(-1).text).toContain("the keys that reopen the record must not hold the word");
+    expect(problems).toEqual([expect.stringContaining("must not hold the word")]);
+  });
+
   test("the second answer counts when the first one is broken", async () => {
     const { idea } = await propose([reply("oops"), suggests({ kind: "makeFolder", path: "shop\\data" })]);
     expect(idea).toMatchObject({ change: { kind: "makeFolder", path: "SHOP/DATA" } });

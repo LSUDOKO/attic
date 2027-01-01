@@ -96,8 +96,8 @@ if (import.meta.main) {
   const queue = [...todo];
   let modelFailures = 0;
   const onProblem = (problem: string) => console.log(`model failure ${++modelFailures}: ${problem}`);
-  // DOS programs keep real time, so more than two at once would slow each other down.
-  await Promise.all(Array.from({ length: 2 }, async () => {
+  // DOS programs keep real time, so too many at once would slow each other down.
+  await Promise.all(Array.from({ length: Math.max(2, Math.floor(navigator.hardwareConcurrency / 4)) }, async () => {
     for (let program = queue.shift(); program; program = queue.shift()) {
       const row = await measure(program, model, onProblem);
       rows.push(row);
