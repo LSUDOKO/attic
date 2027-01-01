@@ -5,7 +5,10 @@ import type { ShelfItem } from "../../server/shelf";
 import { restingScreen, STOPPED } from "../../repair/words";
 import { asPicture, captionFor, DECIDED, failuresIn, firstScreen, lastScreen, momentsFor, NOTHING_YET, playedAt, positionOf, type RepairEvent, secondsToPlay, type Trying, whatHappened, whatWasTried, withEvent } from "../attempts";
 import { Hear } from "../Say";
-import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { ART } from "../art";
+import { call, Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { growth } from "../Mending";
+import { Square } from "../Knit";
 import { Screen } from "../Screen";
 import { SendToBox } from "../SendToBox";
 import { useSettings } from "../settings";
@@ -52,6 +55,13 @@ function Repair({ id, told }: { id: string; told: Told }) {
   const { moment } = player;
   const shot = !current ? null : !moment ? restingScreen(current) : moment.show === "nothing" ? null : moment.show === "first" ? firstScreen(current) : lastScreen(current);
   const shown = attempts.slice(0, player.done + (moment?.tag ? 1 : 0));
+
+  // The same story in wool: it grows with what was kept, and a rollback pulls it out again.
+  const grown = growth(attempts);
+  const earned = grown[player.done - 1]?.after ?? 0;
+  const part = !moment ? earned : moment.show === "rewind" ? earned : moment.tag ? Math.max(grown[player.done]!.after, Math.min(0.96, earned + 0.14)) : earned;
+  const proved = settled ? current?.proof?.rounds[0]?.token : undefined;
+  const pattern = attempts.length ? lastScreen(best(attempts) ?? attempts.at(-1)!) : null;
 
   return (
     <div className="stack-wide">
@@ -102,6 +112,7 @@ function Repair({ id, told }: { id: string; told: Told }) {
               <p className="caption">{captionFor(current, moment?.show ?? (current.verdict === "dead" ? "last" : "first"))}</p>
             </div>
           )}
+          {finished && pattern && <div className="wool-log"><Square src={asPicture(pattern)!.src} part={part} word={repair.verdict === "remembers" ? proved : null} ms={500} name="The same repair as knitting" /><p className="caption">The same repair in wool. It grows when an attempt helps, and is pulled out again when one is rolled back.{proved && <> The word that proved it is stitched across.</>}</p></div>}
         </div>
         <section className="stack" aria-label="Attempts">
           {finished && attempts.length > 0 && <h2 className="label">{countOf(attempts)}{attempts.length > 1 && " Newest first."}</h2>}
@@ -255,10 +266,10 @@ export function RepairsPage() {
   return (
     <Page title="Repairs">
       <div className="stack-wide">
-        <header className="stack">
+        <Head art={ART.unpick}>
           <h1>Repairs</h1>
           <p>Every attempt is written down, with the ones that failed.</p>
-        </header>
+        </Head>
         {problem ? <Problem>{problem}</Problem> : !data ? <Waiting>Opening the repair log...</Waiting> : data.length === 0 ? <p>No repair has been made public yet.</p> : (
           <ul className="plain shelf">
             {data.map((repair) => <Card key={repair.id} repair={repair} />)}

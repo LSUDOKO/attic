@@ -1,7 +1,8 @@
 import { type DragEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { RepairSummary } from "../../repair/store";
 import { BadSteps, readSteps } from "../../repair/words";
-import { call, Page, Problem, Result, useLoaded, Waiting } from "../parts";
+import { ART } from "../art";
+import { call, Head, Page, Problem, Result, useLoaded, Waiting } from "../parts";
 import { Say } from "../Say";
 import { useSettings } from "../settings";
 
@@ -18,10 +19,10 @@ export function OwnerPage() {
   return (
     <Page title="Bring a disk">
       <div className="stack-wide">
-        <header className="stack">
+        <Head art={ART.carry}>
           <h1>Bring a disk</h1>
           <p>Choose the files from the old disk. Attic keeps the originals untouched, works on a copy, and tells you what it finds.</p>
-        </header>
+        </Head>
         <Gate><Bring /><YourRepairs /></Gate>
       </div>
     </Page>

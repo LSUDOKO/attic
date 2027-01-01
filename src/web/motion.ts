@@ -48,18 +48,3 @@ export function leanToPointer(watch: HTMLElement, body: HTMLElement, isFlat: (ov
 export function blink(light: Element): Undo {
   return when(CALM, () => void gsap.fromTo(light, { opacity: 1 }, { opacity: 0, duration: 0.15, repeatDelay: 0.35, repeat: 1, ease: "steps(1)" }));
 }
-
-/** Swings a part of the page into place, once, when a visitor gets to it. The words are never faded, so they can always be read. */
-export function arrive(part: HTMLElement): Undo {
-  return when(CALM, () => {
-    if (part.getBoundingClientRect().top < innerHeight) return;
-    const swing = gsap.from(part, { y: 48, rotationX: -14, transformPerspective: 900, transformOrigin: "50% 0%", duration: 0.5, ease: "power3.out", paused: true, clearProps: "all" });
-    const seen = new IntersectionObserver(([entry]) => {
-      if (!entry!.isIntersecting) return;
-      seen.disconnect();
-      swing.play();
-    }, { rootMargin: "0px 0px -8% 0px" });
-    seen.observe(part);
-    return () => seen.disconnect();
-  });
-}

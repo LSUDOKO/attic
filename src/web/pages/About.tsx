@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Page } from "../parts";
+import { ART } from "../art";
+import { Head, Page } from "../parts";
 import { useSettings } from "../settings";
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => <section className="stack"><h2>{title}</h2>{children}</section>;
@@ -11,10 +12,10 @@ export function AboutPage() {
   return (
     <Page title="What Attic keeps, and its limits">
       <div className="stack-wide limits">
-        <header className="stack">
+        <Head art={ART.asleep}>
           <h1>What Attic keeps, and its limits</h1>
           <p>What happens to a visitor's work and to a family's disk, what is sent to other companies, and what Attic can't do.</p>
-        </header>
+        </Head>
 
         <section className="frame stack">
           <h2 className="label">On this Attic now</h2>

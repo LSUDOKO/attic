@@ -1,74 +1,63 @@
 # Design
 
-## Direction
+Changed on January 1, 2027, at the owner's request. Before that, every page looked like a DOS setup program.
 
-Two worlds, and the contrast between them is the point.
+## The idea
 
-- **The old computer.** Real pixels from the real program, large, never blurred. It stands in a computer that we draw ourselves, never in a stock CRT picture.
-- **The person.** Whose disk it was, in their words, set plainly and warmly.
+Attics have moths, and moths eat holes. Ours mends them. **Mothilda** is a knitted moth who lives in the attic and repairs old programs. Everything around her is wool, and the old computer in the middle is not.
 
-Everything around the screen borrows from DOS text mode: a grid of 8 × 16 cells, double-line borders, and the 16 VGA colours. It should feel like the setup program of a good 1994 application, made by someone with taste today.
+- **Wool outside.** Walls, bands, patches and the big heading are knitted.
+- **The old computer inside.** Its screen is the real one: real pixels, never blurred on the pages where you use it.
+
+One thing joins the two: **a pixel is a stitch**. The heading is knitted from the emulator's own 8 x 16 letters. A program's square is knitted from its real screen, one stitch for each 8 x 8 pixels.
+
+## The knitting tells the truth
+
+`src/web/stitches.ts` draws stitches, and `src/web/Knit.tsx` decides what they show. Nothing there is made up.
+
+| What you see | What it means |
+|---|---|
+| A square that grows | The program got further, and the attempt was kept |
+| Rows pulled out again | The attempt was rolled back |
+| A word stitched across | The random word that was saved and found again |
+| A hole in a patch | The program didn't start. A small hole means that it only started |
+| A heart in a patch | It was proved to save |
 
 ## Colour
 
-Use the real VGA text colours for the page and everything on it. The old computer's case has its own beiges and greys. The boxes on the shelf also use magenta `#AA00AA`, cyan `#00AAAA` and brown `#AA5500`, which are VGA text colours too.
-
 | Name | Hex | Use |
 |---|---|---|
-| Blue | `#0000AA` | Main background |
-| White | `#FFFFFF` | Main text on blue |
-| Yellow | `#FFFF55` | The thing to look at now |
-| Light grey | `#AAAAAA` | Panels, with black text |
-| Black | `#000000` | The machine's own screen |
-| Light red | `#FF5555` | A failed attempt |
-| Light green | `#55FF55` | Passed proof of life, used nowhere else |
+| Night, indigo, violet, periwinkle | `#160D3A` `#2B1A72` `#5638C9` `#8F8CFF` | The wall, from top to bottom. The colours are mixed by stitches, as knitters do it |
+| Snow | `#FBFAFF` | Reading |
+| Berry | `#C2183C` | The sweater, and the thing that is on |
+| Mustard | `#FFC145` | The button to press now, and patches |
 
-Check the contrast of every pair. Never show a result by colour alone.
-
-## Depth and motion (changed on December 27, 2026 at the owner's request)
-
-The owner asked for a 3D look that visitors can play with. Before that, this file allowed no depth and almost no motion.
-
-What is now allowed:
-
-- **An old computer in 3D** around the hero program and the live one, drawn in CSS by `src/web/Computer.tsx`. Gradients, shadows and rounded corners belong to it and to nothing else on the page, except the shading on the shelf's boxes.
-- **It leans** a few degrees towards a mouse, and goes straight again when the mouse leaves.
-- **One warm-up** on the start page: the light, a line of light, then the picture. Once per visit to the page.
-- **Boxes on a shelf** that lift and turn when a visitor points at them or reaches them with the keyboard.
-- **Parts of the start page** swing into place once, when a visitor gets to them.
-- **Two lights.** The power light shows the connection, and the drive light blinks twice when work is saved. The words on the page say the same.
-
-What still holds:
-
-- The front of the computer lies flat on the page, so every pixel of the old program is as sharp as without the case. While a mouse is over a live screen, the case does not lean.
-- The case never makes a live screen smaller. Where it would, on phones and in the full window, it is left out.
-- Only a faint reflection and scan lines may lie over the picture. They are gone when the case is.
-- Text is never faded in. It can be read before, during and after a movement.
-- Nothing else moves by itself.
-- All GSAP code is in `src/web/motion.ts`, and nothing there runs for a visitor who asked for less motion.
+The VGA colours belong to old screens and to the small black result labels. Nowhere else.
 
 ## Type
 
-A DOS-style bitmap font with an open licence for labels and numbers. One readable sans-serif for the story and for long text. Keep both in the repo.
+- **Attic VGA**, the emulator's own letters: knitted headings, keys, old screens, result labels.
+- **Bagel Fat One**: all other headings. It is as round as wool.
+- **Atkinson Hyperlegible**: everything that is read.
 
-## Pages
+## Motion
 
-1. **Home.** The disk, whose it was, and the program running. One button: "Use it".
-2. **Repair.** The screen on the left. On the right, attempts stack up like tags: number, what was seen, what changed, result. A rollback visibly rewinds the screen.
-3. **The machine.** Full-size screen, keyboard help, "your work is saved", and a print tray.
-4. **Shelf.** Boxes on a board. Freeware programs that visitors can open with no sign-in.
-5. **Proof.** For any claim, the exact keys typed, the random word, and the screens before and after the restart.
-6. **Owner.** Bring a disk, tell the story, start a repair. Signed in.
-
-## The moment to polish most
-
-Three failures, each rolling back faster than the last. Then a pause. Then the old program's first screen. No confetti. Hold it for two seconds.
+- The first wall knits itself once, in under a second.
+- The sweater of 30 programs mends itself once when a visitor gets to it: ordinary settings, known fixes, a model. Any press ends that.
+- A square moves only when somebody plays a repair.
+- The computer leans a few degrees towards a mouse, never while the mouse is over a live screen.
+- All of it is off for a visitor who asked for less motion. Then every page shows its last state at once.
 
 ## Must hold
 
+- Every heading, patch and square has its words for screen readers. The wool is a picture of something that is also written
+- Never a result by colour alone
 - Works with a keyboard alone, and with a phone's on-screen keyboard
-- Screen text is available to screen readers, since we already have the exact text
-- "Reduce motion" removes every movement: the rewinding effect, the leaning case, the warm-up, the lifting boxes and the parts that swing in
+- No page opens a connection or asks again and again while nobody does anything. The Sprite has to fall asleep
 - Nothing flashes more than three times a second
 - Every page has loading, empty and error states
-- No AI-style filler copy. Say what happened
+- Short, plain sentences. Say what happened
+
+## Pictures
+
+Mothilda, the computer in its sweater, the disk and the box were made with an image model for this project. They hold no letters, and nothing on a page depends on them.
