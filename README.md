@@ -30,6 +30,8 @@ You don't have to believe any of this. Pick a word on the start page. Mothilda t
 3. puts a folder next to the original: `READ ME FIRST.txt`, `mended disk.zip`, the DOSBox settings, and a CSV of each old table
 4. checks that the original still has the same fingerprint
 
+**Say what you remember.** Put a voice note next to the disk: `Shop.zip` and `Shop.m4a`, or a recording inside the disk's folder. Deepgram turns it into text, and the model gets it as a hint. `READ ME FIRST.txt` says what was heard, so the family can correct it, and `Listen first.mp3` reads the result out. If the recording can't be used, the repair goes on and the report says why. A disk with a voice note is always private. This is tested against stand-ins for Box and Deepgram only.
+
 The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended". Attic has no code to change or delete anything in Box. [How a round works](docs/ARCHITECTURE.md#repair-memory-and-box).
 
 ![The Box page, with a finished round.](docs/screenshots/box.png)
@@ -103,7 +105,7 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 |---|---|---|
 | Sprites API (custom API) | Checkpoint, restore and fork, with the token on no Sprite | Needed |
 | Claude (Anthropic) | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
-| Deepgram | The owner says what they remember, and hears the report | Typing and reading |
+| Deepgram | The owner says what they remember, on the page or in a voice note next to a disk in Box, and hears the report. A visitor can say the word to hide | Typing and reading |
 | Pinecone | Remembers how a program saves, once that is proved. The next program that starts on a similar screen gets those keys first | The model works it out again each time, or nobody does |
 | Box | The everyday way in and out: it holds the old disks, its fingerprints prove that a copy is whole, and the mended disks go back next to them | No nightly rounds. The owner brings each disk by hand |
 

@@ -23,7 +23,7 @@ import { Rounds, roundsFor } from "./rounds";
 import type { Settings } from "./settings";
 import { Shelf } from "./shelf";
 import { type RepairRow, RepairStore } from "../repair/store";
-import { alreadyThere, Word, WordRuns } from "./word";
+import { alreadyThere, Word, wordIn, WordRuns } from "./word";
 import { readDisk } from "../engine/disk";
 import { MAX_RECORDING, type Voice, VoiceFailed } from "../voice/deepgram";
 import { reportFor } from "../voice/report";
@@ -54,11 +54,15 @@ const publicLimits = ({ ATTIC_VISITS_PER_DAY, ATTIC_MACHINES }: Settings) => ({
   visitMinutes: VISIT_LIMIT_MS / 60_000, familyHours: FAMILY_LIMIT_MS / 3_600_000, visitsPerDay: ATTIC_VISITS_PER_DAY, machines: ATTIC_MACHINES,
   attempts: LIMITS.attempts, repairMinutes: LIMITS.minutes,
 });
+const NO_VOICE = "Voice isn't set up here. Type it instead.";
 const VISITOR_COOKIE = "attic-visitor";
 const OWNER_COOKIE = "attic-owner";
 const DAY_S = 24 * 60 * 60;
 const OWNER_S = 12 * 60 * 60;
 const MAX_JSON = 16 * 1024;
+/** One spoken word. A browser makes about 60 KB of the four seconds that it records. */
+const MAX_SPOKEN_WORD = 200 * 1024;
+const SPOKEN_WORDS_PER_DAY = 200;
 const MAX_KEYS_PER_SECOND = 60;
 const FAMILY_NAME = /^[a-z0-9-]{20,64}$/;
 
@@ -109,6 +113,8 @@ export async function startApp(options: AppOptions): Promise<App> {
   const reads = new RateLimit(300, 60_000);
   const starts = new RateLimit(20, 60_000);
   const toBox = new RateLimit(5, 60 * 60_000);
+  const wordsSaid = new RateLimit(10, 10 * 60_000);
+  const wordsSaidToday = new DailyCap(SPOKEN_WORDS_PER_DAY);
   const sending = new Set<string>();
   const listening = new Map<string, number>();
   const seats = new Map<string, ServerWebSocket<Seat>>();
@@ -174,7 +180,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     return json({ id }, 201);
   }
 
-  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, memory, onFailure });
+  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, voice, memory, onFailure });
   const isPublicRepair = (id: string) => store.get(id)?.isPublic === true;
   const roundKey = Buffer.from(crypto.randomUUID() + crypto.randomUUID());
   if (rounds) {
@@ -256,15 +262,41 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   // ---- Voice ----
 
-  async function listen(request: Request): Promise<Response> {
-    if (!voice) return problem(404, "Voice isn't set up here. Type it instead.");
+  async function recordingFrom(request: Request, max: number): Promise<{ audio: Uint8Array<ArrayBuffer>; type: string } | Response> {
     const type = request.headers.get("content-type") ?? "";
     if (!/^audio\/[\w.+-]+(;\s*codecs="?[\w.,-]+"?)?$/.test(type)) return problem(400, "That isn't a recording.");
-    if (Number(request.headers.get("content-length") ?? 0) > MAX_RECORDING) return problem(413, "That recording is too long.");
-    const audio = await request.bytes();
-    if (audio.length === 0) return problem(400, "The recording is empty.");
-    if (audio.length > MAX_RECORDING) return problem(413, "That recording is too long.");
-    return json({ text: await voice.listen(audio, type) });
+    const tooLong = () => problem(413, "That recording is too long.");
+    if (Number(request.headers.get("content-length") ?? 0) > max) return tooLong();
+    // Counted as it arrives, because a request doesn't have to say how long it is.
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const part of request.body ?? []) {
+      if ((size += part.length) > max) return tooLong();
+      parts.push(part);
+    }
+    return size === 0 ? problem(400, "The recording is empty.") : { audio: new Uint8Array(Buffer.concat(parts)), type };
+  }
+
+  async function listen(request: Request): Promise<Response> {
+    if (!voice) return problem(404, NO_VOICE);
+    const recording = await recordingFrom(request, MAX_RECORDING);
+    return recording instanceof Response ? recording : json({ text: await voice.listen(recording.audio, recording.type) });
+  }
+
+  /** Anyone may say their word. Only the word goes back, never the rest of what was heard. */
+  async function hearWord(request: Request, who: string): Promise<Response> {
+    if (!voice) return problem(404, NO_VOICE);
+    if (!cookieOf(request, VISITOR_COOKIE)) return problem(403, "Open Attic's page first, then try again.");
+    const recording = await recordingFrom(request, MAX_SPOKEN_WORD);
+    if (recording instanceof Response) return recording;
+    if (!wordsSaid.take(who)) return problem(429, "You said a lot of words just now. Type this one.");
+    if (!wordsSaidToday.take()) return problem(429, "Too many words were said today. Type yours.");
+    try {
+      return json({ text: wordIn(await voice.listen(recording.audio, recording.type)) });
+    } catch (error) {
+      wordsSaidToday.giveBack();
+      throw error;
+    }
   }
 
   const reportPath = (id: string) => join(root, "reports", `${id}.mp3`);
@@ -416,6 +448,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (route === "GET /api/results") return json(evaluation);
     const slug = path.match(/^\/api\/shelf\/([a-z0-9-]+)\/word$/)?.[1];
     if (slug && request.method === "POST") return tryWord(slug, request, who);
+    if (route === "POST /api/shelf/hear-word") return hearWord(request, who);
     const wordId = path.match(/^\/api\/words\/([a-f0-9-]{36})$/)?.[1];
     if (wordId && request.method === "GET") {
       const run = words.get(wordId, cookieOf(request, VISITOR_COOKIE));

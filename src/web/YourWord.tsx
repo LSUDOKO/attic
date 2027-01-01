@@ -5,7 +5,9 @@ import { ART } from "./art";
 import { asPicture } from "./attempts";
 import { Square } from "./Knit";
 import { call, Problem } from "./parts";
+import { Say } from "./Say";
 import { Screen } from "./Screen";
+import { useSettings } from "./settings";
 
 const ASK_MS = 1_000;
 const SAYS: Record<WordStep["name"], [doing: string, done: string]> = {
@@ -22,6 +24,7 @@ const FIRST = ["fed", "bwbasic", "doszip", "mined"];
 /** A visitor picks a word, and sees it saved in a real old program and found again on a new computer. */
 export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
   const able = shelf.filter(({ verdict, repairId }) => verdict === "remembers" && repairId);
+  const { voice } = useSettings();
   const [slug, setSlug] = useState(() => (FIRST.map((name) => able.find((each) => each.slug === name)).find(Boolean) ?? able[0])?.slug ?? "");
   const [word, setWord] = useState("");
   const [run, setRun] = useState<WordRun | null>(null);
@@ -63,7 +66,8 @@ export function YourWord({ shelf }: { shelf: ShelfItem[] }) {
         <label><span className="label">Your word</span>
           <input type="text" value={word} onChange={(event) => setWord(event.target.value.replace(/[^A-Za-z]/g, "").slice(0, 8).toUpperCase())} required minLength={3} maxLength={8} autoComplete="off" spellCheck={false} placeholder="GRANDMA" aria-describedby={help} disabled={running} />
         </label>
-        <p id={help} className="caption">3 to 8 letters. Nobody else sees it, and it is forgotten after ten minutes.</p>
+        <p id={help} className="caption">3 to 8 letters. No other visitor sees it, and it is forgotten after ten minutes.</p>
+        {voice && <Say oneWord onWords={setWord} disabled={running} />}
         <label><span className="label">Hide it in</span>
           <select value={slug} onChange={(event) => setSlug(event.target.value)} disabled={running}>{able.map((each) => <option key={each.slug} value={each.slug}>{each.title}</option>)}</select>
         </label>

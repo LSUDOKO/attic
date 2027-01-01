@@ -88,6 +88,7 @@ export function standIn({ refuse = (_: string): number => 0, wait = 0, page = 2 
       return new Map(nodes.filter(({ type }) => type === "file").map((node) => [pathOf(node), new TextDecoder().decode(node.contents)]));
     },
     bytes: (path: string) => at(path)!.contents!,
+    idOf: (path: string) => at(path)!.id,
     /** What the owner does in Box by hand. A file that is there gets new contents and keeps its id. */
     drop(path: string, contents: Uint8Array | string) {
       const bytes = typeof contents === "string" ? new TextEncoder().encode(contents) : contents;

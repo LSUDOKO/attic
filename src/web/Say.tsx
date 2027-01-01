@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { call, Problem } from "./parts";
 
-const LONGEST_MS = 3 * 60_000;
+const STORY = { address: "/api/listen", longestMs: 3 * 60_000, ask: "Say it instead", stop: "Stop and write it down", nothing: "No words were heard. Try again, or type instead." };
+/** One short word, from any visitor. */
+const WORD: typeof STORY = { address: "/api/shelf/hear-word", longestMs: 4_000, ask: "Say your word", stop: "I said it", nothing: "No word of 3 to 8 letters was heard. Try again, or type it." };
 
 /** Turns what someone says into text they can still change. Typing works just as well. */
-export function Say({ onWords }: { onWords(words: string): void }) {
+export function Say({ onWords, oneWord = false, disabled = false }: { onWords(words: string): void; oneWord?: boolean; disabled?: boolean }) {
+  const { address, longestMs, ask, stop, nothing } = oneWord ? WORD : STORY;
+  const [heard, setHeard] = useState("");
   const [state, setState] = useState<"ready" | "listening" | "writing">("ready");
   const [problem, setProblem] = useState<string | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -13,21 +17,23 @@ export function Say({ onWords }: { onWords(words: string): void }) {
 
   const start = async () => {
     setProblem(null);
+    setHeard("");
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
     if (!stream) return setProblem("The microphone isn't available. You can type instead.");
     const parts: Blob[] = [];
     const recording = new MediaRecorder(stream);
     recorder.current = recording;
-    const timer = setTimeout(() => recording.stop(), LONGEST_MS);
+    const timer = setTimeout(() => recording.stop(), longestMs);
     recording.ondataavailable = ({ data }) => parts.push(data);
     recording.onstop = async () => {
       clearTimeout(timer);
       for (const track of stream.getTracks()) track.stop();
       setState("writing");
       try {
-        const { text } = await call<{ text: string }>("/api/listen", { method: "POST", headers: { "content-type": recording.mimeType || "audio/webm" }, body: new Blob(parts) });
+        const { text } = await call<{ text: string }>(address, { method: "POST", headers: { "content-type": recording.mimeType || "audio/webm" }, body: new Blob(parts) });
         if (text) onWords(text);
-        else setProblem("No words were heard. Try again, or type instead.");
+        else setProblem(nothing);
+        setHeard(text);
       } catch (error) {
         setProblem((error as Error).message);
       }
@@ -40,12 +46,12 @@ export function Say({ onWords }: { onWords(words: string): void }) {
   return (
     <div className="stack">
       <div className="row">
-        <button type="button" className="quiet" disabled={state === "writing"} onClick={() => (state === "listening" ? recorder.current?.stop() : start())}>
-          {state === "listening" ? "Stop and write it down" : state === "writing" ? "Writing it down..." : "Say it instead"}
+        <button type="button" className="quiet" disabled={disabled || state === "writing"} onClick={() => (state === "listening" ? recorder.current?.stop() : start())}>
+          {state === "listening" ? stop : state === "writing" ? "Writing it down..." : ask}
         </button>
-        <span role="status">{state === "listening" ? "Listening." : ""}</span>
+        <span role="status">{state === "listening" ? "Listening." : oneWord && heard ? `She heard ${heard}. You can still change it.` : ""}</span>
       </div>
-      <p>Your recording goes to Deepgram, which turns it into text. Attic doesn't keep the recording.</p>
+      <p className={oneWord ? "caption" : undefined}>{oneWord ? "The recording" : "Your recording"} goes to Deepgram, which turns it into text. Attic doesn't keep the recording.</p>
       {problem && <Problem>{problem}</Problem>}
     </div>
   );
