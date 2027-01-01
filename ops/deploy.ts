@@ -130,6 +130,10 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   const box = address("box");
 
   await install(DESK);
+  if (memory) {
+    const made = await run(DESK, `cd ~/attic && ATTIC_PINECONE_URL="${memory}" ${BUN} ops/make-memory.ts`).then((text) => text.trim().split("\n").at(-1)!, () => "the repair memory could not be made, so repairs start without it");
+    say(`${DESK}: ${made}`);
+  }
   const shelf = await run(DESK, "ls ~/attic-data/shelf 2>/dev/null || true");
   if (!shelf.trim()) {
     say(`${DESK}: repairing the programs for the shelf. This takes some minutes.`);
@@ -139,6 +143,11 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
       const seeded = `cd ~/attic && export ATTIC_DATA="$HOME/attic-data"${memory ? ` ATTIC_PINECONE_URL="${memory}"` : ""}${asks} && ${LEDGERS.includes(name) ? "" : `${BUN} corpus/download.ts ${name} && `}${BUN} ops/seed-shelf.ts ${name}`;
       // One program less is no reason to have no site.
       say(await run(DESK, seeded).then((text) => text.trim().split("\n").at(-1)!, () => `${name}: could not be added`));
+    }
+    // The model worked out how this one saves. Now without a model, to see what the memory is worth.
+    if (memory && asks) {
+      const again = `cd ~/attic && ATTIC_DATA="$HOME/attic-data" ATTIC_PINECONE_URL="${memory}" ${BUN} ops/seed-shelf.ts --from-memory fed`;
+      say(await run(DESK, again).then((text) => `Again, with only the memory: ${text.trim().split("\n").at(-1)!}`, () => "fed: could not be mended again from the memory"));
     }
   }
   const { url } = await sprites("GET", DESK);

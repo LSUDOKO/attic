@@ -165,7 +165,14 @@ Anyone may pick a word and watch Attic save it in a shelf program, throw the com
 
 Both are optional, and off until a connector is set up. Neither has run against the real service. Both are tested against a stand-in.
 
-**Memory** (`src/repair/memory.ts`, Pinecone). When a repair ends at `responds` or `remembers`, Attic stores each change that was kept, with the last screen of the failure it got past and the kind of program. A later repair that fails asks for the three most similar failures, once for each failure, after the known fixes and before the model. What comes back must be on the closed list of changes, or it is dropped. It is only a suggestion: it is run, judged and rolled back like any other, and it can't touch the verdict. The log calls it "Remembered from an earlier repair". Asking sends the old screen away just as storing does, so a private repair does neither unless `ATTIC_MEMORY_PRIVATE=1`. Every disk that the owner brings is private, so without that setting only the shelf repairs use the memory. If Pinecone doesn't answer, the repair goes on without it.
+**Memory** (`src/repair/memory.ts`, Pinecone). It keeps two things, in two namespaces of one index:
+
+- `ways`: **how a program saves.** When a repair reaches `remembers`, Attic stores the keys that were proved, with the first screen of the program. A later program that runs, and whose keys nobody knows, asks for the one way whose screen is most like its own. That happens once in a repair, before the model. This is the part that matters most, because without a model Attic can't work out such keys at all.
+- `repairs`: **what got past a failure.** Each change that was kept, with the last screen of the failure and the kind of program. A later repair that fails asks for the three most similar failures, once for each failure, after the known fixes and before the model.
+
+Pinecone turns the screens into vectors itself, so two screens can match without sharing their words. What comes back must fit the same rules as an answer from the model, or it is dropped. It is only a suggestion: it is run, judged and rolled back like any other, and it can't touch the verdict. A way that comes back has to pass the whole proof again, with a new random word. The word itself is never stored. The log calls it "Remembered from an earlier repair", and names the program only when it is a free one on our list.
+
+Asking sends the old screen away just as storing does, so a private repair does neither unless `ATTIC_MEMORY_PRIVATE=1`. Every disk that the owner brings is private, so without that setting only the shelf repairs use the memory. If Pinecone doesn't answer, the repair goes on without it. `ops/make-memory.ts` makes the index through the connector.
 
 **A Box round** (`src/server/rounds.ts`). Box is the way in and the way out. The owner drops a `.zip`, a floppy image or a folder of loose files into one folder in Box, "Attic" unless `ATTIC_BOX_FOLDER` says otherwise. A round:
 

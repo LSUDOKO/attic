@@ -34,7 +34,7 @@ export class Repairs {
     const stop = new AbortController();
     this.store.start({ id, title, story, isPublic });
     this.current = { id, stop, trying: null, done: Promise.resolve() };
-    this.current.done = this.run(id, stop.signal, disk, { ...options, memory: memoryFor(options.memory, isPublic) }, afterwards);
+    this.current.done = this.run(id, stop.signal, disk, { ...options, title, memory: memoryFor(options.memory, isPublic) }, afterwards);
     return id;
   }
 
