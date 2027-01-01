@@ -75,7 +75,7 @@ export function AboutPage() {
 
         <Part title="Memory and Box">
           <p>The owner can connect two more services. Both are off until they do.</p>
-          <p>With a memory, Attic writes down the last words on a failed screen and the change that got past it, and looks up similar failures in later repairs. This goes to Pinecone. Unless the owner allows more, only repairs of the public shelf programs are sent, and nothing from a disk the owner brought.</p>
+          <p>With a memory, Attic writes down what got past a failure, and which keys saved a record in a program, each with the words on that screen. Later repairs look up the most similar screen. The random word of the proof is never written down. This goes to Pinecone. Unless the owner allows more, only repairs of the public shelf programs are sent, and nothing from a disk the owner brought.</p>
           <p>With Box, the owner can send the files they brought to their own Box account, from the page of a finished repair. Where the family's computer has Box too, the family's page has a button that sends the files on their disk to that same account. Nothing goes until someone presses it.</p>
         </Part>
         <Part title="What Attic can't do">

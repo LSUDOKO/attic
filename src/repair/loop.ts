@@ -2,7 +2,7 @@ import { type Change, type Evidence, isBetter, type MachineConfig, type RunJob, 
 import { type Answer, isDiskChange, type Workshop } from "../workshop";
 import { type Fix, guesses, knownFixes, type Situation } from "./fixes";
 import { judge } from "./judge";
-import { failureIn, lessonsFrom, type Memory } from "./memory";
+import { failureIn, firstScreenIn, lessonsFrom, type Memory, type WayToSave } from "./memory";
 import { Proof, type ProofPlan, type ProofRound } from "./proof";
 
 export const LIMITS = { attempts: 12, minutes: 10 };
@@ -52,6 +52,8 @@ export type RepairOptions = {
   /** The owner says it never saved anything, as with many games. Then `responds` is as good as it gets. */
   savesNothing?: boolean;
   advisor?: Advisor;
+  /** The program's name, for the memory. It keeps only the names of free programs on our list. */
+  title?: string;
   /** What earlier repairs learned. Pass it through `memoryFor`, because it sends the old screen away. */
   memory?: Memory;
   /** Turned off only to measure what a program does with the default settings. */
@@ -103,12 +105,13 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
   const failures = new Set<string>();
   const remembered = new Map<string, Change[]>();
   let memoryWorks = true;
+  let askedForWay = false;
   let lastWord: string | null = null;
   // Runs leave their own keys and words in the program's data, so the disk always ends up clean, with only the kept changes.
   const finish = async (stopped: StopReason): Promise<Outcome> => {
     await prepare(setup);
     // Not waited for. What was learned is worth nothing to this repair.
-    if (memory && best && best.verdict !== "dead") void memory.learn(lessonsFrom(attempts, files));
+    if (memory && best && best.verdict !== "dead") void memory.learn(lessonsFrom(attempts, files), wayOf(best));
     return { verdict: best?.verdict ?? "dead", setup, attempts, stopped, lastWord: stopped === "nothing left to try" ? lastWord : null };
   };
 
@@ -156,14 +159,16 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
 
     if (verdict === "remembers") return finish("remembers");
     if (signal?.aborted) return finish("stopped by the owner");
-    if (best!.verdict === "responds" && (options.savesNothing || (!plan && !advisor))) {
+    if (best!.verdict === "responds" && (options.savesNothing || (!plan && !advisor && (!memory || askedForWay)))) {
       return finish(options.savesNothing ? "nothing to save" : "no way to check saving");
     }
     if (timeLeft() < LEAST_USEFUL_MS) return finish("time limit");
     if (attempts.length >= limits.attempts) return finish("attempt limit");
     next = await choose(best!);
   }
-  return finish(signal?.aborted ? "stopped by the owner" : timeLeft() < LEAST_USEFUL_MS ? "time limit" : "nothing left to try");
+  if (signal?.aborted) return finish("stopped by the owner");
+  if (timeLeft() < LEAST_USEFUL_MS) return finish("time limit");
+  return finish(best!.verdict === "responds" && !plan && !advisor ? "no way to check saving" : "nothing left to try");
 
   async function choose(from: Attempt): Promise<Try | null> {
     const situation: Situation = { config: setup.config, evidence: from.evidence, programs };
@@ -175,6 +180,11 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
     const stop = AbortSignal.any([AbortSignal.timeout(Math.max(1, Math.round(timeLeft()))), ...(signal ? [signal] : [])]);
     const change = (await recall(from, stop)).find((change) => isNew({ change, reason: "" }));
     if (change) return { decidedBy: "memory", reason: "An earlier repair that ended on a screen like this one kept this change.", change, plan: null };
+    const way = await recallWay(from, stop);
+    if (way && !tried.has(fingerprint(setup, way.plan))) {
+      const where = way.title ? `in ${way.title}` : "in an earlier repair";
+      return { decidedBy: "memory", reason: `These keys saved a record ${where}, which starts on a screen like this one.`, change: null, plan: way.plan };
+    }
     if (advisor) {
       const needsPlan = from.verdict !== "dead";
       lastWord = null;
@@ -196,6 +206,19 @@ export async function repair(options: RepairOptions): Promise<Outcome> {
       if (guess) return { ...guess, decidedBy: "guess", plan: null };
     }
     return null;
+  }
+
+  /** Asked once in a repair, because every wrong way costs an attempt. */
+  async function recallWay(from: Attempt, stop: AbortSignal): Promise<Omit<WayToSave, "screen"> | null> {
+    if (!memory || askedForWay || plan || options.savesNothing || from.verdict === "dead") return null;
+    askedForWay = true;
+    const screen = firstScreenIn(from, files);
+    return screen ? memory.recallWay(screen, stop) : null;
+  }
+
+  function wayOf(kept: Attempt): WayToSave | null {
+    const screen = kept.verdict === "remembers" && kept.proof ? firstScreenIn(kept, files) : null;
+    return screen ? { screen, plan: kept.proof!.plan, title: options.title ?? null } : null;
   }
 
   /** Asked once for each failure. After one problem it is left alone, so it can't use up the time. */

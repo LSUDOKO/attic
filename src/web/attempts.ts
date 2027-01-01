@@ -71,7 +71,7 @@ export const secondsToPlay = (attempts: Attempt[]) =>
 
 export const positionOf = (attempt: Attempt, total: number | null) => `Attempt ${attempt.number}${total === null ? "" : ` of ${total}`}`;
 export const whatWasTried = ({ change, decidedBy }: Pick<Attempt, "change" | "decidedBy">) =>
-  change ? `${changeInWords(change)}.` : decidedBy === "start" ? "Started it as it is." : "Tried a new way to save a record.";
+  change ? `${changeInWords(change)}.` : decidedBy === "start" ? "Started it as it is." : decidedBy === "memory" ? "Tried keys that saved a record before." : "Tried a new way to save a record.";
 
 export function captionFor(attempt: Attempt, show: Moment["show"]): string {
   if (show === "rewind") return "Rolling back. The computer is put back as it was before this attempt.";

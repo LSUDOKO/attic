@@ -144,3 +144,18 @@ test("with Box connected, a round starts by itself every night", async () => {
   await without.start();
   expect(without.calls.some(({ route }) => route.includes("/automations/"))).toBe(false);
 });
+
+test("the memory is made before the shelf fills it, and then tried without the model", async () => {
+  const cloud = fly({ providers: ["anthropic", "pinecone"] });
+  await cloud.start({ ATTIC_MODEL: "a-model" });
+  const commands = cloud.calls.filter(({ route }) => route.endsWith("/exec")).map(({ body }) => body.command as string);
+  const first = (part: string) => commands.findIndex((command) => command.includes(part));
+  expect(first("make-memory.ts")).toBeGreaterThan(-1);
+  expect(first("make-memory.ts")).toBeLessThan(first("seed-shelf.ts"));
+  const again = commands.find((command) => command.includes("--from-memory fed"))!;
+  expect(again).toContain("ATTIC_PINECONE_URL");
+  expect(again).not.toContain("ATTIC_MODEL");
+  const without = fly({ providers: ["pinecone"] });
+  await without.start();
+  expect(without.calls.some(({ text }) => text.includes("--from-memory"))).toBe(false);
+});

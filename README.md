@@ -58,6 +58,8 @@ On the website these 30 are one ugly sweater. Each patch is a program, a hole me
 
 **What the model added.** Nobody wrote down how FED, Doszip, DOS Navigator and NetHack save. The model worked out a way for each, sometimes after failed tries, and code proved it. It also got one game, Bolitaire, to answer the keyboard. When it couldn't, it said so. About GNU Chess: "As far as I know it saves only chess moves and clock times, not words you type, so the usual test of saving a note and finding it again doesn't fit, and saving remains untested."
 
+**What the memory adds.** Working out how a program saves takes a model, and it costs money each time. So once a way is proved, Attic keeps it in Pinecone with the program's first screen. We mended FED a second time with no model at all. Attic found the keys by that screen, tried them, and the proof passed with new random words. *This ran against our stand-in for Pinecone, on one computer, and it was the same program again.*
+
 Read the numbers with care:
 
 - **8 of 30 still fell short.** 6 of the 19 programs that can save something never reached `remembers`.
@@ -102,7 +104,7 @@ A repair is crash, go back, try again. That is what a Sprite's checkpoints are f
 | Sprites API (custom API) | Checkpoint, restore and fork, with the token on no Sprite | Needed |
 | Claude (Anthropic) | Reads the evidence, suggests one change, or how to save a record | Known fixes only |
 | Deepgram | The owner says what they remember, and hears the report | Typing and reading |
-| Pinecone | Remembers which change got past which failure | Each repair starts fresh |
+| Pinecone | Remembers how a program saves, once that is proved. The next program that starts on a similar screen gets those keys first | The model works it out again each time, or nobody does |
 | Box | The everyday way in and out: it holds the old disks, its fingerprints prove that a copy is whole, and the mended disks go back next to them | No nightly rounds. The owner brings each disk by hand |
 
 ## A real repair, with its mistakes

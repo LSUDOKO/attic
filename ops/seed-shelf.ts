@@ -20,6 +20,8 @@ import { DISK_FOLDER, localWorkshop, RECIPE_FILE } from "../src/workshop/local";
  * With a model, `doszip` and `fed` too. Without one they stop before saving is proved.
  * Repairs programs that we may show, and puts each on the public shelf with its real repair log.
  * With names, only those: `bun ops/seed-shelf.ts shop-ledger`.
+ * `--from-memory fed` mends a program once more with no model and no keys given, only with what the repair memory holds.
+ * That repair goes in the public log too, whatever comes of it, and the shelf stays as it is.
  */
 type Entry = Pick<About, "title" | "what" | "author" | "year" | "licence" | "source" | "hint"> & {
   slug: string; program: string; files(): Promise<DiskFile[]>; plan?: ProofPlan; savesNothing?: boolean; advisor?: RepairOptions["advisor"];
@@ -55,15 +57,17 @@ for (const [id, about] of Object.entries(FREE)) {
 
 ENTRIES.push(...LEDGERS);
 
-const only = process.argv.slice(2);
+const fromMemory = process.argv.includes("--from-memory");
+const only = process.argv.slice(2).filter((each) => !each.startsWith("--"));
 const root = resolve(readSettings(process.env).ATTIC_DATA);
 await mkdir(root, { recursive: true });
 const store = new RepairStore(join(root, "attic.sqlite"));
 const shelf = new Shelf(root);
-const model = modelFromEnv(process.env);
+const model = fromMemory ? null : modelFromEnv(process.env);
 const memory = memoryFor(memoryFromEnv(process.env, fetch, (error) => console.log(error instanceof Error ? error.message : "The memory failed")), true);
+if (fromMemory && (!memory || only.length === 0)) throw new Error("--from-memory needs ATTIC_PINECONE_URL and the name of a program.");
 for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.filter((entry) => only.length === 0 || only.includes(entry.slug))) {
-  if (await shelf.about(slug)) {
+  if (!fromMemory && (await shelf.about(slug))) {
     console.log(`${slug}: already on the shelf`);
     continue;
   }
@@ -71,9 +75,9 @@ for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.fil
   const workshop = localWorkshop(root, "seed");
   await workshop.load(disk);
   const id = crypto.randomUUID();
-  store.start({ id, title: about.title, story: "", isPublic: true });
+  store.start({ id, title: fromMemory ? `${about.title}, again, with only her memory` : about.title, story: "", isPublic: true });
   const outcome = await repair({
-    workshop, plan, savesNothing, memory, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
+    workshop, plan: fromMemory ? undefined : plan, savesNothing, memory, title: about.title, config: firstConfig(program), files: disk.map(({ path }) => path), programs: disk.map(({ path }) => path).filter((path) => /\.(EXE|COM|BAT)$/.test(path)),
     // ops/deploy.ts gives each program ten minutes, with its download. A repair that is cut off would stand in the public log as unfinished.
     limits: { ...LIMITS, minutes: 8 },
     advisor: model ? modelAdvisor({ ...model, onProblem: (problem) => console.log(problem) }) : undefined,
@@ -81,7 +85,7 @@ for (const { slug, program, files, plan, savesNothing, ...about } of ENTRIES.fil
   });
   store.finish(id, outcome);
   console.log(`${slug}: ${outcome.verdict} after ${outcome.attempts.length} attempts (${outcome.stopped})`);
-  if (outcome.verdict !== "remembers" && outcome.verdict !== "responds") continue;
+  if (fromMemory || (outcome.verdict !== "remembers" && outcome.verdict !== "responds")) continue;
   const made = join(root, "made", slug);
   await writeChanges(join(made, DISK_FOLDER), { ...(await readDisk(join(root, "seed", "disk"))), deleted: [] });
   await Bun.write(join(made, RECIPE_FILE), JSON.stringify({ title: about.title, config: outcome.setup.config, answers: answersOf(outcome.setup) }));
