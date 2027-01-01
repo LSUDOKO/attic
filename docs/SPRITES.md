@@ -6,7 +6,7 @@ From the official docs, read December 24 to 27, 2026. **None of these commands h
 
 You need:
 
-- A Fly.io account with a card added. Without a card, the $1 credit ends after 7 days.
+- A Fly.io account. Without a card, the $1 credit ends after 7 days.
 - `fly` version 0.5.34 or later, then `fly auth login`.
 - The Anthropic connector, and the Deepgram connector if you want voice. Limit both to the Sprite label `desk`, with "Allow all sprites" off. Fly.io's dashboard has a page for connectors.
 - A token from `fly.io/dashboard/ORG/sprites/tokens`. **Don't put it in chat or in a file that Git keeps.**

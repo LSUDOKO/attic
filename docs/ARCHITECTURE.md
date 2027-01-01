@@ -148,7 +148,8 @@ Known limits: a word that a program keeps as "last search" looks the same as a r
 - `ATTIC_MODEL` names the model. A refusal or an answer that was cut off counts as "no idea", and the loop goes on without it.
 - The model has **no tools**. Text from the old program's screen and files is untrusted, so mark it as data and never follow it.
 - Production goes through the Anthropic connector: `http://sprite.internal/v1/gateway/anthropic/<connection_id>/v1/messages`, with no key.
-- Tests use a scripted stand-in. Read the current Anthropic docs before choosing a model or writing the call.
+- Tests use a scripted stand-in. `ops/claude-code-model.ts` answers the same requests with Claude Code, on a computer that is signed in to it. The model column in [EVALUATION.md](EVALUATION.md) came from there.
+- When the model gives up, its reason is kept with the repair and shown as its own words. Nothing is decided by it.
 
 ## Repair memory and Box
 
