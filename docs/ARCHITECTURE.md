@@ -142,6 +142,16 @@ A block cursor can hide the letter under it, so the last screen is looked at for
 
 Known limits: a word that a program keeps as "last search" looks the same as a record. A program that opens DOS while saving can't be proved, even if it is honest.
 
+### A visitor's own word
+
+Anyone may pick a word and watch Attic save it in a shelf program, throw the computer away and find it on a new one (`src/server/word.ts`). It is the same round as above, with the visitor's word in place of the random one, on a fresh copy of the repaired disk. It is only a demonstration. One round with a chosen word is not a `Proof`, so it can't change a verdict.
+
+- Only programs that reached `remembers`, with the plan that proved it. A `waitFor` with a number in it, after the word, is left out. It may count the letters of the first word, like `col 11`.
+- 3 to 8 letters, A to Z. A word that already stands in a file, a file name or a recorded screen is refused, even inside a longer word. So `CAT` and `BOX` often are.
+- At most 90 seconds. It takes the place of one computer, and counts like any other for the limits. A visitor may have one such run and one live computer.
+- It runs on the Desk, like every computer for visitors. It never touches the Bench.
+- The word and its screens are kept in memory for 10 minutes, for that visitor only. The disk is deleted as soon as the run is over, or at the next start after a crash.
+
 ## Model use
 
 - One function, `modelAdvisor()`, takes evidence and returns one `Change`, a way to make and find a record, or nothing. Anything else is refused, and it gets one more try.
@@ -197,6 +207,8 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/repairs/:id/events` | same | New attempts as they happen (server-sent events) |
 | `GET /api/repairs/:id/report` | same, with voice set up | The report as speech, made once |
 | `GET /api/repairs/:id/screen` | same | A picture of the last kept attempt, for the list |
+| `POST /api/shelf/:slug/word` | anyone | Tries the visitor's own word. Answers with an id at once |
+| `GET /api/words/:id` | the visitor who started it | How that is going, step by step, with screens. The page asks once a second until it is over |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
 | `POST /api/repairs/:id/box` | the owner, with Box set up | Sends the disk as it was brought to a new folder in Box. One at a time, 5 an hour |
