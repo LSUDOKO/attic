@@ -7,7 +7,7 @@ const openRepair = async (page: Page) => {
 };
 
 for (const [name, address, heading] of [
-  ["start", () => "/", "The old program still runs"],
+  ["start", () => "/", "Moths eat holes. This one mends them."],
   ["shelf", () => "/shelf", "Try a program"],
   ["play", () => "/play/shop-ledger", "Shop Ledger"],
   ["repairs", () => "/repairs", "Repairs"],

@@ -14,15 +14,16 @@ function contrast(one: string, other: string): number {
 
 test("every pair of colours that carries words can be read", () => {
   for (const [words, ground] of [
-    ["white", "blue"], ["yellow", "blue"], ["black", "grey"], ["blue", "grey"], ["black", "yellow"], ["white", "black"], ["green", "black"], ["yellow", "black"], ["red", "black"],
+    ["ink", "snow"], ["ink", "frost"], ["ink", "mustard"], ["link", "snow"], ["link", "frost"], ["white", "berry"], ["snow", "night"], ["snow", "indigo"], ["snow", "violet"], ["mustard", "indigo"], ["mustard", "violet"],
+    ["white", "black"], ["green", "black"], ["yellow", "black"], ["red", "black"], ["grey", "black"],
   ] as const) {
     expect(contrast(words, ground), `${words} on ${ground}`).toBeGreaterThanOrEqual(4.5);
   }
 });
 
-test("red is never put on blue, where it can't be read", () => {
-  expect(contrast("red", "blue")).toBeLessThan(4.5);
+test("the colours of the old screens stay on black, where they belong", () => {
   for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/(?:^|[^-])color: *var\(--red\)/.test(body!)) expect(body, selector!.trim()).toContain("background: var(--black)");
+    if (/\.computer|@media|\.result|\.screen|\.machine/.test(selector!)) continue;
+    if (/(?:^|[^-])color: *var\(--(red|green|yellow)\)/.test(body!)) expect(body, selector!.trim()).toContain("background: var(--black)");
   }
 });

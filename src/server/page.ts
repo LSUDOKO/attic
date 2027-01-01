@@ -13,16 +13,19 @@ export function policyFor({ signIn, errors }: Allowed): string {
 }
 
 /** Builds the page once, at start-up, so every file can be sent with strict headers. */
-export async function buildPage(allowed: Allowed = {}): Promise<Map<string, Response>> {
+export async function buildPage(allowed: Allowed = {}, site?: string): Promise<Map<string, Response>> {
   const build = await Bun.build({
     entrypoints: [new URL("../web/index.html", import.meta.url).pathname],
     minify: true, splitting: true, publicPath: "/", define: { "process.env.NODE_ENV": '"production"' },
   });
   const files = new Map<string, Response>();
+  // The picture that other sites show beside a link. They want its whole address, so it has one only when the site knows its own.
+  const share = `${site?.replace(/\/+$/, "")}/share.jpg`;
+  files.set("/share.jpg", new Response(await Bun.file(new URL("../web/art/share.jpg", import.meta.url)).arrayBuffer(), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" } }));
   for (const file of build.outputs) {
     const path = `/${file.path.replace(/^\.?\//, "")}`;
     const isPage = path.endsWith(".html");
-    files.set(isPage ? "/" : path, new Response(await file.arrayBuffer(), {
+    files.set(isPage ? "/" : path, new Response(isPage && site ? (await file.text()).replace("</title>", `</title><meta property="og:image" content="${Bun.escapeHTML(share)}"><meta name="twitter:card" content="summary_large_image">`) : await file.arrayBuffer(), {
       headers: {
         "content-type": file.type || "application/octet-stream",
         // Names of the other files change with their contents, so they can be kept for ever.

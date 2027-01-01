@@ -17,7 +17,7 @@ async function enter(page: Page) {
 test("a visitor opens a program from the start page in under a minute, and it remembers a record", async ({ page }) => {
   const began = Date.now();
   await page.goto("/");
-  await page.getByRole("link", { name: "Use it" }).first().click();
+  await page.getByRole("link", { name: "Use an old program" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shop Ledger");
   await shows(page, "Choose:");
   expect(Date.now() - began).toBeLessThan(60_000);

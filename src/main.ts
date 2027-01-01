@@ -35,7 +35,7 @@ const app = await startApp({
   voice,
   memory,
   box,
-  page: await buildPage({ signIn: keys ? clerkHost(keys.publishableKey) : undefined, errors: settings.SENTRY_DSN && new URL(settings.SENTRY_DSN).host }),
+  page: await buildPage({ signIn: keys ? clerkHost(keys.publishableKey) : undefined, errors: settings.SENTRY_DSN && new URL(settings.SENTRY_DSN).host }, settings.ATTIC_URL),
   onFailure,
   publicSettings: { model: model !== null, clerkKey: keys?.publishableKey ?? null, sentryDsn: settings.SENTRY_DSN ?? null },
 });
