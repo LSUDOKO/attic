@@ -33,7 +33,10 @@ main { overflow-x: clip; }
 
     /* Cloth is laid down a little crooked, and is straight by the time it can be read. */
     .proof-steps li, .squares li, .your-word form { animation: laid ease-out both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-    :is(.proof-steps, .squares) li:nth-child(even) { --crooked: -5deg; }
+    .proof-steps li:nth-child(even) { --crooked: -5deg; }
+    /* Never down, because a link lies under the last one. */
+    .squares li { --crooked: 2.5deg; --from: -12px; }
+    .squares li:nth-child(even) { --crooked: -2.5deg; }
     .pair > img { animation: swing ease-out both; animation-timeline: view(); animation-range: entry 0% cover 48%; }
     .sweater-wool { transform-origin: 50% 0; animation: hang ease-out both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
     .ribbon { animation: along linear both; animation-timeline: view(); }
@@ -61,7 +64,7 @@ main { overflow-x: clip; }
 @keyframes sew { from { clip-path: inset(0 0 0 calc(100% + 3vw + var(--moth) * .2)); } }
 @keyframes fly { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes flap { 0%, 100% { background-position: 50% 0; } 25% { background-position: 0 0; } 50% { background-position: 50% 0; } 75% { background-position: 100% 0; } }
-@keyframes laid { from { transform: translateY(44px) rotate(var(--crooked, 5deg)) scale(1.05); } }
+@keyframes laid { from { transform: translateY(var(--from, 44px)) rotate(var(--crooked, 5deg)); } }
 @keyframes swing { from { transform: translateX(36px) rotate(11deg); } 60% { transform: rotate(-3deg); } }
 @keyframes hang { from { transform: rotate(-5deg); } 55% { transform: rotate(2deg); } }
 @keyframes along { from { background-position: calc(50% + 120px) 100%, 0 0; } to { background-position: calc(50% - 120px) 100%, 0 0; } }
