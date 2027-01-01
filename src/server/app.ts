@@ -1,5 +1,6 @@
 import type { Server, ServerWebSocket } from "bun";
-import { mkdir, rm } from "node:fs/promises";
+import { timingSafeEqual } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import evaluation from "../../docs/evaluation.json";
@@ -18,6 +19,7 @@ import { benchApi, slowly } from "./bench";
 import { DailyCap, RateLimit } from "./limits";
 import { Full, type LiveMachine, LiveMachines, type Watcher } from "./live";
 import { Busy, type RepairEvent, Repairs } from "./repairs";
+import { Rounds, roundsFor } from "./rounds";
 import type { Settings } from "./settings";
 import { Shelf } from "./shelf";
 import { type RepairRow, RepairStore } from "../repair/store";
@@ -77,6 +79,10 @@ const LiveMessage = z.discriminatedUnion("type", [
 type Seat = { folder: string; recipe: Recipe; limitMs: number; who: string; machine?: LiveMachine; watcher?: Watcher; behind?: boolean; keys: RateLimit; overLimit?: boolean };
 type StoredDisk = { programs: Disk["programs"]; main: string | null; leftOut: string[]; sums: Checksums };
 
+/** Lets a command on this same Sprite start a Box round. Nothing else opens with it, and it is new each time Attic starts. */
+export const ROUND_KEY_FILE = "box-round.key";
+export const ROUND_KEY_HEADER = "x-attic-round";
+
 const HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
@@ -125,6 +131,15 @@ export async function startApp(options: AppOptions): Promise<App> {
 
   // ---- What the owner may do ----
 
+  async function keepDisk(disk: Disk): Promise<string> {
+    const id = crypto.randomUUID();
+    const folder = join(root, "disks", id);
+    const sums = await keepOriginals(join(folder, "originals"), disk.files);
+    const { programs, main, leftOut } = disk;
+    await Bun.write(join(folder, "disk.json"), JSON.stringify({ programs, main, leftOut, sums } satisfies StoredDisk));
+    return id;
+  }
+
   async function bringDisk(request: Request): Promise<Response> {
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 5 * 1024 * 1024) return problem(413, "These files are too big. The limit is 50 MB.");
     const form = await request.formData().catch(() => null);
@@ -133,12 +148,8 @@ export async function startApp(options: AppOptions): Promise<App> {
     if (entries.length === 0 || entries.length > MAX_FILES) return problem(400, entries.length ? "There are too many files." : "No files arrived.");
     // The form field holds the path inside the folder, because browsers drop it from the file's own name.
     const disk = intake(await Promise.all(entries.map(async ([path, file]) => ({ path, contents: await file.bytes() }))));
-    const id = crypto.randomUUID();
-    const folder = join(root, "disks", id);
-    const sums = await keepOriginals(join(folder, "originals"), disk.files);
     const { programs, main, leftOut } = disk;
-    await Bun.write(join(folder, "disk.json"), JSON.stringify({ programs, main, leftOut, sums } satisfies StoredDisk));
-    return json({ id, files: disk.files.length, programs, main, leftOut }, 201);
+    return json({ id: await keepDisk(disk), files: disk.files.length, programs, main, leftOut }, 201);
   }
 
   async function startRepair(request: Request): Promise<Response> {
@@ -159,6 +170,24 @@ export async function startApp(options: AppOptions): Promise<App> {
     });
     store.setDisk(id, disk);
     return json({ id }, 201);
+  }
+
+  const rounds = box && new Rounds({ box, folder: settings.ATTIC_BOX_FOLDER, repairs, keepDisk, advisorFor, memory, onFailure });
+  const isPublicRepair = (id: string) => store.get(id)?.isPublic === true;
+  const roundKey = Buffer.from(crypto.randomUUID() + crypto.randomUUID());
+  if (rounds) {
+    await rm(join(root, ROUND_KEY_FILE), { force: true });
+    await writeFile(join(root, ROUND_KEY_FILE), roundKey, { mode: 0o600 });
+  }
+  function hasRoundKey(request: Request): boolean {
+    const given = Buffer.from(request.headers.get(ROUND_KEY_HEADER) ?? "");
+    return given.length === roundKey.length && timingSafeEqual(given, roundKey);
+  }
+  async function startRound(owner: boolean): Promise<Response> {
+    if (!rounds) return problem(404, "Box isn't set up here.");
+    const { done } = await rounds.start();
+    const answer = slowly(done.then((round) => roundsFor(owner, [round], isPublicRepair)[0]));
+    return new Response(answer.body, { headers: { ...HEADERS, "cache-control": "no-store", "content-type": "application/json" } });
   }
 
   /** Families whose computer is being deleted. It must not start again half-way. */
@@ -383,6 +412,8 @@ export async function startApp(options: AppOptions): Promise<App> {
 
     const owner = await isOwner(request);
     if (route === "GET /api/repairs") return json(store.list().filter((repair) => owner || repair.isPublic).map((repair) => (owner ? repair : { ...repair, familyUrl: null })));
+    if (route === "GET /api/box/rounds") return json({ running: rounds?.running ?? false, ...(owner && { folder: settings.ATTIC_BOX_FOLDER }), rounds: roundsFor(owner, store.rounds(), isPublicRepair) });
+    if (route === "POST /api/box/round" && (owner || hasRoundKey(request))) return startRound(owner);
     if (!owner) return problem(path.startsWith("/api/") ? 401 : 404, "Only the owner can do this. Sign in first.");
     if (route === "POST /api/session") {
       // Sign-in tokens last a minute. This keeps the repair page open for longer than that.
@@ -427,7 +458,7 @@ export async function startApp(options: AppOptions): Promise<App> {
           if (error instanceof Busy) return problem(409, error.message);
           if (error instanceof BoxFailed) {
             onFailure(error);
-            return problem(502, "Box didn't answer, so nothing was sent. You can still download the files.");
+            return problem(502, url.pathname === "/api/box/round" ? "Box didn't answer, so the round didn't start." : "Box didn't answer, so nothing was sent. You can still download the files.");
           }
           if (error instanceof VoiceFailed) {
             onFailure(error);
@@ -512,9 +543,11 @@ export async function startApp(options: AppOptions): Promise<App> {
     server, repairs, shelf, live,
     async stop() {
       clearInterval(tidy);
+      rounds?.stop();
       if (repairs.running) repairs.stop(repairs.running);
       await live.stopAll();
       await repairs.finished();
+      await rounds?.finished();
       await server.stop(true);
       store.close();
     },

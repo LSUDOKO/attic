@@ -16,21 +16,35 @@ export const HALT_PROGRAM = new Uint8Array([0xfb, 0xf4, 0xeb, 0xfc]);
 const onOff = (value: boolean) => (value ? "true" : "false");
 const dos = (path: string) => path.replaceAll("/", "\\");
 
+const computer = (config: MachineConfig) => [
+  "[dosbox]", `machine=${config.machine}`, `memsize=${config.memoryMb}`,
+  "[dos]", `xms=${onOff(config.xms)}`, `ems=${onOff(config.ems)}`, `umb=${onOff(config.umb)}`,
+  "[cpu]", "core=auto", `cycles=${config.cycles}`,
+  "[sblaster]", `sbtype=${config.sound}`,
+];
+const start = ({ command }: MachineConfig) => `${command.endsWith(".BAT") ? "call " : ""}C:\\${dos(command)}`;
+const surroundings = ({ env, workDir, loadfix }: MachineConfig) => ({
+  sets: Object.entries(env).map(([name, value]) => `set ${name}=${value}`),
+  place: ["c:", ...(workDir ? [`cd \\${dos(workDir)}`] : []), ...(loadfix ? ["loadfix"] : [])],
+});
+
+/** The same computer for a person's own DOSBox, which is started in the folder that holds the disk. */
+export function homeConf(config: MachineConfig): string {
+  const { sets, place } = surroundings(config);
+  return [...computer(config), "[autoexec]", "@echo off", "mount c .", ...sets, ...place, start(config), ""].join("\r\n");
+}
+
 export function dosboxConf(config: MachineConfig, folders: string[] = []): string {
-  const command = `C:\\${dos(config.command)}`;
+  const { sets, place } = surroundings(config);
   return [
-    "[dosbox]", `machine=${config.machine}`, `memsize=${config.memoryMb}`,
-    "[dos]", `xms=${onOff(config.xms)}`, `ems=${onOff(config.ems)}`, `umb=${onOff(config.umb)}`,
-    "[cpu]", "core=auto", `cycles=${config.cycles}`,
-    "[sblaster]", `sbtype=${config.sound}`,
+    ...computer(config),
     "[autoexec]", "@echo off", `mount c ${USER_FOLDER}`, `mount y ${HELPER_FOLDER}`,
     ...folders.map((folder) => `mkdir C:\\${dos(folder)}`),
     ...(config.dpmi ? ["set PATH=Z:\\;Y:\\"] : []),
-    ...Object.entries(config.env).map(([name, value]) => `set ${name}=${value}`),
-    "Y:\\WATCH.COM", "c:", ...(config.workDir ? [`cd \\${dos(config.workDir)}`] : []),
-    ...(config.loadfix ? ["loadfix"] : []),
+    ...sets,
+    "Y:\\WATCH.COM", ...place,
     "cls", `echo.>Y:\\${STARTED}`,
-    config.command.endsWith(".BAT") ? `call ${command}` : command,
+    start(config),
     `echo.>Y:\\${ENDED}`, "Y:\\HALT.COM", "",
   ].join("\n");
 }
