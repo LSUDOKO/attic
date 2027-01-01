@@ -20,7 +20,7 @@ const TIMEOUT_MS = 10_000;
 // A question to Pinecone may be 10,000 bytes at most.
 const MAX_FAILURE = 2_000;
 const INDEX = "attic-memory";
-// Pinecone's Documents API. That a connector takes these paths behind /indexes/NAME is put together from two documents and not yet tried.
+// Pinecone's Documents API, behind the connector's /indexes/NAME. See docs/SPRITES.md.
 const DOCUMENTS = `/indexes/${INDEX}/namespaces/repairs/documents`;
 const Matches = z.object({ matches: z.array(z.object({ change: z.unknown() })) });
 

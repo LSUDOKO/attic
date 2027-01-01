@@ -158,7 +158,10 @@ Both are optional, and off until a connector is set up. Neither has run against 
 
 **Memory** (`src/repair/memory.ts`, Pinecone). When a repair ends at `responds` or `remembers`, Attic stores each change that was kept, with the last screen of the failure it got past and the kind of program. A later repair that fails asks for the three most similar failures, once for each failure, after the known fixes and before the model. What comes back must be on the closed list of changes, or it is dropped. It is only a suggestion: it is run, judged and rolled back like any other, and it can't touch the verdict. The log calls it "Remembered from an earlier repair". Asking sends the old screen away just as storing does, so a private repair does neither unless `ATTIC_MEMORY_PRIVATE=1`. Every disk that the owner brings is private, so without that setting only the shelf repairs use the memory. If Pinecone doesn't answer, the repair goes on without it.
 
-**Box** (`src/export/box.ts`). The family's page gets a button that puts the files of their disk, and a CSV of each readable `.dbf`, in one new folder in the connected Box account. It then says how many went and which did not. **On Fly.io this button does not show yet**: the family's page is on the Family Sprite, which has no internet and no connectors, and the Desk, which has the connector, has no family pages. It works where one place does everything (`ATTIC_ROLE=all`). See `docs/SPRITES.md` for what it would take.
+**Box** (`src/export/box.ts`). Two buttons put the files of a disk, and a CSV of each readable `.dbf`, in one new folder in the connected Box account. Each then says how many went and which did not.
+
+- On a repair page, the owner sends the disk as it was brought, before any repair. This is the one that works on Fly.io, because the Desk has the connector.
+- On the family's page, whoever has the link sends the files with everything saved since. This shows only where one place does everything (`ATTIC_ROLE=all`). The Family Sprite has no internet and no connectors, and `docs/SPRITES.md` says why it stays that way.
 
 ## Desk to Bench
 
@@ -197,6 +200,7 @@ One process, `src/server/app.ts`. Every answer is JSON, except live updates and 
 | `GET /api/repairs/:id/screen` | same | A picture of the last kept attempt, for the list |
 | `GET /api/live?shelf=` or `?family=` | anyone, or whoever has the family link | The old computer, over a WebSocket |
 | `GET /api/family`, `/api/family/files`, `/api/family/file` | whoever has the family link | The files on the old disk, to take home. `.dbf` tables also as CSV |
+| `POST /api/repairs/:id/box` | the owner, with Box set up | Sends the disk as it was brought to a new folder in Box. One at a time, 5 an hour |
 | `POST /api/family/box` | whoever has the family link, with Box set up | Sends those files to a new folder in Box. One at a time, 5 an hour |
 | `GET /api/owner` | the owner | Which repair is running |
 | `DELETE /api/session` | anyone | Sign out |

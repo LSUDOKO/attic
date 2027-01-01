@@ -16,6 +16,8 @@ const SHOWN = ["mined", "tde", "bwbasic", "eliza", "foxcalc", "sudoku86", "vitet
 /** The only settings that go to a Sprite. All are public values or limits. Keys stay in connectors. */
 const PUBLIC = ["ATTIC_MODEL", "ATTIC_IP_HEADER", "ATTIC_VISITS_PER_DAY", "ATTIC_MACHINES", "ATTIC_MEMORY_PRIVATE", "CLERK_PUBLISHABLE_KEY", "CLERK_JWT_PUBLIC_KEY", "ATTIC_OWNER_ID", "SENTRY_DSN"];
 const GATEWAY = "http://sprite.internal/v1/gateway";
+/** Fly.io's proxy writes this one itself, over anything a visitor sends. See docs/SPRITES.md. */
+const VISITOR = "fly-client-ip";
 
 export type DeployOptions = {
   sprites: SpritesApi;
@@ -131,7 +133,7 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   const site = (env.ATTIC_URL?.trim() || url).replace(/\/+$/, "");
   await serve(DESK, "http", {
     ...Object.fromEntries(PUBLIC.flatMap((name) => (env[name]?.trim() ? [[name, env[name]!.trim()]] : []))),
-    ATTIC_ROLE: "desk", ATTIC_URL: site,
+    ATTIC_ROLE: "desk", ATTIC_URL: site, ATTIC_IP_HEADER: env.ATTIC_IP_HEADER?.trim() || VISITOR,
     ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`, ATTIC_SPRITES_API: `${GATEWAY}/${connection.provider}/${connection.id}`,
     ...(model && { ATTIC_MODEL_URL: model }), ...(voice && { ATTIC_VOICE_URL: voice }),
     ...(memory && { ATTIC_PINECONE_URL: memory }), ...(box && { ATTIC_BOX_URL: box }),
@@ -145,7 +147,6 @@ export async function deploy({ sprites, code, env, token, say = console.log, vis
   say(`Open: ${url}`);
   const without = [
     !model && "a connector for Anthropic", !env.ATTIC_MODEL?.trim() && "ATTIC_MODEL", !voice && "a connector for Deepgram", !memory && "a connector for Pinecone", !box && "a connector for Box", !env.CLERK_PUBLISHABLE_KEY?.trim() && "Clerk", !env.SENTRY_DSN?.trim() && "Sentry",
-    !env.ATTIC_IP_HEADER?.trim() && "ATTIC_IP_HEADER, so all visitors share one limit",
   ].filter(Boolean);
   if (without.length > 0) say(`Still without: ${without.join("; ")}.`);
   return { url };

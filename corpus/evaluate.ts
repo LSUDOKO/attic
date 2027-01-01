@@ -12,7 +12,11 @@ import { FILES, PROGRAMS, type Program } from "./index";
 /** Runs every program with ordinary settings, with known fixes only, and with the full agent. Writes every result, good or bad. */
 export type Result = { verdict: Verdict; attempts: number; seconds: number; stopped: string; changes: number; why: string };
 export type Row = { id: string; title: string; kind: string; goal: Verdict; defaults: Result; fixes: Result; agent: Result | null };
-export type Evaluation = { ranAt: string; engine: string; computer: string; model: string | null; rows: Row[] };
+export type Evaluation = {
+  ranAt: string; engine: string; computer: string; model: string | null; rows: Row[];
+  /** Questions to the model that got no usable answer. They would look as if the model had no idea. */
+  modelFailures?: number;
+};
 
 const LIMITS = { attempts: 12, minutes: 5 };
 const goalOf = (program: Program): Verdict => (program.savesNothing ? "responds" : "remembers");
@@ -24,7 +28,7 @@ function resultOf(attempts: Attempt[], stopped: string): Result {
   return { verdict: best.verdict, attempts: attempts.length, seconds: Math.round(attempts.reduce((sum, attempt) => sum + attempt.tookMs, 0) / 1000), stopped, changes: attempts.filter((attempt) => attempt.kept && attempt.change).length, why };
 }
 
-async function measure(program: Program, model: ReturnType<typeof modelFromEnv>): Promise<Row> {
+async function measure(program: Program, model: ReturnType<typeof modelFromEnv>, onProblem: (problem: string) => void): Promise<Row> {
   const disk = intake(await filesIn(join(FILES, program.id)));
   const command = program.program.toUpperCase();
   const root = await mkdtemp(join(tmpdir(), "attic-measure-"));
@@ -39,7 +43,7 @@ async function measure(program: Program, model: ReturnType<typeof modelFromEnv>)
   try {
     const known = await run();
     const first = known.attempts.slice(0, 1);
-    const full = model && (await run(modelAdvisor({ ...model, story: "" })));
+    const full = model && (await run(modelAdvisor({ ...model, story: "", onProblem })));
     return {
       id: program.id, title: program.title, kind: program.kind, goal: goalOf(program),
       // The first attempt is always the program with ordinary settings, so it isn't run a second time.
@@ -50,7 +54,7 @@ async function measure(program: Program, model: ReturnType<typeof modelFromEnv>)
   }
 }
 
-export function report({ ranAt, engine, computer, model, rows }: Evaluation): string {
+export function report({ ranAt, engine, computer, model, modelFailures, rows }: Evaluation): string {
   const columns: [string, (row: Row) => Result | null][] = [["Ordinary settings", (row) => row.defaults], ["Known fixes only", (row) => row.fixes], ["Full agent", (row) => row.agent]];
   const count = (pick: (row: Row) => Result | null, test: (result: Result, row: Row) => boolean) => (rows.some(pick) ? `${rows.filter((row) => pick(row) && test(pick(row)!, row)).length}` : "not run");
   const short = (rows: Row[], pick: (row: Row) => Result | null) => rows.filter((row) => (pick(row) ?? row.fixes).verdict !== row.goal);
@@ -62,7 +66,7 @@ Written by \`bun corpus/evaluate.ts\` on ${ranAt.slice(0, 10)}. Don't edit it by
 
 - **Programs:** ${rows.length}
 - **Computer:** ${computer}, ${engine}
-- **Model:** ${model ?? "not run. There was no model to use"}
+- **Model:** ${model ?? "not run. There was no model to use"}${modelFailures ? `. ${modelFailures} questions got no usable answer` : ""}
 - **Limits for each program:** ${LIMITS.attempts} attempts or ${LIMITS.minutes} minutes
 
 | | ${columns.map(([name]) => name).join(" | ")} |
@@ -90,10 +94,12 @@ if (import.meta.main) {
   const todo = PROGRAMS.filter(({ id }) => only.length === 0 || only.includes(id));
   const rows: Row[] = [];
   const queue = [...todo];
+  let modelFailures = 0;
+  const onProblem = (problem: string) => console.log(`model failure ${++modelFailures}: ${problem}`);
   // DOS programs keep real time, so more than two at once would slow each other down.
   await Promise.all(Array.from({ length: 2 }, async () => {
     for (let program = queue.shift(); program; program = queue.shift()) {
-      const row = await measure(program, model);
+      const row = await measure(program, model, onProblem);
       rows.push(row);
       console.log(`${rows.length}/${todo.length} ${row.id}: ${row.defaults.verdict} -> ${row.fixes.verdict}${row.agent ? ` -> ${row.agent.verdict}` : ""} (${row.fixes.attempts} attempts, ${row.fixes.stopped}) ${row.fixes.why}`);
     }
@@ -101,7 +107,7 @@ if (import.meta.main) {
   rows.sort((a, b) => todo.findIndex(({ id }) => id === a.id) - todo.findIndex(({ id }) => id === b.id));
   if (only.length > 0) process.exit(0);
   const emulators = (await import("emulators/package.json")).version;
-  const evaluation: Evaluation = { ranAt: new Date().toISOString(), engine: `emulators ${emulators}, Bun ${Bun.version}`, computer: process.env.ATTIC_COMPUTER ?? `${process.platform}, ${navigator.hardwareConcurrency} cores`, model: model?.model ?? null, rows };
+  const evaluation: Evaluation = { ranAt: new Date().toISOString(), engine: `emulators ${emulators}, Bun ${Bun.version}`, computer: process.env.ATTIC_COMPUTER ?? `${process.platform}, ${navigator.hardwareConcurrency} cores`, model: model && [model.model, process.env.ATTIC_MODEL_THROUGH].filter(Boolean).join(", through "), modelFailures, rows };
   await Bun.write(new URL("../docs/evaluation.json", import.meta.url), JSON.stringify(evaluation, null, 2) + "\n");
   await Bun.write(new URL("../docs/EVALUATION.md", import.meta.url), report(evaluation));
 }

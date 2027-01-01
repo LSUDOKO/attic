@@ -44,7 +44,7 @@ test("only the Desk is public, and only the Desk can reach the Bench", async () 
   expect(cloud.calls.filter(({ text }) => text.includes('"public"')).map(({ route }) => route)).toEqual([`PUT /v1/sprites/${DESK}`]);
   expect(cloud.find("POST /v1/service-grants").body).toMatchObject({ service_name: "bench", source: { labels_all: ["desk"] }, target: { labels_all: ["bench"] } });
   expect(cloud.find(`PUT /v1/sprites/${DESK}/services/http`).body.process.env).toEqual({
-    NODE_ENV: "production", PORT: "8080", ATTIC_ROLE: "desk", ATTIC_MODEL: "a-model", ATTIC_URL: `https://${DESK}-b35zb.sprites.app`,
+    NODE_ENV: "production", PORT: "8080", ATTIC_ROLE: "desk", ATTIC_IP_HEADER: "fly-client-ip", ATTIC_MODEL: "a-model", ATTIC_URL: `https://${DESK}-b35zb.sprites.app`,
     ATTIC_BENCH_SPRITE: BENCH, ATTIC_BENCH_URL: `http://bench--${BENCH}.sprite.internal`,
     ATTIC_SPRITES_API: "http://sprite.internal/v1/gateway/custom_api/c-sprites", ATTIC_MODEL_URL: "http://sprite.internal/v1/gateway/anthropic/c-model",
   });

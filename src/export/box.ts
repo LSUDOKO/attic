@@ -13,9 +13,9 @@ export type Sent = { folder: string; sent: number; notSent: { name: string; why:
 
 const TIMEOUT_MS = 60_000;
 const ALL_MS = 10 * 60_000;
-// Box's own paths on api.box.com and upload.box.com. Not verified: how a Sprites connector tells the two apart. Its page in the dashboard shows an example.
+// The connector's own paths. Uploads go to another address at Box, which the connector keeps under /upload, without a version. See docs/SPRITES.md.
 const FOLDERS = "/2.0/folders";
-const UPLOAD = "/api/2.0/files/content";
+const UPLOAD = "/upload/files/content";
 const Folder = z.object({ id: z.string().min(1) });
 const Uploaded = z.object({ entries: z.array(z.object({ id: z.string() })).min(1) });
 
