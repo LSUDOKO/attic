@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://attic-desk-caw63.sprites.app"><b>Open Attic</b></a> &nbsp;|&nbsp;
+  <a href="https://youtu.be/Ajlb8318vMg"><b>Watch the film</b></a> &nbsp;|&nbsp;
   <a href="https://attic-desk-caw63.sprites.app/box">Real Box rounds</a> &nbsp;|&nbsp;
   <a href="https://attic-desk-caw63.sprites.app/repairs">Every repair</a> &nbsp;|&nbsp;
   <a href="https://attic-desk-caw63.sprites.app/results">30 programs, measured</a> &nbsp;|&nbsp;
@@ -15,6 +16,12 @@ A shop's billing software. A school project. A game somebody's uncle wrote in 19
 Others can copy the **files** off an old floppy disk. Attic brings back the **program**: the same screens, the same keys, and the family's records still in it. It runs on [Fly.io Sprites](https://sprites.dev), and **Box** is its front door: drop an old disk in a folder, and find a mended one next to it.
 
 On the website she has a face. **Mothilda** is an attic moth who mends holes instead of eating them.
+
+## The film, 3 minutes 20 seconds
+
+<p align="center"><a href="https://youtu.be/Ajlb8318vMg"><img src="docs/screenshots/film.jpg" width="820" alt="Watch the Attic film on YouTube. Mothilda, the knitted moth, holds a needle beside an old beige computer. The words say: From 1993. Works again."></a></p>
+
+*The website and the old program screens are real recordings, with some waits shortened. The voice is a computer's, and the props were made with AI.*
 
 ## See it work, with your own word
 
@@ -276,7 +283,7 @@ TypeScript and Bun, DOSBox as WebAssembly from js-dos, SQLite and React, on Fly.
 | `corpus` | The list of 30 programs and the evaluation. The programs themselves are not in the repo |
 | `tests`, `e2e` | Tests, with small DOS programs that we wrote to fail in known ways |
 | `ops` | Fills the shelf, and deploys to Fly.io |
-| `video` | The demo video, made with Remotion from recordings of the running app |
+| `video` | An earlier silent video of 75 seconds, made with Remotion from pictures of the running app. The film is [on YouTube](https://youtu.be/Ajlb8318vMg) |
 
 More: [architecture](docs/ARCHITECTURE.md), [background and decisions](docs/BACKGROUND.md), [running DOS inside Bun](docs/ENGINE-NOTES.md), [Fly.io setup](docs/SPRITES.md), [design](docs/DESIGN.md).
 
