@@ -19,7 +19,7 @@ On the website she has a face. **Mothilda** is an attic moth who mends holes ins
 
 **In short**
 
-- **Nobody has to start it.** On January 2, 2027 Fly.io woke Attic on a schedule. It found two new disks in Box, repaired them, proved that both save, and put the results next to them, in 2 minutes 10 seconds.
+- **Nobody has to start it.** At 11:46 PM Pacific time on January 1, 2027, Fly.io woke Attic on a schedule. It found two new disks in Box, repaired them, proved that both save, and put the results next to them, in 2 minutes 10 seconds.
 - **Six of six** disks that went through Box came back proved, and every original stayed unchanged.
 - **Try it in 20 seconds, with no account:** give her [your own word](https://attic-desk-caw63.sprites.app), and she finds it again on a new computer.
 - **Measured on 30 old programs.** 13 got as far as they could with ordinary settings, 17 with known fixes, and 22 with a model on our own computer. The [8 that fell short](#the-result-thirty-old-programs-one-ugly-sweater) are listed too.
@@ -44,7 +44,7 @@ You don't have to believe any of this. Open [the start page](https://attic-desk-
 
 ## What ran for real
 
-Everything here happened on Fly.io on January 1 and 2, 2027, not on a laptop.
+Everything here happened on Fly.io on January 1, 2027, Pacific time, not on a laptop.
 
 | What | Measured | See it |
 |---|---|---|
@@ -78,7 +78,7 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
 
 ![The live Box page after two real rounds: Pico in 46 seconds, then Doszip Commander and FED in 2 minutes. All three say "Remembers", four files went back to Box for each, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
 
-**Six disks went through Box for real on January 1 and 2, 2027.** They are free programs, not a family's own.
+**Six disks went through Box for real on January 1, 2027, Pacific time.** They are free programs, not a family's own.
 
 | Disk in Box | What was wrong | What got it to save | Result |
 |---|---|---|---|
@@ -89,7 +89,7 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
 | [setedit](https://attic-desk-caw63.sprites.app/repair/4686115c-5512-44ce-b6da-ac41916e6fd4) | It didn't start | A known fix | `remembers`, 2 attempts |
 | [Bywater BASIC](https://attic-desk-caw63.sprites.app/repair/8e597ab7-9960-43b5-a87d-2c220dde54d9) | Nothing. It still had to be proved | Nothing | `remembers`, 1 attempt |
 
-No model was used in these rounds. The keys in Pinecone came from a model on our computer, and we put them there by hand. For the other four, our list of free programs already holds the keys that save. We started the first three rounds ourselves. For the last one, with setedit and Bywater BASIC, we put the disks in Box and set a schedule for a few minutes later, and Fly.io woke Attic and started it. The nightly schedule runs the same command. It first went off by itself on January 2 at 02:00 UTC, found nothing new, and ended. A round before all of these failed after 3 seconds, because Fly.io refused the way we made checkpoints. We changed that, and the failed round is still on the page.
+No model was used in these rounds. The keys in Pinecone came from a model on our computer, and we put them there by hand. For the other four, our list of free programs already holds the keys that save. We started the first three rounds ourselves. For the last one, with setedit and Bywater BASIC, we put the disks in Box and set a schedule for a few minutes later, and Fly.io woke Attic and started it. The nightly schedule runs the same command. It first went off by itself at 6 PM Pacific time on January 1, found nothing new, and ended. A round before all of these failed after 3 seconds, because Fly.io refused the way we made checkpoints. We changed that, and the failed round is still on the page.
 
 The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended".
 
