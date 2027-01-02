@@ -17,6 +17,15 @@ Others can copy the **files** off an old floppy disk. Attic brings back the **pr
 
 On the website she has a face. **Mothilda** is an attic moth who mends holes instead of eating them.
 
+**In short**
+
+- **Nobody has to start it.** On January 2, 2027 Fly.io woke Attic on a schedule. It found two new disks in Box, repaired them, proved that both save, and put the results next to them, in 2 minutes 10 seconds.
+- **Six of six** disks that went through Box came back proved, and every original stayed unchanged.
+- **Try it in 20 seconds, with no account:** give her [your own word](https://attic-desk-caw63.sprites.app), and she finds it again on a new computer.
+- **Measured on 30 old programs.** 13 got as far as they could with ordinary settings, 17 with known fixes, and 22 with a model on our own computer. The [8 that fell short](#the-result-thirty-old-programs-one-ugly-sweater) are listed too.
+- **Code decides, not AI.** "Fixed" means that a random word came back on a new computer, twice, with two different words.
+- **Two Sprites.** Old files run on one that can't reach the internet, and no key is on either.
+
 ## The film, 3 minutes 20 seconds
 
 <p align="center"><a href="https://youtu.be/Ajlb8318vMg"><img src="docs/screenshots/film.jpg" width="820" alt="Watch the Attic film on YouTube. Mothilda, the knitted moth, holds a needle beside an old beige computer. The words say: From 1993. Works again."></a></p>
@@ -35,12 +44,13 @@ You don't have to believe any of this. Open [the start page](https://attic-desk-
 
 ## What ran for real
 
-Everything here happened on Fly.io on January 1, 2027, not on a laptop.
+Everything here happened on Fly.io on January 1 and 2, 2027, not on a laptop.
 
 | What | Measured | See it |
 |---|---|---|
 | A visitor's word survives a new computer | found after **15.0 s** | [do it yourself](https://attic-desk-caw63.sprites.app) |
-| Old disks dropped in Box, mended disks back next to them | **4 of 4 proved**, in three rounds of 46 s, 47 s and 2 min, 16 files written back, every original unchanged | [the rounds](https://attic-desk-caw63.sprites.app/box) |
+| Old disks dropped in Box, mended disks back next to them | **6 of 6 proved**, in four rounds, 24 files written back, every original unchanged | [the rounds](https://attic-desk-caw63.sprites.app/box) |
+| A Box round that a schedule started, with nobody there | **2 disks in 2 min 10 s**, both proved | [the rounds](https://attic-desk-caw63.sprites.app/box) |
 | Save the computer with a Sprite checkpoint | **0.35 s** | [docs/SPRITES.md](docs/SPRITES.md#answered-by-our-own-sprites-january-1-2027) |
 | Go back to it with a restore | **2.8 s** | the same page |
 | FED repaired from Pinecone memory, with no AI model | **48 s**, 3 attempts, proved twice | [the repair](https://attic-desk-caw63.sprites.app/repair/1ff4efb7-02ff-42ec-915c-67ccc1759511) |
@@ -68,7 +78,7 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
 
 ![The live Box page after two real rounds: Pico in 46 seconds, then Doszip Commander and FED in 2 minutes. All three say "Remembers", four files went back to Box for each, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
 
-**Four disks went through Box for real on January 1, 2027.** They are free programs, not a family's own.
+**Six disks went through Box for real on January 1 and 2, 2027.** They are free programs, not a family's own.
 
 | Disk in Box | What was wrong | What got it to save | Result |
 |---|---|---|---|
@@ -76,8 +86,10 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
 | [Doszip Commander](https://attic-desk-caw63.sprites.app/repair/e5c34e9b-1594-4f9d-ac65-ac6c137d21ca) | It ran, but nobody knew how it saves | The keys from Pinecone | `remembers`, 2 attempts |
 | [Pico](https://attic-desk-caw63.sprites.app/repair/00058f21-3863-4b88-aaa0-ad21e5a8dc13) | It didn't start | A known fix | `remembers`, 2 attempts |
 | [MinEd](https://attic-desk-caw63.sprites.app/repair/b3c98bf9-8078-43eb-9d85-c2b2186ad9f1) | It didn't start | A known fix | `remembers`, 2 attempts |
+| [setedit](https://attic-desk-caw63.sprites.app/repair/4686115c-5512-44ce-b6da-ac41916e6fd4) | It didn't start | A known fix | `remembers`, 2 attempts |
+| [Bywater BASIC](https://attic-desk-caw63.sprites.app/repair/8e597ab7-9960-43b5-a87d-2c220dde54d9) | Nothing. It still had to be proved | Nothing | `remembers`, 1 attempt |
 
-No model was used in these rounds. The keys in Pinecone came from a model on our computer, and we put them there by hand. For Pico and MinEd, our list of free programs already holds the keys that save. We started these rounds ourselves, and the nightly one runs the same command. A round before these failed after 3 seconds, because Fly.io refused the way we made checkpoints. We changed that, and the failed round is still on the page.
+No model was used in these rounds. The keys in Pinecone came from a model on our computer, and we put them there by hand. For the other four, our list of free programs already holds the keys that save. We started the first three rounds ourselves. For the last one, with setedit and Bywater BASIC, we put the disks in Box and set a schedule for a few minutes later, and Fly.io woke Attic and started it. The nightly schedule runs the same command. It first went off by itself on January 2 at 02:00 UTC, found nothing new, and ended. A round before all of these failed after 3 seconds, because Fly.io refused the way we made checkpoints. We changed that, and the failed round is still on the page.
 
 The folder's name tells the truth: "mended", "runs, saving not proved" or "not mended".
 
