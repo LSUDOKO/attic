@@ -23,6 +23,8 @@ On the website she has a face. **Mothilda** is an attic moth who mends holes ins
 
 *The website and the old program screens are real recordings, with some waits shortened. The voice is a computer's, and the props were made with AI.*
 
+The film is also [on X](https://x.com/_arpit1/status/2139244473397965038).
+
 ## See it work, with your own word
 
 You don't have to believe any of this. Open [the start page](https://attic-desk-caw63.sprites.app) and pick a word. No account needed.
