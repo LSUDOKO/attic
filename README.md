@@ -26,6 +26,19 @@ On the website she has a face. **Mothilda** is an attic moth who mends holes ins
 - **Code decides, not AI.** "Fixed" means that a random word came back on a new computer, twice, with two different words.
 - **Two Sprites.** Old files run on one that can't reach the internet, and no key is on either.
 
+## What Hack-mas asks for, and the proof
+
+[Fly.io Hack-mas](https://fly.io/hackmas/) publishes rules and no scoring sheet, so this follows its rules.
+
+| The rule | What Attic does | Proof |
+|---|---|---|
+| **A personal agent** | Made for one family and its old disks. It finds a new one, tries a change, looks at the screen, goes back if that didn't help, and stops when saving is proved or a limit is reached | [A repair, try by try](https://attic-desk-caw63.sprites.app/repair/4686115c-5512-44ce-b6da-ac41916e6fd4) |
+| **Runs on Fly.io Sprites** | Two Sprites. Checkpoints and restores are how it repairs, and a schedule wakes it every night | [Live site](https://attic-desk-caw63.sprites.app), [why it needs them](#why-it-needs-sprites) |
+| **At least one Sprites connector** | Three do real work: **Box**, **Deepgram** and **Pinecone**. Claude is connected too, but without credit | [What each one does](#why-it-needs-sprites) |
+| **Built during Hack-mas** | The first commit is from December 27, 2026 | [Commits](https://github.com/LSUDOKO/attic/commits/main) |
+| **Code, and a demo** | Open source, GPL-2.0. The demo needs no account | [Demo](https://attic-desk-caw63.sprites.app), [film](https://youtu.be/Ajlb8318vMg) |
+| **Shared, with @flydotio** | Posted on X with the film | [The post](https://x.com/_arpit1/status/2139244473397965038) |
+
 ## The film, 3 minutes 20 seconds
 
 <p align="center"><a href="https://youtu.be/Ajlb8318vMg"><img src="docs/screenshots/film.jpg" width="820" alt="Watch the Attic film on YouTube. Mothilda, the knitted moth, holds a needle beside an old beige computer. The words say: From 1993. Works again."></a></p>
@@ -65,7 +78,7 @@ Everything here happened on Fly.io on January 1, 2027, Pacific time, not on a la
 
 ## Old disks in, mended disks out
 
-A family already keeps its old files somewhere, so nobody has to learn a new website. **Box is the everyday way in, and the way out.** Every night Fly.io wakes Attic for a round, without anybody asking:
+A family already keeps its old files somewhere, so nobody has to learn a new website. **Box is the everyday way in, and the way out.** On the live site it is the only way in for a new disk, so without Box no new disk could reach it. Every night Fly.io wakes Attic for a round, without anybody asking:
 
 1. **Find.** It looks in one Box folder for disks that are new, and copies them. Every download is checked against the fingerprint that Box gave.
 2. **Mend.** It repairs the copy, with the same loop and the same proof as everywhere else.
@@ -76,7 +89,7 @@ A family already keeps its old files somewhere, so nobody has to learn a new web
    - one `.csv` for each old table, ready for a spreadsheet
 4. **Check again.** The original must still have the same fingerprint. Attic has no code to change or delete anything in Box.
 
-![The live Box page after two real rounds: Pico in 46 seconds, then Doszip Commander and FED in 2 minutes. All three say "Remembers", four files went back to Box for each, and the originals have the same fingerprint as before.](docs/screenshots/box.png)
+![The live Box page, in Pacific time. On January 1, 2027 at 11:46 PM a round took 2 minutes: Bywater BASIC and setedit both say "Remembers", four files went back to Box for each, and the originals have the same fingerprint as before. At 6:00 PM the nightly round found nothing new in the folder.](docs/screenshots/box.png)
 
 **Six disks went through Box for real on January 1, 2027, Pacific time.** They are free programs, not a family's own.
 
